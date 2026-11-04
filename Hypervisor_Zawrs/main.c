@@ -37,22 +37,11 @@ int main(void)
     uart_init();
     reset_state();
 
-    /* Configure PMP: allow S/U/V-mode full access to all memory.
-     * pmpaddr0/pmpcfg0 are M-level CSRs; under the S-mode-normal model
-     * main() runs in S(HS)-mode, so raise to M for the write and drop
-     * back. PMP configuration persists across the privilege switch. */
-    unsigned saved_priv = get_current_priv();
-    if (saved_priv != PRIV_M)
-        goto_priv(PRIV_M);
-    asm volatile(
-        "li t0, -1\n\t"
-        "csrw pmpaddr0, t0\n\t"
-        "li t0, 0x1F\n\t"    /* A=NAPOT | R | W | X */
-        "csrw pmpcfg0, t0\n\t"
-        ::: "t0"
-    );
-    if (saved_priv != PRIV_M)
-        goto_priv(saved_priv);
+    /* PMP full-space RWX for S/U/VS/VU access is installed once by
+     * common/entry.S at boot (M-mode, before privilege is dropped) and
+     * re-asserted by hyp_reset_state() below. The former M-excursion here
+     * that rewrote pmpaddr0/pmpcfg0 was redundant with that baseline and
+     * is removed. */
 
     test_print_banner("RISC-V Hypervisor x Zawrs Cross Test");
 

@@ -25,14 +25,10 @@ int main(void)
     uart_init();
     reset_state();
 
-    /* Configure PMP: allow S/U-mode full access to all memory. */
-    asm volatile(
-        "li t0, -1\n\t"
-        "csrw pmpaddr0, t0\n\t"
-        "li t0, 0x1F\n\t"
-        "csrw pmpcfg0, t0\n\t"
-        ::: "t0"
-    );
+    /* PMP full-space RWX for S/U/VS/VU access is installed once by
+     * common/entry.S at boot (M-mode) and re-asserted by hyp_reset_state()
+     * below, so the former inline csrw pmpaddr0/pmpcfg0 here is redundant
+     * and removed. */
 
     test_print_banner("Hypervisor × Smcsrind Cross Test");
 
