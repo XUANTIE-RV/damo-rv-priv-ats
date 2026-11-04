@@ -15,9 +15,9 @@
 - `SPEC/riscv-isa-manual/src/unpriv/zacas.adoc` — Zacas 扩展：`amocas.w/d/q` 比较交换语义、RV32/RV64 寄存器对编码约束、`rs1` 对齐（跨引用 Zaamo 异常选项与 MAG）、`amocas` 恒需写权限
 - `SPEC/riscv-isa-manual/src/unpriv/zabha.adoc` — Zabha 扩展：字节/半字 AMO 与 `amocas.b/h` 语义、rd 符号扩展与忽略 rs2 高位、rs1 对齐（字节 AMO 恒对齐）、无字节/半字 `lr`/`sc`（保留编码）
 - `SPEC/riscv-isa-manual/src/unpriv/zalasr.adoc` — Zalasr 扩展：load-acquire/store-release 纯加载/纯存储语义、rd 符号扩展与忽略 rs2 高位、恒带 aq/rl 与保留编码、自然对齐与 MAG 放宽、`ld.aq`/`sd.rl` 仅 RV64、可独立实现
-- `SPEC/riscv-isa-manual/src/unpriv/zawrs.adoc` — Zawrs 扩展：`wrs.nto`/`wrs.sto` 等待保留集指令、`hstatus.VTW` 门控的 virtual-instruction 机制、`mstatus.TW` 优先级、停顿终止许可
+- `SPEC/riscv-isa-manual/src/unpriv/zawrs.adoc` — Zawrs 扩展：`wrs.nto`/`wrs.sto` 等待保留集指令、停顿的三个前提条件（保留集有效 / wrs.sto 短超时未到期 / 无本地使能 pending 中断）、`hstatus.VTW` 门控的 virtual-instruction 机制、`mstatus.TW` 优先级、停顿终止许可
 - `SPEC/riscv-isa-manual/src/priv/hypervisor.adoc` — Hypervisor（H）扩展：`hedeleg` 委托位属性、两阶段翻译与 guest-page fault、`htval`/`htinst` 陷阱值与 transformed/伪指令规则、`hstatus.GVA`/`SPV`/`SPVP`、HLV/HLVX/HSV 虚拟机访存指令、`henvcfg.FIOM`/`ADUE`
-- `SPEC/riscv-isa-manual/src/priv/machine.adoc` — `mcause` 异常编码归类：store、store-conditional 与 AMO 指令均生成 store/AMO 异常类（cause 6/7/15/23），load 与 load-reserved 生成 load 类（cause 4/5/13/21）
+- `SPEC/riscv-isa-manual/src/priv/machine.adoc` — `mcause` 异常编码归类：store、store-conditional 与 AMO 指令均生成 store/AMO 异常类（cause 6/7/15/23），load 与 load-reserved 生成 load 类（cause 4/5/13/21）；`norm:xret_clr_lr_resv`：xRET 允许（不强制）清除 LR 保留集，是 Group 6 必须在目标特权级内就地建立保留集的依据；`norm:intr_mip_mie_op` 与 `norm:wfi_unaffected_conditions`：中断递送与 wrs/wfi 恢复规则
 - `SPEC/riscv-isa-manual/src/priv/supervisor.adoc` — 页级权限与异常归类：load-reserved 需读权限（→ load page-fault）、store-conditional 与 AMO 需写权限（→ store page-fault，AMO/SC 永不报 load page-fault）；硬件 A/D 更新的原子性要求、aq/rl 对 PTE 更新排序的约束、页表内存须具备 RsrvEventual PMA
 - `SPEC/riscv-isa-manual/src/unpriv/rvwmo.adoc` — RVWMO 内存模型：Atomicity Axiom、acquire-RCsc/release-RCsc 排序注解与 Preserved Program Order 规则（作为原子性与 aq/rl 语义的可测展开）
 
@@ -36,7 +36,7 @@
 - **Hypervisor × Zacas**：`amocas.w/d/q` 正常执行与 virtual-instruction 排除、amocas 异常归 store/AMO 类、`norm:Zacas_amocas_w_permission` 无条件写权限检查（比较失败仍报 store 类）、VS-stage/G-stage 委托路径二分、`htinst` 保留 funct5=00101 的 transformed 格式、未对齐 amocas 的 MAG 放宽、ADUE=0 时成功 amocas 报 store page-fault、ADUE=1 时失败 amocas 的 D 位副作用（SPEC 空白点，记录型）、`henvcfg.FIOM` 排序、清零 `hstateen0` 后 VS/VU-mode 仍执行 amocas（HZACAS-36）
 - **Hypervisor × Zabha**：字节/半字 AMO（funct3=000/001）正常执行与 virtual-instruction 排除、异常归 store/AMO 类、需 R+W 权限、VS-stage/G-stage 委托路径二分、`htinst` 须保留 funct3 宽度编码（Zabha 特有）、字节 AMO 恒对齐（无 MAG 分支）而未对齐仅半字 AMO 可测、rd 符号扩展与忽略 rs2 高位、`amocas.b/h`（Zabha × Zacas 交集）、保留字节/半字 lr/sc 编码报 illegal-instruction (cause=2)、HLV.B/H 等非原子字节/半字 guest 访存的架构边界
 - **Hypervisor × Zalasr**：load-acquire/store-release 正常执行与 virtual-instruction 排除、异常二分（load-acquire→load 类仅需读权限、store-release→store/AMO 类需写权限）、load-acquire 到 R=1/W=0 页必正常执行、VS-stage/G-stage 委托路径二分、`htinst` 统一走 opcode 0x2F transformed atomic 格式、未对齐的 MAG 放宽、store-release 恒写使 ADUE=0 报 store page-fault、`henvcfg.FIOM` 对恒带 aq/rl 指令的排序、保留编码（load 无 aq/store 无 rl）报 illegal-instruction (cause=2)、H 扩展无原子有序 load/store 等价指令
-- **Hypervisor × Zawrs**：HS/VS/VU-mode 下 `wrs.nto`/`wrs.sto` 的正常执行（不得误触发 virtual-instruction exception）、VS/VU-mode 下 `hstatus.VTW` 对 `wrs.nto` 的 virtual-instruction 门控、`mstatus.TW` 优先于 `hstatus.VTW` 的异常类型判定、VTW 条款仅作用于 `wrs.nto` 而不作用于 `wrs.sto`、VTW 异常的 trap 报告（stval/SPV）
+- **Hypervisor × Zawrs**：HS/VS/VU-mode 下 `wrs.nto`/`wrs.sto` 的正常执行（不得误触发 virtual-instruction exception）、VS/VU-mode 下 `hstatus.VTW` 对 `wrs.nto` 的 virtual-instruction 门控、`mstatus.TW` 优先于 `hstatus.VTW` 的异常类型判定、VTW 条款仅作用于 `wrs.nto` 而不作用于 `wrs.sto`、VTW 异常的 trap 报告（stval/SPV）；全部用例的保留集均在目标特权级内就地建立（`lr` 与 `wrs` 之间无 `xRET`）
 
 ### 不在本文档范围
 
@@ -166,14 +166,16 @@
 | `norm:mstateen0_se0_op` | `smstateen.adoc` | The SE0 bit in `mstateen0` controls access to the `hstateen0`, `hstateen0h`, and the `sstateen0` CSRs. | `mstateen0`.SE0（bit 63）控制对 `hstateen0`/`hstateen0h`/`sstateen0` 的访问；构造 HZACAS-36 时须保持 SE0=1，否则 HS-mode 对 `hstateen0` 的读写自身会被门控，使前置条件无法建立。 |
 | `norm:hstateen0_SE0_op` | `smstateen.adoc` | The SE0 bit in `hstateen0` controls access to the `vsstateen0` and the `sstateen0` CSRs. | `hstateen0`.SE0 控制对 `vsstateen0`/`sstateen0` 的访问；清零 `hstateen0` 会连带门控 VS-mode 对 `vsstateen0` 的访问，但不影响 `amocas`（无状态可门控）。 |
 
-### Zawrs 相关（`zawrs.adoc`）
+### Zawrs 相关（`zawrs.adoc` / `machine.adoc`）
 
 | 规范 ID | 来源 | 描述（英文） | 描述（中文） |
 |---------|------|-------------|-------------|
+| `norm:Zawrs_wrs-nto_stall_exec` | `zawrs.adoc` | Hart execution may be stalled while the following conditions are all satisfied: a. The reservation set is valid; b. If wrs.sto, a "short" duration since start of stall has not elapsed; c. No locally enabled interrupt at any privilege level is pending. | 停顿仅在三个条件**同时**成立时允许发生：(a) 保留集有效；(b) 若为 wrs.sto，自停顿开始的"短"时长尚未到期；(c) 任何特权级都没有本地使能的 pending 中断。条件 (a) 不成立时实现**不得**停顿，指令立即完成。 |
 | `norm:Zawrs_exec_resume_rules` | `zawrs.adoc` | The wrs.nto and wrs.sto instructions follow the rules of the wfi instruction for resuming execution on a locally enabled pending interrupt. | wrs.nto/wrs.sto 遵循 wfi 指令关于本地使能的 pending 中断恢复执行的规则（VS/VU-mode 下存在本地使能中断时不停顿、不触发 VTW 异常）。 |
-| `norm:Zawrs_virtual_instr_excp` | `zawrs.adoc` | When executing in VS- or VU-mode, if the vtw bit is set in hstatus, the tw bit in mstatus is clear, and the wrs.nto does not complete within an implementation-specific bounded time limit, the wrs.nto instruction will cause a virtual-instruction exception. | 在 VS/VU-mode 下，若 hstatus.VTW=1、mstatus.TW=0，且 wrs.nto 未在实现特定有限时间内完成，将引发虚拟指令异常。 |
-| `norm:Zawrs_priv_illegal_instr_excp` | `zawrs.adoc` | When the tw (timeout wait) bit in mstatus is set and wrs.nto is executed in any privilege mode other than M-mode, and it does not complete within an implementation-specific bounded time limit, the wrs.nto instruction will cause an illegal-instruction exception. | mstatus.TW=1 时，非 M-mode（含 VS/VU-mode）执行 wrs.nto 若未在实现限定时间内完成，引发非法指令异常（TW 条款优先于 VTW）。 |
+| `norm:Zawrs_virtual_instr_excp` | `zawrs.adoc` | When executing in VS- or VU-mode, if the vtw bit is set in hstatus, the tw bit in mstatus is clear, and the wrs.nto does not complete within an implementation-specific bounded time limit, the wrs.nto instruction will cause a virtual-instruction exception. | 在 VS/VU-mode 下，若 hstatus.VTW=1、mstatus.TW=0，且 wrs.nto 未在实现特定有限时间内完成，将引发虚拟指令异常。**该异常是"停顿超时"的产物，而非译码期检查**：条件 (a) 不成立时指令立即完成，不报异常属合规行为。 |
+| `norm:Zawrs_priv_illegal_instr_excp` | `zawrs.adoc` | When the tw (timeout wait) bit in mstatus is set and wrs.nto is executed in any privilege mode other than M-mode, and it does not complete within an implementation-specific bounded time limit, the wrs.nto instruction will cause an illegal-instruction exception. | mstatus.TW=1 时，非 M-mode（含 VS/VU-mode）执行 wrs.nto 若未在实现限定时间内完成，引发非法指令异常（TW 条款优先于 VTW）。同样以"真实停顿并超时"为前提。 |
 | `norm:Zawrs_stall_terminate` | `zawrs.adoc` | While stalled, an implementation is permitted to occasionally terminate the stall and complete execution for any reason. | 停顿期间，实现允许以任何原因终止停顿并完成执行（Group 6 时序失败处置的依据）。 |
+| `norm:xret_clr_lr_resv` | `machine.adoc` | If the Zalrsc extension is supported, the xRET instruction is allowed to clear any outstanding LR address reservation but is not required to. Trap handlers should explicitly clear the reservation if required (e.g., by using a dummy SC) before executing the xRET. | 若支持 Zalrsc，xRET **允许**（但不强制）清除尚未失效的 LR 保留集。因此保留集能否跨特权模式切换存活完全由实现决定，测试**不得依赖**；Group 6 全部用例必须在目标特权级内就地建立保留集。 |
 
 > **对照引用（不在本方案覆盖范围）**：`norm:hstatus_vtw_op`（VTW=1 时 VS-mode 执行 WFI 触发 virtual-instruction）与 `norm:vtw_virtinstr`（实现可在 VTW=1 时总是触发 virtual-instruction）由 `Hypervisor_CSR_test_plan.md`（HSTAT-04/06）覆盖，本方案 Group 6 仅作为 WFI 语义对照引用；`norm:vtw_virtinstr` 的许可行为是 HZWRS-06 判为记录型的依据。
 
@@ -814,45 +816,51 @@
 
 **规范依据**：
 - `norm:Zawrs_virtual_instr_excp`：VS/VU-mode 下 `hstatus.VTW`=1、`mstatus.TW`=0 且 `wrs.nto` 未在实现限定时间内完成 → virtual-instruction exception
+- `norm:Zawrs_wrs-nto_stall_exec`：停顿仅在"保留集有效 + （wrs.sto 的短超时未到期）+ 无任何本地使能 pending 中断"三个条件同时成立时允许发生；保留集无效时实现不得停顿
+- `norm:xret_clr_lr_resv`：xRET 允许（不强制）清除 LR 保留集，故保留集**不得跨 `xRET` 建立**——否则停顿条件 (a) 是否成立由实现决定，TW/VTW 异常可能合规地永不触发
 - `norm:Zawrs_exec_resume_rules`：wrs 指令遵循 `wfi` 的本地使能中断恢复规则；存在本地使能的 pending 中断时不停顿，VTW 异常路径不触发（对照 `Hypervisor_CSR_test_plan.md` 的 `norm:hstatus_vtw_op`/`norm:vtw_virtinstr` WFI 语义；`norm:vtw_virtinstr` 同时允许实现在 VTW=1 时总是触发 virtual-instruction，即使存在被全局屏蔽的 pending 中断，故 HZWRS-06 为记录型用例）
 - `zawrs.adoc`（`norm:Zawrs_priv_illegal_instr_excp`）：`mstatus.TW`=1 时非 M-mode 执行 `wrs.nto` 未完成引发 illegal-instruction——TW 条款优先于 VTW，VS/VU-mode 亦按 illegal 报告（与 HSTAT-06 的 WFI 语义一致）
 - `zawrs.adoc`：VTW 条款仅点名 `wrs.nto`，`wrs.sto` 由其短超时限定、不受 VTW 门控；wrs 指令在所有特权模式可用，HS-mode 不受 VTW 约束（VTW 仅作用于 V=1）
 - `norm:H_virtinst_xtval`：virtual-instruction 异常的 stval 写入规则与 illegal-instruction 相同
 - `norm:hstatus_spv_op`：VTW 异常自 VS/VU-mode 陷入 HS-mode 时 SPV=1
 
-**测试职责**：验证 Zawrs 指令在虚拟化环境下的行为：HS/VS/VU-mode 正常执行不误触发 virtual-instruction exception；VS/VU-mode 下 `hstatus.VTW` 对 `wrs.nto` 的 virtual-instruction 门控；`mstatus.TW` 与 `hstatus.VTW` 的优先级与异常类型区分；VTW 条款的指令范围（仅 `wrs.nto`）。指令以 raw encoding 注入：`wrs.nto` = 0x00D00073（SYSTEM opcode=0x73，funct3=0，rd=0，funct12=0x0d），`wrs.sto` = 0x01D00073（funct12=0x1d）。**Zawrs 语义建立在 Zalrsc 的 reservation set 之上**（`wrs.nto` 等待保留集被写），故本组用例须先以 `lr` 建立保留集，与 Group 1 构成依赖关系。
+**测试职责**：验证 Zawrs 指令在虚拟化环境下的行为：HS/VS/VU-mode 正常执行不误触发 virtual-instruction exception；VS/VU-mode 下 `hstatus.VTW` 对 `wrs.nto` 的 virtual-instruction 门控；`mstatus.TW` 与 `hstatus.VTW` 的优先级与异常类型区分；VTW 条款的指令范围（仅 `wrs.nto`）。指令以 raw encoding 注入：`wrs.nto` = 0x00D00073（SYSTEM opcode=0x73，funct3=0，rd=0，funct12=0x0d），`wrs.sto` = 0x01D00073（funct12=0x1d）。**Zawrs 语义建立在 Zalrsc 的 reservation set 之上**（`wrs.nto` 等待保留集被写），故本组用例须以 `lr` 建立保留集，与 Group 1 构成依赖关系；**该 `lr` 必须在目标特权级内与 `wrs` 同一指令序列紧邻执行**（见下方 NOTE 第一条）。
 
 ### 6.1 HS/VS/VU-mode wrs 指令正常执行（VTW=0）
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
-| HZWRS-01 | HS-mode 执行 wrs.nto/wrs.sto | `hstatus.VTW`=0，HS-mode 以 `lr` 建立保留集并前置**委托至 S 级的**（`mideleg.SS`=1、`sstatus.SIE`=0）本地使能 pending 软中断，依次执行 `wrs.nto` 与 `wrs.sto`（raw encoding） | 均正常完成，无异常 |
-| HZWRS-02 | VS-mode 执行 wrs.nto/wrs.sto | `hstatus.VTW`=0、`mstatus.TW`=0，前置 VS 级 pending 软中断（`hvip.VSSIP` 经 `hideleg` 路由至 VS、`vsie.SSIE`=1、`vsstatus.SIE`=0），VS-mode 依次执行两条指令 | 均正常完成，不误触发 virtual-instruction exception |
-| HZWRS-03 | VU-mode 执行 wrs.nto/wrs.sto | 同上配置，但 VU-mode 无法维持 pending 唤醒源（任何本地使能中断的目标特权级均高于 U，进入 VU-mode 即被取走），改为以看门狗 M-timer（MTIE+MIE）兑底：`wrs` 可合法停顿，M-timer 到期打断停顿并恢复执行 | 两条指令均在有限时间内完成，无同步异常（trap 记录为空或仅含 M-timer 中断） |
+| HZWRS-01 | HS-mode 执行 wrs.nto/wrs.sto | `hstatus.VTW`=0，前置**委托至 S 级的**（`mideleg.SS`=1、`sstatus.SIE`=0）本地使能 pending 软中断，在 HS-mode 内以同一指令序列（`lr` + raw encoding `wrs`）就地建立保留集并依次执行 `wrs.nto` 与 `wrs.sto` | 均正常完成，无异常 |
+| HZWRS-02 | VS-mode 执行 wrs.nto/wrs.sto | `hstatus.VTW`=0、`mstatus.TW`=0，前置 VS 级 pending 软中断（`hvip.VSSIP` 经 `hideleg` 路由至 VS、`vsie.SSIE`=1、`vsstatus.SIE`=0），在 VS-mode 内就地建立保留集并依次执行两条指令 | 均正常完成，不误触发 virtual-instruction exception |
+| HZWRS-03 | VU-mode 执行 wrs.nto/wrs.sto | 同上配置，但 VU-mode 无法维持 pending 唤醒源（任何本地使能中断的目标特权级均高于 U，进入 VU-mode 即被取走），改为以看门狗 M-timer（MTIE+MIE）兜底：在 VU-mode 内就地建立保留集，`wrs` 可合法停顿，M-timer 到期打断停顿并恢复执行 | 两条指令均在有限时间内完成，无同步异常（trap 记录为空或仅含 M-timer 中断） |
 
 ### 6.2 hstatus.VTW 门控（VS/VU-mode wrs.nto）
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
-| HZWRS-04 | VS-mode VTW=1 wrs.nto 触发 virtual-instruction | `hstatus.VTW`=1、`mstatus.TW`=0，屏蔽所有本地使能中断，VS-mode 执行 `wrs.nto`（trap-armed） | virtual-instruction exception (cause=22) |
-| HZWRS-05 | VU-mode VTW=1 wrs.nto 触发 virtual-instruction | 同配置，VU-mode 执行 `wrs.nto` | virtual-instruction exception (cause=22) |
-| HZWRS-06 | VTW=1 但本地使能中断已 pending（记录型） | `hstatus.VTW`=1，置位并本地使能一个中断后，VS-mode 执行 `wrs.nto` | 两种行为均合法：指令立即完成（不停顿，`norm:Zawrs_exec_resume_rules`）；或按 `norm:vtw_virtinstr` 的 VTW 拦截许可报 virtual-instruction (cause=22)。记录实现选择，若触发异常必须为 cause=22，不做强制判定 |
-| HZWRS-07 | VTW 异常的 trap 报告 | 承接 HZWRS-04 场景，检查 HS-mode trap 现场 | cause=22，stval 按 `norm:H_virtinst_xtval` 规则写入（指令编码或 0），hstatus.SPV=1，handler 跳过后正常恢复 |
+| HZWRS-04 | VS-mode VTW=1 wrs.nto 触发 virtual-instruction | `hstatus.VTW`=1、`mstatus.TW`=0，屏蔽所有本地使能中断，在 VS-mode 内就地建立保留集并执行 `wrs.nto`（trap-armed，看门狗兜底防挂死） | virtual-instruction exception (cause=22) |
+| HZWRS-05 | VU-mode VTW=1 wrs.nto 触发 virtual-instruction | 同配置，在 VU-mode 内就地建立保留集并执行 `wrs.nto`（看门狗兜底） | virtual-instruction exception (cause=22) |
+| HZWRS-06 | VTW=1 但本地使能中断已 pending（记录型） | `hstatus.VTW`=1，置位并本地使能一个中断后，在 VS-mode 内就地建立保留集并执行 `wrs.nto` | 两种行为均合法：指令立即完成（不停顿，`norm:Zawrs_exec_resume_rules`）；或按 `norm:vtw_virtinstr` 的 VTW 拦截许可报 virtual-instruction (cause=22)。记录实现选择，若触发异常必须为 cause=22，不做强制判定 |
+| HZWRS-07 | VTW 异常的 trap 报告 | 承接 HZWRS-04 场景（VS-mode 内就地建立保留集，看门狗兜底），检查 HS-mode trap 现场 | cause=22，stval 按 `norm:H_virtinst_xtval` 规则写入（指令编码或 0），hstatus.SPV=1，handler 跳过后正常恢复 |
 
 ### 6.3 TW 优先级与指令范围（VS/VU-mode）
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
-| HZWRS-08 | VTW=1 且 TW=1 时 VS-mode 报 illegal | `hstatus.VTW`=1、`mstatus.TW`=1，VS-mode 执行 `wrs.nto` | illegal-instruction exception (cause=2)（TW 条款优先，`norm:Zawrs_priv_illegal_instr_excp`） |
-| HZWRS-09 | VTW=1 且 TW=1 时 VU-mode 报 illegal | 同配置，VU-mode 执行 `wrs.nto` | illegal-instruction exception (cause=2) |
-| HZWRS-10 | VTW=1 仅作用于 wrs.nto | `hstatus.VTW`=1、`mstatus.TW`=0，VS-mode 执行 `wrs.sto` | 短超时后正常完成，无异常（VTW 条款仅点名 `wrs.nto`） |
-| HZWRS-11 | VTW 不影响 HS-mode | `hstatus.VTW`=1，HS-mode 执行 `wrs.nto` | 正常完成，无异常（VTW 仅作用于 V=1） |
-| HZWRS-12 | VS-mode 下 TW=1 单独生效 | `mstatus.TW`=1、`hstatus.VTW`=0，VS-mode 执行 `wrs.nto` | illegal-instruction exception (cause=2)（对照 `Hypervisor_CSR_test_plan.md` HSTAT-06 的 WFI 语义） |
+| HZWRS-08 | VTW=1 且 TW=1 时 VS-mode 报 illegal | `hstatus.VTW`=1、`mstatus.TW`=1，在 VS-mode 内就地建立保留集并执行 `wrs.nto`（看门狗兜底） | illegal-instruction exception (cause=2)（TW 条款优先，`norm:Zawrs_priv_illegal_instr_excp`） |
+| HZWRS-09 | VTW=1 且 TW=1 时 VU-mode 报 illegal | 同配置，在 VU-mode 内就地建立保留集并执行 `wrs.nto`（看门狗兜底） | illegal-instruction exception (cause=2) |
+| HZWRS-10 | VTW=1 仅作用于 wrs.nto | `hstatus.VTW`=1、`mstatus.TW`=0，在 VS-mode 内就地建立保留集并执行 `wrs.sto`（看门狗兜底：保留集生效后 `wrs.sto` 可能真的停顿至实现定义的短超时） | 短超时后正常完成，无同步异常（VTW 条款仅点名 `wrs.nto`；trap 记录为空或仅含看门狗 M-timer 中断） |
+| HZWRS-11 | VTW 不影响 HS-mode | `hstatus.VTW`=1，前置委托至 S 级的本地使能 pending 软中断，在 HS-mode 内就地建立保留集并执行 `wrs.nto` | 正常完成，无异常（VTW 仅作用于 V=1） |
+| HZWRS-12 | VS-mode 下 TW=1 单独生效 | `mstatus.TW`=1、`hstatus.VTW`=0，在 VS-mode 内就地建立保留集并执行 `wrs.nto`（看门狗兜底） | illegal-instruction exception (cause=2)（对照 `Hypervisor_CSR_test_plan.md` HSTAT-06 的 WFI 语义） |
 
 > [!NOTE]
-> - 本组所有测试必须以平台配置 `H_SUPPORTED` 宏为准检测 H 扩展，并以 trap-armed raw encoding 探测 Zawrs 支持（未实现时全套 TEST_SKIP）；Zawrs 依赖 Zalrsc，用例须先以 `lr` 建立保留集（该 `lr` 的语义验证归 Group 1，本组仅将其作为前置手段）。
-> - 与 WFI/VTW 用例（HSTAT-04）同样存在时序依赖：VTW 异常要求 `wrs.nto` "未在实现限定时间内完成"。若实现按 `norm:Zawrs_stall_terminate` 以极短时长提前终止停顿导致异常不触发，应保持用例失败并记录至 `bugs/` 目录，不得放宽断言。
-> - HZWRS-06 为记录型用例：`norm:vtw_virtinstr` 允许实现在 VTW=1 时总是触发 virtual-instruction（即使存在被全局屏蔽的 pending 中断），因此"立即完成"与"报 cause=22"均为合法实现；用例仅记录实现选择并约束异常类型（若触发必须为 cause=22），同时避免依赖实现停顿时长。
+> - **保留集不得跨 `xRET` 建立**：本组所有用例必须在**目标特权级内**以同一指令序列（`lr` 紧跟 `wrs`，同一 `asm volatile` 块）就地建立保留集，中间不得有任何 `xRET`、trap 往返或 T-SBI 代理调用。依据：`machine.adoc` `norm:xret_clr_lr_resv` 允许 xRET 清除 LR 保留集，而进入 VS/VU-mode 至少需要一次 `mret`（只有 `mret` 读 MPV），每次 `tsbi_csr_*` 代理亦伴随一次 `ecall`+`mret`。若保留集在切换前建立，则 `norm:Zawrs_wrs-nto_stall_exec` 的停顿条件 (a) 是否成立完全由实现决定；保留集一旦失效，实现**不得**停顿，指令立即完成，永远走不到 bounded time limit，TW/VTW 异常**不触发属合规行为**，硬断言将假 FAIL。不得以"减少模式切换次数"替代：只要还剩一次 xRET，实现就有权清保留。（该 `lr` 的语义验证归 Group 1，本组仅将其作为前置手段。）
+> - 本组所有测试必须以平台配置 `H_SUPPORTED` 宏为准检测 H 扩展，并以 trap-armed raw encoding 探测 Zawrs 支持（未实现时全套 TEST_SKIP）。
+> - 与 WFI/VTW 用例（HSTAT-04）同样存在时序依赖：VTW/TW 异常要求 `wrs.nto` "未在实现限定时间内完成"，而这是**停顿超时的产物而非译码期检查**。因此异常未触发时必须区分两种情形：
+>   - **实现无理由提前终止停顿**（保留集已就地建立、无任何本地使能 pending 中断，却不停顿或停顿后不报异常）：属与 SPEC 超时语义的偏差，应保持用例失败并记录至 `bugs/` 目录，不得放宽断言。
+>   - **测试自身未建立有效保留集**（`lr` 与 `wrs` 之间存在 `xRET`）：属**激励缺陷**，应修正用例使其就地建立保留集，不得记入 `bugs/`，也不得据此向硬件团队上报。
+> - **看门狗兜底与三态判定**：保留集就地建立后 HZWRS-04/05/07/08/09/12 的 `wrs.nto` 会真的进入停顿，若实现的 TW/VTW 路径确实缺失，用例将**永久挂死**而非 FAIL。故这些用例必须 arm 看门狗 M-timer，并按三种结果分别判定：① cause 符合预期 → PASS（TW/VTW 正常拦截）；② 记录到看门狗 M-timer 中断 → FAIL（真的停顿了但 TW/VTW 未拦截，记 `bugs/`）；③ 无 trap 且看门狗未触发 → FAIL（保留集有效却立即完成，停顿语义缺失，记 `bugs/`）。后两种均**不得降级为记录型**。看门狗超时值（HZ_WATCHDOG_TICKS = 200000 ticks，10-25 MHz 时基下约 8-20 ms）必须**显著大于**实现的 bounded time limit（通常为微秒~毫秒级），否则看门狗自身会成为"本地使能 pending 中断"、令停顿条件 (c) 不成立而抢先解除停顿，异常永不触发；修改时不得下调。
+> - HZWRS-06 为记录型用例：`norm:vtw_virtinstr` 允许实现在 VTW=1 时总是触发 virtual-instruction（即使存在被全局屏蔽的 pending 中断），因此"立即完成"与"报 cause=22"均为合法实现；用例仅记录实现选择并约束异常类型（若触发必须为 cause=22），同时避免依赖实现停顿时长。因保留集已就地建立，记录文案须明确区分"唤醒源导致不停顿"与"保留集丢失导致不停顿"。
 > - HZWRS-08/09 验证异常类型判定：`mstatus.TW`=1 时按 `norm:Zawrs_priv_illegal_instr_excp` 报 illegal-instruction (cause=2)，不得报 virtual-instruction；断言必须使用精确 cause 常量。
 > - 中断环境：本组 VS/VU 用例需在受控中断环境下执行（HZWRS-01~02、HZWRS-06 需前置本地使能的 pending 中断；HZWRS-04/05 需屏蔽所有本地使能中断），避免中断递送污染 trap 记录。**pending 唤醒源的特权级生存性**：未委托的 SSIP 目标为 M-mode，一旦 hart 降至 M 以下即被合法取走（`machine.adoc` `norm:intr_mip_mie_op` 条件 (a)：当前特权级低于目标模式即取中断），故 HS-mode 用例必须先将 SSIP 委托至 S 级（`mideleg.SS`=1，配合 `sstatus.SIE`=0 使其在 HS-mode 下保持 pending）；VS-mode 用例使用 `hvip.VSSIP`（VS 级目标，`vsstatus.SIE`=0 下保持 pending）；VU-mode 下任何 pending 使能中断都会在进入 VU-mode 时被取走，改用看门狗兜底验证“不永久挂死”。
 > - Zawrs 非 Hypervisor 场景（编码与可用性、停顿与恢复、TW 基础行为）由 `Zawrs_test_plan.md` 覆盖；`hstatus.VTW`/`mstatus.TW` 对 WFI 的基础门控由 `Hypervisor_CSR_test_plan.md`（HSTAT-04/06）覆盖，本组不重复。
@@ -917,7 +925,11 @@
     - **框架就绪度**：`hyp_transform_mem_inst()`（opcode 0x2F 分支）须以 HZLASR-18~21 实测确认对 funct5=00110/00111 的 golden 值；`common/mem_ops.h` 若无 load-acquire/store-release 原语须补充或以 raw encoding 注入；隐式遍历构造（HZLASR-22/23）复用 `setup_implicit_walk_victim()`。
     - **记录型用例清单**：HZLASR-35/36（无原子有序 load/store 虚拟机等价指令的架构边界）仅记录实现选择，不得强制判定。
 
-8. **Group 6 Zawrs 时序依赖**：`wrs.nto` 用例依赖“未在实现限定时间内完成”这一时序条件（与 `Hypervisor_CSR_test_plan.md` HSTAT-04 的 WFI/VTW 用例同风格）。实现若按 `norm:Zawrs_stall_terminate` 提前终止停顿，应保持用例失败并记录 `bugs/`，不得放宽断言。HZWRS-06 为记录型（`norm:vtw_virtinstr` 允许两种合法行为）。
+8. **Group 6 Zawrs 时序依赖**：`wrs.nto` 用例依赖“未在实现限定时间内完成”这一时序条件（与 `Hypervisor_CSR_test_plan.md` HSTAT-04 的 WFI/VTW 用例同风格），而该条件以“真实发生停顿”为前提（`norm:Zawrs_wrs-nto_stall_exec` 条件 (a)：保留集有效）。异常未触发时必须区分两种情形：
+    - **实现无理由提前终止停顿**（保留集已在目标特权级内就地建立、无本地使能 pending 中断，却不停顿或停顿后不报异常）：应保持用例失败并记录 `bugs/`，不得放宽断言。
+    - **测试自身未建立有效保留集**（`lr` 与 `wrs` 之间存在 `xRET`，`norm:xret_clr_lr_resv` 允许实现清除保留）：属激励缺陷，应修正用例为就地建立保留集，**不得**记入 `bugs/`，也不得据此向硬件团队上报。
+
+   HZWRS-04/05/07/08/09/12 均 arm 看门狗并按三态判定（见 Group 6 NOTE），以免实现不做 TW/VTW 拦截时永久挂死；HZWRS-06 为记录型（`norm:vtw_virtinstr` 允许两种合法行为）。
 
 9. **virtual-instruction 与 illegal-instruction 的区分**（多组共通）：Group 1 中 LR/SC、Group 2 中 AMO、Group 3 中 amocas、Group 4 中字节/半字 AMO 与 amocas.b/h、Group 5 中 load-acquire/store-release 均**绝不**应报 cause=22（负向断言，`hypervisor.adoc` 无任何条款对原子指令施加 virtual-instruction 门控）；Group 4 中保留字节/半字 lr/sc 编码、Group 5 中保留 load-acquire（无 aq）/store-release（无 rl）编码因非 HS-qualified 而**必须**报 illegal-instruction (cause=2) 而非 cause=22（`norm:H_cause_virtual_instruction`）；Group 6 中 `wrs.nto` 在 VTW=1/TW=0 时**必须**报 cause=22、在 TW=1 时**必须**报 cause=2（正向断言）。断言必须使用精确 cause 常量，不得混淆。
 
@@ -969,7 +981,7 @@
 | `norm:sc_retire_permission` | HZLRSC-22、HZLRSC-23、HZLRSC-24、HZLRSC-26 |
 | `norm:sc_failed_side_effects` | HZLRSC-32、HZLRSC-33（记录型：UNSPECIFIED，置位与保持均合法） |
 | `norm:sc_failed_as_store` | HZLRSC-23、HZLRSC-24、HZLRSC-26 |
-| `norm:sc_reservation_invalidate` | HZLRSC-38（记录型：trap 往返后 reservation 存续由实现决定）；HZWRS-01~03（以 `lr` 建立保留集作为前置手段） |
+| `norm:sc_reservation_invalidate` | HZLRSC-38（记录型：trap 往返后 reservation 存续由实现决定）；HZWRS-01~12（均在目标特权级内以 `lr` 就地建立保留集作为前置手段，不依赖 trap 往返后的存续） |
 | `norm:lr_sc_rv64` | HZLRSC-01、HZLRSC-02（`.d` 宽度在 HS/VS-mode 执行） |
 | `norm:lr_sc_alignment` | HZLRSC-18、HZLRSC-27、HZLRSC-28、HZLRSC-29 |
 | `norm:lr_sc_aq_rl_software_rule` | HZLRSC-17、HZLRSC-30 |
@@ -1034,6 +1046,8 @@
 | `norm:henvcfg_fiom_order` | HZLRSC-30、HZLRSC-31、HZAMO-25、HZAMO-26、HZACAS-27、HZACAS-28、HZABHA-27、HZABHA-28、HZLASR-29、HZLASR-30（排序效果断言待多 hart 就绪；Zalasr 恒带 aq/rl 故恒适用） |
 | `norm:henvcfg_adue_op` | HZLRSC-20、HZLRSC-32、HZLRSC-33、HZLRSC-34、HZAMO-19、HZAMO-27、HZAMO-28、HZAMO-29、HZACAS-21、HZACAS-29、HZACAS-30、HZACAS-31、HZACAS-32、HZACAS-33、HZABHA-20、HZABHA-29、HZABHA-30、HZABHA-31、HZLASR-23、HZLASR-31、HZLASR-32、HZLASR-33 |
 | `norm:H_virtinst_xtval` | HZWRS-07 |
+| `norm:Zawrs_wrs-nto_stall_exec` | HZWRS-01 ~ HZWRS-12（停顿条件 (a) 要求保留集有效，是本组全部用例就地建立保留集的依据） |
+| `norm:xret_clr_lr_resv` | HZWRS-01 ~ HZWRS-12（xRET 允许清除 LR 保留集，故保留集不得跨模式切换建立；作为全部用例的激励约束，无独立断言用例） |
 | `norm:Zawrs_exec_resume_rules` | HZWRS-01 ~ HZWRS-03、HZWRS-06（HZWRS-06 为记录型：两种合法行为均接受） |
 | `norm:Zawrs_virtual_instr_excp` | HZWRS-04、HZWRS-05、HZWRS-06、HZWRS-07 |
 | `norm:Zawrs_priv_illegal_instr_excp` | HZWRS-08、HZWRS-09、HZWRS-12 |

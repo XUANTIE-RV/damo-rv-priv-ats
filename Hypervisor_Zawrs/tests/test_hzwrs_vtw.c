@@ -22,6 +22,19 @@
  *   hstatus.SPV
  *     - written to 1 on trap entry into HS-mode from V=1; verified
  *       via the delegated-to-HS delivery path (HZWRS-07).
+ *
+ * The virtual-instruction exception is the product of a stall that
+ * outlives the bounded time limit, not a decode-time check, so every
+ * case here builds its reservation set in place (EXEC_RSRV_WRS_NTO:
+ * the LR and the wrs share one asm block inside the VS/VU callback).
+ * An LR issued in HS-mode before run_in_vs/vu_mode() would sit behind
+ * two mret, and machine.adoc norm:xret_clr_lr_resv lets the DUT clear
+ * it - stall condition (a) of norm:Zawrs_wrs-nto_stall_exec would then
+ * be unmet, wrs.nto would legitimately complete at once and the
+ * exception could never fire. The bounded-time cases are additionally
+ * watchdog-guarded and classified three ways by
+ * hz_check_timeout_trap(), so a DUT that never intercepts fails
+ * instead of hanging.
  * =================================================================== */
 
 /* ---- HZWRS-04: VS + VTW=1/TW=0 wrs.nto -> virtual-instruction ---- */
@@ -36,9 +49,9 @@ bool test_hzwrs_04(void)
     uintptr_t saved_mie = hz_quiet_interrupts();
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
     hstatus_set_vtw(true);
-    (void)hz_reserve();
 
-    hz_vs_expect(_vs_wrs_nto, true, CAUSE_VIRTUAL_INSTRUCTION);
+    hz_vs_expect("HZWRS-04 VS-mode VTW=1 wrs.nto", _vs_wrs_nto, true,
+                 CAUSE_VIRTUAL_INSTRUCTION);
 
     hstatus_set_vtw(false);
     tsbi_csr_write(CSR_MIE, saved_mie);
@@ -58,9 +71,9 @@ bool test_hzwrs_05(void)
     uintptr_t saved_mie = hz_quiet_interrupts();
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
     hstatus_set_vtw(true);
-    (void)hz_reserve();
 
-    hz_vu_expect(_vu_wrs_nto, true, CAUSE_VIRTUAL_INSTRUCTION);
+    hz_vu_expect("HZWRS-05 VU-mode VTW=1 wrs.nto", _vu_wrs_nto, true,
+                 CAUSE_VIRTUAL_INSTRUCTION);
 
     hstatus_set_vtw(false);
     tsbi_csr_write(CSR_MIE, saved_mie);
@@ -87,7 +100,6 @@ bool test_hzwrs_06(void)
     uintptr_t saved_mie = hz_quiet_interrupts();
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
     hstatus_set_vtw(true);
-    (void)hz_reserve();
     hz_suppress_globals();
     hz_set_vs_soft_pending();
 
@@ -108,8 +120,18 @@ bool test_hzwrs_06(void)
         TEST_ASSERT_EQ("VTW interception trap type", cause,
                        (uintptr_t)CAUSE_VIRTUAL_INSTRUCTION);
     } else {
+        /* The reservation set is established in place (the LR shares
+         * the callback's asm block, so no xRET sits between it and the
+         * wrs), so this immediate completion is a genuine
+         * norm:Zawrs_exec_resume_rules outcome: a locally enabled VS
+         * interrupt was pending, stall condition (c) never held and the
+         * implementation correctly did not stall. It is NOT an artifact
+         * of a reservation cleared by the mode transition. */
         LOG_I("implementation completes wrs.nto immediately with "
-              "the pending locally enabled IRQ (no VTW interception)\n");
+              "the pending locally enabled IRQ (no VTW interception); "
+              "the reservation set was established in place in VS-mode, "
+              "so the wake source - not a lost reservation - explains "
+              "the completion\n");
         TEST_ASSERT("wrs.nto completed without exception", true);
     }
 
@@ -134,9 +156,9 @@ bool test_hzwrs_07(void)
     uintptr_t saved_mie = hz_quiet_interrupts();
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
     hstatus_set_vtw(true);
-    (void)hz_reserve();
 
-    hz_vs_expect(_vs_wrs_nto, true, CAUSE_VIRTUAL_INSTRUCTION);
+    hz_vs_expect("HZWRS-07 VS-mode VTW=1 wrs.nto", _vs_wrs_nto, true,
+                 CAUSE_VIRTUAL_INSTRUCTION);
 
     if (trap_was_triggered()) {
         /* norm:H_virtinst_xtval: stval written as for an
