@@ -44,4 +44,10 @@
 #define PLATFORM_MTIMECMP_ADDR    (PLATFORM_CLINT_BASE + 0x4000UL)
 #define PLATFORM_MTIME_ADDR       (PLATFORM_CLINT_BASE + 0xBFF8UL)
 
+/* BREAKPOINT_DELEG_SUPPORTED is intentionally NOT declared: whisper
+ * implements Sdtrig reentrancy option 2 (tcontrol.mte/mpte), which
+ * hard-wires medeleg[3] to 0, so breakpoint exceptions cannot be
+ * delegated to S/HS/VS-mode. Cases gating on BREAKPOINT_DELEG_AVAILABLE
+ * skip on this platform. */
+
 #endif /* PLATFORM_WHISPER_RV64_MAX_H */

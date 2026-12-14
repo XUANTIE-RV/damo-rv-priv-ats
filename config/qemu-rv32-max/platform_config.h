@@ -42,4 +42,9 @@
 #define PLATFORM_MTIMECMP_ADDR    (PLATFORM_CLINT_BASE + 0x4000UL)
 #define PLATFORM_MTIME_ADDR       (PLATFORM_CLINT_BASE + 0xBFF8UL)
 
+/* Breakpoint exceptions (cause 3) can be delegated to S/HS/VS-mode:
+ * medeleg[3] is writable (measured). Consumed by common/capabilities.h
+ * to derive BREAKPOINT_DELEG_AVAILABLE. */
+#define BREAKPOINT_DELEG_SUPPORTED
+
 #endif /* PLATFORM_QEMU_RV32_MAX_H */

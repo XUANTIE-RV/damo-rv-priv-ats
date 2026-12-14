@@ -31,9 +31,6 @@
 /* M-mode CSRs (for setup/control) */
 #define CSR_MISELECT_ADDR   0x350
 
-/* menvcfg.CDE bit */
-#define MENVCFG_CDE         (1ULL << 12)
-
 /* mcounteren bits */
 #define MCOUNTEREN_CY       (1ULL << 0)
 #define MCOUNTEREN_TM       (1ULL << 1)

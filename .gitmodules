@@ -43,3 +43,6 @@
 [submodule "SPEC/riscv-security-model"]
 	path = SPEC/riscv-security-model
 	url = https://github.com/riscv/riscv-security-model.git
+[submodule "SPEC/riscv-external-debug-security"]
+	path = SPEC/riscv-external-debug-security
+	url = https://github.com/riscv-non-isa/riscv-external-debug-security.git

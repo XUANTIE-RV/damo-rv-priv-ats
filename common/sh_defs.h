@@ -178,6 +178,11 @@
 #ifndef CSR_VSISELECT
 #define CSR_VSISELECT      0x250
 #endif
+
+/* VS CTR control register (Smctr/Ssctr + H, replaces sctrctl when V=1) */
+#ifndef CSR_VSCTRCTL
+#define CSR_VSCTRCTL       0x24E
+#endif
 #ifndef CSR_VSIREG
 #define CSR_VSIREG         0x251
 #endif

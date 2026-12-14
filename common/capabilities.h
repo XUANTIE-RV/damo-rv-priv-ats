@@ -154,6 +154,18 @@
 #define SSCOFPMF_AVAILABLE 0
 #endif
 
+#ifdef SMCTR_SUPPORTED
+#define SMCTR_AVAILABLE 1
+#else
+#define SMCTR_AVAILABLE 0
+#endif
+
+#ifdef SSCTR_SUPPORTED
+#define SSCTR_AVAILABLE 1
+#else
+#define SSCTR_AVAILABLE 0
+#endif
+
 /* Sscofpmf counting precondition (layer-2 gate).
  *
  * SSCOFPMF_AVAILABLE only says the extension is declared; it says nothing
@@ -233,17 +245,17 @@
 
 /* Smrnmi: Resumable Non-Maskable Interrupts (mnscratch/mnepc/mncause/
  * mnstatus + MNRET). Gated on the platform config's SMRNMI_SUPPORTED
- * declaration; do NOT probe the mn* CSRs at runtime - after reset
- * mnstatus.NMIE=0, and with NMIE=0 an M-mode exception vectors to the
- * implementation-defined RNMI exception handler address instead of
- * mtvec (norm:rnmi_exception_nmie0), so a probing trap cannot be
- * caught reliably. A platform whose config does not declare Smrnmi
- * skips the whole suite at compile time. Note for Spike: the unified
- * SPIKE_ISA string deliberately omits _smrnmi (enabling RNMI globally
- * disturbs unrelated suites' reset/trap behaviour); only the Smrnmi
- * suite overrides SPIKE_ISA to add it, so SMRNMI_SUPPORTED is true for
- * spike-rv64-max while no other suite built from that config may touch
- * the mn* CSRs. */
+ * declaration; do NOT probe the mn* CSRs at runtime to infer support.
+ * Reset leaves mnstatus.NMIE=0, and with NMIE=0 an M-mode exception
+ * vectors to the implementation-defined RNMI exception handler address
+ * instead of mtvec (norm:rnmi_exception_nmie0); common/entry.S therefore
+ * enables NMIE during boot (before clearing MDT) and snapshots the reset
+ * mnstatus into g_reset_mnstatus. A platform whose config does not
+ * declare Smrnmi skips the whole suite at compile time. The unified
+ * SPIKE_ISA string includes _smrnmi to match the spike-rv64-max config
+ * declaration; with boot NMIE init, global RNMI no longer disturbs other
+ * suites. The Smrnmi suite keeps a minimal SPIKE_ISA override only to
+ * exercise RNMI in isolation. */
 #ifdef SMRNMI_SUPPORTED
 #define SMRNMI_AVAILABLE 1
 #else
@@ -254,8 +266,8 @@
  * Smsd provides the `mmpt`/`msdcfg` CSRs and MFENCE.PA/MINVAL.PA;
  * Smmpt provides the Memory Protection Table modes (Smmpt34/43/52/64).
  * A suite gating on these must be launched on a simulator/HW whose
- * config declares them. No currently-shipped config declares SMMTT,
- * so SMMPT_AVAILABLE is 0 and the Smmpt suite reports SKIPPED. */
+ * config declares them; config/qemu-c9502 does, other configs do not
+ * and their builds report these suites as SKIPPED. */
 
 #ifdef SMSD_SUPPORTED
 #define SMSD_AVAILABLE 1
@@ -267,6 +279,21 @@
 #define SMMPT_AVAILABLE 1
 #else
 #define SMMPT_AVAILABLE 0
+#endif
+
+/* SDIDLEN -- how many bits of mmpt.SDID the DUT implements -- is
+ * implementation-defined, so platforms declare it as SMSD_SDIDLEN and
+ * cases read SMSD_SDIDLEN_VALUE. This keeps it a compile-time gate:
+ * probing mmpt.SDID at run time to decide whether a case applies would
+ * be capability discovery through a WARL readback, which project rule 6
+ * forbids. SDID-01 of the Smsd suite is the case whose subject IS that
+ * readback, and it asserts the DUT matches the declared value. */
+#ifdef SMSD_SDIDLEN
+#define SMSD_SDIDLEN_AVAILABLE 1
+#define SMSD_SDIDLEN_VALUE     (SMSD_SDIDLEN)
+#else
+#define SMSD_SDIDLEN_AVAILABLE 0
+#define SMSD_SDIDLEN_VALUE     (0)
 #endif
 
 /* I/O MPT Checker (Smmtt chapter6): a memory-mapped register interface
@@ -401,6 +428,23 @@
 #define ZAWRS_AVAILABLE 1
 #else
 #define ZAWRS_AVAILABLE 0
+#endif
+
+/* --- Zibi branch-with-immediate extension ---------------------------- */
+/* beqi / bnei: B-type conditional branches that compare rs1 against a
+ * small immediate comparand (cimm=0 -> -1, cimm=1..31 -> zext(cimm)).
+ * They use funct3 = 0b010 / 0b011 under the BRANCH major opcode, which
+ * the base ISA leaves unassigned (beq=000, bne=001, blt=100, bge=101,
+ * bltu=110, bgeu=111), so an implementation without Zibi raises
+ * illegal-instruction on these encodings. Presence is still taken from
+ * the platform config declaration rather than from a runtime probe,
+ * because capability gating must be compile-time; the suite then verifies
+ * the comparand semantics that distinguish Zibi from a register compare. */
+
+#ifdef ZIBI_SUPPORTED
+#define ZIBI_AVAILABLE 1
+#else
+#define ZIBI_AVAILABLE 0
 #endif
 
 /* --- Zicond integer conditional-move extension ----------------------- */
@@ -791,6 +835,279 @@
 #define MSWI_AVAILABLE 1
 #else
 #define MSWI_AVAILABLE 0
+#endif
+
+/* Breakpoint-exception delegation capability: medeleg[3] writable, so
+ * breakpoint exceptions (cause 3) can be delegated to S/HS/VS-mode.
+ * This is IMPLEMENTATION-DEFINED: Sdtrig reentrancy option 2 (tcontrol.
+ * mte/mpte implemented) hard-wires medeleg[3] to 0, while option 1 keeps
+ * it writable. The platform declares BREAKPOINT_DELEG_SUPPORTED in its
+ * platform_config.h; cases whose scenario needs a delegated breakpoint
+ * gate on this macro and TEST_SKIP when it is 0. */
+#ifdef BREAKPOINT_DELEG_SUPPORTED
+#define BREAKPOINT_DELEG_AVAILABLE 1
+#else
+#define BREAKPOINT_DELEG_AVAILABLE 0
+#endif
+
+/* Debug Mode test capability: the test environment can actually enter
+ * Debug Mode (an external debugger / DM automation arms dcsr.ebreakm).
+ * Per the debug spec dcsr.ebreakm resets to 0 and is writable only from
+ * Debug Mode, so in bare-metal an EBREAK raises a breakpoint exception
+ * instead of entering Debug Mode; Sdext presence alone is therefore NOT
+ * sufficient to run Debug-Mode tests. The platform declares
+ * DEBUG_MODE_SUPPORTED in its platform_config.h only when Debug Mode
+ * entry is available to the test; cases that must execute in Debug Mode
+ * gate on this macro and TEST_SKIP when it is 0. No bare-metal platform
+ * declares it today, so such cases honestly SKIP instead of probing. */
+#if defined(DEBUG_MODE_SUPPORTED) && defined(SDEXT_SUPPORTED)
+#define DEBUG_MODE_AVAILABLE 1
+#else
+#define DEBUG_MODE_AVAILABLE 0
+#endif
+
+/* --- Sdtrig (Trigger Module) -----------------------------------------
+ * The trigger CSRs (tselect/tdata1/tdata2/tdata3/tinfo/tcontrol) have no
+ * misa bit. Gate on the config declaration; do NOT trap-read tselect at
+ * runtime to infer support, because an absent trigger module and a
+ * closed mstateen0.TR gate both raise illegal-instruction. */
+
+#ifdef SDTRIG_SUPPORTED
+#define SDTRIG_AVAILABLE 1
+#else
+#define SDTRIG_AVAILABLE 0
+#endif
+
+/* --- Sdsec (Secure Debug / Secure Trace) family ----------------------
+ * SPEC/riscv-external-debug-security (Development draft, revnumber 0.7.7).
+ * Sdsec is an umbrella name, not an extension of its own: the Secure Debug
+ * family (Smmedbgsec base + Smsedbgsec / Smvsedbgsec / Smuedbgsec) and the
+ * Secure Trace family (Smmetrcsec base + Smsetrcsec / Smvsetrcsec /
+ * Smuetrcsec) are independent, and each is optional even when the
+ * corresponding external debug or trace facility is present.
+ *
+ * A suite gating on one of them must be launched on a DUT whose config
+ * declares it. Do NOT probe mdtcfg at runtime to infer support: an absent
+ * mdtcfg and a debug-security gate that refuses the access both raise
+ * illegal-instruction, so a probe cannot tell them apart.
+ *
+ * The trigger-delegation extensions of the same specification (Smtdeleg,
+ * Sstcfg, Sucsrind, Sutcfg) are NOT members of either family and neither
+ * family requires them. They are normalized here because the Sdsec suites
+ * assert that mdtcfg behaviour is independent of their declaration.
+ *
+ * No config in this repo declares any of these today: the specification is
+ * an unratified draft whose CSR addresses are still "address TBD", and no
+ * simulator or hardware model implements it. Every Sdsec suite therefore
+ * builds cleanly and reports SKIPPED until a platform adds the declaration
+ * together with the allocated CSR address. */
+
+#ifdef SMMEDBGSEC_SUPPORTED
+#define SMMEDBGSEC_AVAILABLE 1
+#else
+#define SMMEDBGSEC_AVAILABLE 0
+#endif
+
+#ifdef SMSEDBGSEC_SUPPORTED
+#define SMSEDBGSEC_AVAILABLE 1
+#else
+#define SMSEDBGSEC_AVAILABLE 0
+#endif
+
+#ifdef SMVSEDBGSEC_SUPPORTED
+#define SMVSEDBGSEC_AVAILABLE 1
+#else
+#define SMVSEDBGSEC_AVAILABLE 0
+#endif
+
+#ifdef SMUEDBGSEC_SUPPORTED
+#define SMUEDBGSEC_AVAILABLE 1
+#else
+#define SMUEDBGSEC_AVAILABLE 0
+#endif
+
+#ifdef SMMETRCSEC_SUPPORTED
+#define SMMETRCSEC_AVAILABLE 1
+#else
+#define SMMETRCSEC_AVAILABLE 0
+#endif
+
+#ifdef SMSETRCSEC_SUPPORTED
+#define SMSETRCSEC_AVAILABLE 1
+#else
+#define SMSETRCSEC_AVAILABLE 0
+#endif
+
+#ifdef SMVSETRCSEC_SUPPORTED
+#define SMVSETRCSEC_AVAILABLE 1
+#else
+#define SMVSETRCSEC_AVAILABLE 0
+#endif
+
+#ifdef SMUETRCSEC_SUPPORTED
+#define SMUETRCSEC_AVAILABLE 1
+#else
+#define SMUETRCSEC_AVAILABLE 0
+#endif
+
+#ifdef SMTDELEG_SUPPORTED
+#define SMTDELEG_AVAILABLE 1
+#else
+#define SMTDELEG_AVAILABLE 0
+#endif
+
+#ifdef SSTCFG_SUPPORTED
+#define SSTCFG_AVAILABLE 1
+#else
+#define SSTCFG_AVAILABLE 0
+#endif
+
+#ifdef SUCSRIND_SUPPORTED
+#define SUCSRIND_AVAILABLE 1
+#else
+#define SUCSRIND_AVAILABLE 0
+#endif
+
+#ifdef SUTCFG_SUPPORTED
+#define SUTCFG_AVAILABLE 1
+#else
+#define SUTCFG_AVAILABLE 0
+#endif
+
+/* ===================================================================
+ * Sdsec platform integration parameters
+ * ===================================================================
+ * The draft leaves mdtcfg's CSR address unallocated ("address TBD"), and
+ * mdbgen / mtrcen / pdbgsecen are platform-controlled states that software
+ * cannot write. None of them is discoverable at run time, so the platform
+ * declares them in config/<platform>/platform_config.h and the derived
+ * macros below gate the cases that need them (design note 5).
+ *
+ *   SDSEC_MDTCFG_CSR    mdtcfg CSR number. Declare it WITHOUT surrounding
+ *                       parentheses: CSR_STR() stringifies the expansion
+ *                       into a csrr/csrw immediate, and "(0x7C0)" is not a
+ *                       valid operand while "0x7C0" is.
+ *   SDSEC_SDCSR_CSR     sdcsr CSR number (S/HS-mode shadow of dcsr)
+ *   SDSEC_SDPC_CSR      sdpc CSR number (S/HS-mode shadow of dpc)
+ *   SDSEC_UDCSR_CSR     udcsr CSR number (U/VU-mode shadow of dcsr)
+ *   SDSEC_UDPC_CSR      udpc CSR number (U/VU-mode shadow of dpc)
+ *   SDSEC_MDBGEN        the mdbgen state the platform drives (0 or 1)
+ *   SDSEC_MTRCEN        the mtrcen state the platform drives (0 or 1)
+ *   SDSEC_PDBGSECEN     the pdbgsecen state the platform drives (0 or 1)
+ *   SDSEC_DM_SUPPORTED  an external debugger / DM automation is attached,
+ *                       so halt requests, Abstract Commands, Program
+ *                       Buffer execution and dcsr writes can be driven
+ *                       and their results observed
+ *   SDSEC_TRACE_OBS_SUPPORTED  the trace encoder is attached AND its
+ *                       sec_inhibit effect is observable, either through a
+ *                       readable status bit or through a readable trace
+ *                       sink whose packet production can be measured per
+ *                       privilege mode
+ *
+ * SDSEC_TRACE_OBS_AVAILABLE is the Secure Trace counterpart of
+ * SDSEC_DM_AVAILABLE: it is a test-ENVIRONMENT capability, not an ISA
+ * extension. The Secure Trace family's only observable output is the
+ * logical sec_inhibit sideband signal to the trace encoder
+ * (sdsec.adoc:448, intro.adoc:52), which no hart CSR exposes, so a suite
+ * cannot measure trace suppression without it. Do NOT substitute a runtime
+ * probe of the trace-encoder MMIO (the ntrace suite's trace_detect()) for
+ * this declaration: probing an MMIO register to infer presence is exactly
+ * what the CBQRI note above warns against, and it cannot distinguish
+ * "no encoder here" from "encoder mapped but bus faulting".
+ *
+ * The four shadow CSRs are Debug-Mode only (sdsec.adoc:222), so the
+ * *_ADDR_AVAILABLE macros gate the layout and shadowing assertions while
+ * the non-Debug-Mode access cases need only the address to form the
+ * stimulus: an access that must raise illegal-instruction is still a valid
+ * stimulus, and asserting cause=2 against a DUT that leaves the address
+ * unallocated is exactly what the draft requires.
+ *
+ * SDSEC_DM_AVAILABLE is a test-ENVIRONMENT capability like
+ * DEBUG_MODE_SUPPORTED above, not an ISA extension. Without it the
+ * DM-observation cases honestly SKIP rather than assert on a stimulus
+ * nobody drives; a bare-metal EBREAK always raises a breakpoint exception
+ * because dcsr.ebreakm resets to 0 and is writable only from Debug Mode,
+ * so Sdsec presence alone cannot substitute for it.
+ *
+ * The *_VALUE macros are always defined so a suite can size its masks and
+ * build its stimuli even when the parameter is undeclared; whether the
+ * case runs is gated on the matching *_AVAILABLE macro, never on the
+ * value. This mirrors SMSD_SDIDLEN above. */
+
+#ifdef SDSEC_MDTCFG_CSR
+#define SDSEC_MDTCFG_ADDR_AVAILABLE 1
+#define SDSEC_MDTCFG_CSR_VALUE      SDSEC_MDTCFG_CSR
+#else
+#define SDSEC_MDTCFG_ADDR_AVAILABLE 0
+#define SDSEC_MDTCFG_CSR_VALUE      0
+#endif
+
+#ifdef SDSEC_SDCSR_CSR
+#define SDSEC_SDCSR_ADDR_AVAILABLE  1
+#define SDSEC_SDCSR_CSR_VALUE       SDSEC_SDCSR_CSR
+#else
+#define SDSEC_SDCSR_ADDR_AVAILABLE  0
+#define SDSEC_SDCSR_CSR_VALUE       0
+#endif
+
+#ifdef SDSEC_SDPC_CSR
+#define SDSEC_SDPC_ADDR_AVAILABLE   1
+#define SDSEC_SDPC_CSR_VALUE        SDSEC_SDPC_CSR
+#else
+#define SDSEC_SDPC_ADDR_AVAILABLE   0
+#define SDSEC_SDPC_CSR_VALUE        0
+#endif
+
+#ifdef SDSEC_UDCSR_CSR
+#define SDSEC_UDCSR_ADDR_AVAILABLE  1
+#define SDSEC_UDCSR_CSR_VALUE       SDSEC_UDCSR_CSR
+#else
+#define SDSEC_UDCSR_ADDR_AVAILABLE  0
+#define SDSEC_UDCSR_CSR_VALUE       0
+#endif
+
+#ifdef SDSEC_UDPC_CSR
+#define SDSEC_UDPC_ADDR_AVAILABLE   1
+#define SDSEC_UDPC_CSR_VALUE        SDSEC_UDPC_CSR
+#else
+#define SDSEC_UDPC_ADDR_AVAILABLE   0
+#define SDSEC_UDPC_CSR_VALUE        0
+#endif
+
+#ifdef SDSEC_MDBGEN
+#define SDSEC_MDBGEN_AVAILABLE      1
+#define SDSEC_MDBGEN_VALUE          (SDSEC_MDBGEN)
+#else
+#define SDSEC_MDBGEN_AVAILABLE      0
+#define SDSEC_MDBGEN_VALUE          (0)
+#endif
+
+#ifdef SDSEC_MTRCEN
+#define SDSEC_MTRCEN_AVAILABLE      1
+#define SDSEC_MTRCEN_VALUE          (SDSEC_MTRCEN)
+#else
+#define SDSEC_MTRCEN_AVAILABLE      0
+#define SDSEC_MTRCEN_VALUE          (0)
+#endif
+
+#ifdef SDSEC_PDBGSECEN
+#define SDSEC_PDBGSECEN_AVAILABLE   1
+#define SDSEC_PDBGSECEN_VALUE       (SDSEC_PDBGSECEN)
+#else
+#define SDSEC_PDBGSECEN_AVAILABLE   0
+#define SDSEC_PDBGSECEN_VALUE       (0)
+#endif
+
+#ifdef SDSEC_DM_SUPPORTED
+#define SDSEC_DM_AVAILABLE 1
+#else
+#define SDSEC_DM_AVAILABLE 0
+#endif
+
+#ifdef SDSEC_TRACE_OBS_SUPPORTED
+#define SDSEC_TRACE_OBS_AVAILABLE 1
+#else
+#define SDSEC_TRACE_OBS_AVAILABLE 0
 #endif
 
 /* ===================================================================
