@@ -40,7 +40,7 @@ common/
 ├── trap_asm.S            # Trap entry assembly (context save/restore)
 ├── privilege.c           # Privilege level switching (goto_priv, run_in_priv)
 ├── entry.S               # M-mode boot sequence, GPR clearing, BSS initialization, _platform_init hook
-├── reg_init.S            # Register-file initialization (_fp_reg_init: clears f0-f31 + fcsr)
+├── reg_init.S            # Register-file initialization (_fp_reg_init: clears f0-f31 + fcsr; _vec_reg_init: clears v0-v31 + vector CSRs; _ssp_reg_init: clears ssp)
 ├── platform_init.S       # Default weak symbol implementation of _platform_init
 ├── mem_ops.h             # Memory load/store/execute/AMO primitives (norvc)
 ├── csr_accessors.c       # Dynamic CSR read/write by index
@@ -69,6 +69,14 @@ _entry (entry.S)
   │     └── FLQ/FLD/FLW selected from misa.{Q,D,F} to match FLEN; sets
   │         mstatus.FS=Initial temporarily and restores the boot value
   │         afterwards (changing FS never alters the register contents)
+  ├── Call _vec_reg_init (reg_init.S): clear vector registers (v0-v31 + vstart/vcsr/vl/vtype)
+  │     └── Runtime misa.V check; sets mstatus.VS=Initial temporarily and
+  │         zeroes all 32 vector registers with e8/m8-grouped vmv.v.i,
+  │         then restores the boot mstatus value
+  ├── Call _ssp_reg_init (reg_init.S): clear the shadow stack pointer (ssp = 0)
+  │     └── Compile-time gate on ZICFISS_SUPPORTED (Zicfiss has no misa
+  │         bit); M-mode access is not gated by envcfg.SSE, so the write
+  │         is direct and mstatus is left untouched
   ├── Clear GPRs again (removes the temporaries left by the boot code)
   │
   └── Jump to main()

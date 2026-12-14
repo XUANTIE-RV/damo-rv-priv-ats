@@ -24,7 +24,8 @@
 /* ===================================================================
  * CLEAR_GPRS - zero x1-x31
  *
- * The other register files are cleared in reg_init.S (_fp_reg_init).
+ * The other register files are cleared in reg_init.S (_fp_reg_init,
+ * _vec_reg_init, _ssp_reg_init).
  * The GPR clear has to stay here and be inlined: the first clear runs
  * before sp exists and must not clobber a return address, so it cannot
  * be turned into a function call.
@@ -86,6 +87,31 @@ rvtest_entry_point:
     /* ---- Set up stack pointer (use full stack for hart 0) ---- */
     la      sp, __stack_end
 
+#ifdef SMRNMI_SUPPORTED
+    /* ---- Smrnmi: enable NMIE before any trap can be taken ----
+     *
+     * Reset leaves mnstatus.NMIE=0 (norm:mnstatus_nmie_reset). While
+     * NMIE=0, a synchronous exception taken from M-mode vectors to the
+     * implementation-defined RNMI exception handler address instead of
+     * mtvec (norm:rnmi_exception_nmie0), and all interrupts are masked
+     * (norm:mnstatus_nmie_disable) - the framework's M-mode trap catcher
+     * would never run. Set NMIE=1 FIRST so that, once MDT is cleared
+     * below, traps deliver normally to mtvec and a double trap reaches
+     * the RNMI handler (branch A) rather than critical-error.
+     *
+     * Capture the reset mnstatus BEFORE enabling NMIE so reset-value
+     * cases (norm:mnstatus_nmie_reset) can still assert NMIE=0 at reset.
+     * g_reset_mnstatus lives in .data so the BSS clear further down does
+     * not wipe it. Both CSR accesses are non-trapping on a DUT that
+     * declares Smrnmi.
+     */
+    csrr    t0, 0x744             /* mnstatus */
+    la      t1, g_reset_mnstatus
+    STORE   t0, 0(t1)
+    li      t0, (1 << 3)          /* mnstatus.NMIE */
+    csrs    0x744, t0             /* set-only (norm:mnstatus_nmie_set_clear) */
+#endif
+
 #ifdef SMDBLTRP_SUPPORTED
     /* ---- Smdbltrp: clear MDT immediately ----
      *
@@ -143,13 +169,31 @@ _bss_done:
      */
     call    _fp_reg_init
 
+    /* ---- Clear the vector register file (reg_init.S) ----
+     *
+     * Same placement rationale as the FP clear above: an unexpected
+     * vector trap on a non-conforming DUT is reported by m_trap_handler
+     * instead of hanging. The symbol is always linked in: it degenerates
+     * to a plain ret when the platform config declares no V extension.
+     */
+    call    _vec_reg_init
+
+    /* ---- Clear the shadow stack pointer (reg_init.S) ----
+     *
+     * Same placement rationale as the clears above. The symbol is always
+     * linked in: it degenerates to a plain ret when the platform config
+     * declares no Zicfiss extension.
+     */
+    call    _ssp_reg_init
+
     /* ---- Clear the GPRs again before entering C ----
      *
      * The boot path above (BSS loop, RVMODEL_BOOT, _platform_init,
-     * _fp_reg_init) necessarily uses scratch registers. Re-clearing
-     * here means main() - and therefore every test - starts from an
-     * all-zero register file instead of inheriting boot temporaries.
-     * ra is reloaded by the call itself; sp is already live.
+     * _fp_reg_init, _vec_reg_init, _ssp_reg_init) necessarily uses
+     * scratch registers. Re-clearing here means main() - and therefore
+     * every test - starts from an all-zero register file instead of
+     * inheriting boot temporaries. ra is reloaded by the call itself;
+     * sp is already live.
      */
     CLEAR_GPRS
 
@@ -238,32 +282,14 @@ _halt:
  * instead of hanging silently.
  */
 .global _halt_pass
-    /* .balign 16 inside RVMODEL_HALT_* is encoded as R_RISCV_ALIGN when
-     * GAS relaxation is enabled; GAS may record less NOP slack than the
-     * final layout needs, causing "can't relax section" link errors.
-     * Assemble these macros with norelax so GAS fills the alignment
-     * exactly here. clang is excluded: its integrated assembler fills
-     * code alignment with zeros (illegal unimp) under norelax, which
-     * would trap on the fall-through path before the semihost sequence;
-     * clang/LLD do not have the GAS alignment-record bug. */
+    /* RVMODEL_HALT_* resolve their .balign 16 internally under norelax and
+     * jump over the alignment padding, so neither GAS nor clang/LLD can hit
+     * the R_RISCV_ALIGN insufficient-slack link error; no toolchain-specific
+     * wrapper is needed here. */
 _halt_pass:
-#ifndef __clang__
-    .option push
-    .option norelax
-#endif
     RVMODEL_HALT_PASS
-#ifndef __clang__
-    .option pop
-#endif
 _halt_fail:
-#ifndef __clang__
-    .option push
-    .option norelax
-#endif
     RVMODEL_HALT_FAIL
-#ifndef __clang__
-    .option pop
-#endif
 _halt_loop:
     wfi
     j       _halt_loop

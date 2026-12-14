@@ -33,6 +33,14 @@ test_result_t test_results = {
     .skipped_count = 0,
 };
 
+/* Reset-value snapshot of mnstatus, captured by common/entry.S before it
+ * enables NMIE (norm:mnstatus_nmie_reset). Forced into .data (not
+ * .bss/.sbss) so the boot BSS clear that runs after the capture does not
+ * wipe it; every platform link.ld collects *(.data). Stays 0 on platforms
+ * that do not declare Smrnmi (entry.S never writes it there). */
+__attribute__((section(".data")))
+uintptr_t g_reset_mnstatus = 0;
+
 /* ===================================================================
  * reset_state - Reset common test state to clean baseline
  *
@@ -47,7 +55,8 @@ test_result_t test_results = {
  * Smmpm, so a platform declaring none of them compiles both out -- which also
  * keeps the unused static helper from triggering -Wunused-function. */
 #if ZICFILP_AVAILABLE || ZICFISS_AVAILABLE || \
-    SMNPM_AVAILABLE   || SSNPM_AVAILABLE   || SMMPM_AVAILABLE
+    SMNPM_AVAILABLE   || SSNPM_AVAILABLE   || SMMPM_AVAILABLE || \
+    SMCTR_AVAILABLE   || SSCTR_AVAILABLE
 /* ===================================================================
  * _safe_csr_clear_field - trap-protected CSR field clearing
  *
@@ -65,7 +74,7 @@ static void _safe_csr_clear_field(uint16_t csr, uintptr_t mask) {
     }
     trap_expect_end();
 }
-#endif /* ZICFILP/ZICFISS/SMNPM/SSNPM/SMMPM available */
+#endif /* ZICFILP/ZICFISS/SMNPM/SSNPM/SMMPM/SMCTR/SSCTR available */
 
 void reset_state(void) {
     /* Ensure we're in M-mode */
@@ -91,9 +100,9 @@ void reset_state(void) {
      * to vstvec = 0, fault on the fetch, be delegated again by the same bit and
      * spin at PC 0 with no output at all.
      *
-     * Guarded at runtime as well as at compile time: a suite may be built with
-     * ENABLE_HYP and still run on a part without H, where vstvec does not
-     * exist. */
+     * Guarded on the platform's H declaration as well as at compile time: a
+     * suite may be built with ENABLE_HYP for a config that does not declare H,
+     * where vstvec does not exist. */
     if (hyp_misa_h())
         vs_trap_setup_framework();
 #endif
@@ -144,6 +153,12 @@ void reset_state(void) {
      * MDT is set by hardware on M-mode trap entry; if left set,
      * the next EXPECT_TRAP in M-mode triggers a fatal double trap. */
     clear_mdt();
+
+    /* Restore Smrnmi NMIE=1 if supported (no-op otherwise). Boot already
+     * set it; this recovers a prior test that took an RNMI / double-trap
+     * branch A entry (clears NMIE) without reaching MNRET. Set-only, so
+     * idempotent (norm:mnstatus_nmie_set_clear). */
+    enable_nmie();
 
     /* Clear Zicfilp/Zicfiss enforcement AND Pointer-Masking (PMM) so every
      * suite starts from a clean baseline regardless of which extensions it
@@ -239,6 +254,28 @@ void reset_state(void) {
      * the write may silently fail, which is acceptable. */
     _safe_csr_clear_field(CSR_MSECCFG, MSECCFG_PMM_MASK);
 #endif /* ENABLE_PM */
+
+#if SMCTR_AVAILABLE || SSCTR_AVAILABLE
+    /* Clear CTR recording state so a previous suite -- or an aborted debug
+     * session: the FPGA GDB flow only loads the ELF and never resets the
+     * hart -- cannot leak recording enables into this one. A leaked
+     * mctrctl.M / sctrctl.S|U records every trap-handler transfer into the
+     * shared entry buffer and pollutes the next suite's measurements; a
+     * leaked sctrstatus.FROZEN silently inhibits recording instead. Zero
+     * the control/status CSRs (M-mode here, so Smstateen never gates the
+     * access); entry contents need no SCTRCLR because every CTR case
+     * clears the buffer itself. Gated on the platform capability
+     * declaration like the PM cleanup above; trap-armed so a
+     * declared-but-absent CSR cannot halt the boot path -- the owning
+     * suite's cases fail loudly on their own accesses instead. */
+#if SMCTR_AVAILABLE
+    _safe_csr_clear_field(CSR_MCTRCTL, (uintptr_t)-1);
+#endif
+#if SSCTR_AVAILABLE
+    _safe_csr_clear_field(CSR_SCTRCTL, (uintptr_t)-1);
+    _safe_csr_clear_field(CSR_SCTRSTATUS, (uintptr_t)-1);
+#endif
+#endif /* SMCTR/SSCTR available */
 
     /* Last clean-slate sweep, for the same reason as after the mtval2 probe
      * above: every trap-protected probe in this function leaves the record

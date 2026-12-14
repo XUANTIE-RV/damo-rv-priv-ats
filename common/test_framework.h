@@ -429,6 +429,33 @@ static inline void set_mdt(void) { /* no-op */ }
 static inline bool get_mdt(void) { return false; }
 #endif
 
+/* ===================================================================
+ * Resumable NMI (Smrnmi) Support
+ *
+ * Reset leaves mnstatus.NMIE=0; common/entry.S enables it during boot
+ * (before clearing MDT) and snapshots the reset mnstatus into
+ * g_reset_mnstatus for reset-value assertions (norm:mnstatus_nmie_reset).
+ *
+ * enable_nmie() restores NMIE=1 in the inter-test baseline. NMIE is
+ * set-only (norm:mnstatus_nmie_set_clear), so this is idempotent; it only
+ * needs to recover the case where a previous test took an RNMI entry or
+ * a double-trap branch A delivery (both clear NMIE) and did not reach
+ * MNRET. Like the MDT helpers, the raw CSR access is guarded on
+ * get_current_priv()==PRIV_M: mnstatus is M-mode-only, so from S/U the
+ * helper degrades to a no-op (S-mode-normal suites never clear NMIE
+ * themselves; boot already set it).
+ * =================================================================== */
+extern uintptr_t g_reset_mnstatus;
+
+#ifdef SMRNMI_SUPPORTED
+static inline void enable_nmie(void) {
+    if (get_current_priv() == PRIV_M)
+        CSRS(CSR_MNSTATUS, MNSTATUS_NMIE_BIT);
+}
+#else
+static inline void enable_nmie(void) { /* no-op */ }
+#endif
+
 /**
  * M_TRAP_EXPECT_BEGIN - Like trap_expect_begin, but first clears
  * mstatus.MDT on platforms with Smdbltrp so the expected trap

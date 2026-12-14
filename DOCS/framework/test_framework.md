@@ -40,7 +40,7 @@ common/
 ├── trap_asm.S            # Trap 入口汇编（上下文保存/恢复）
 ├── privilege.c           # 特权级切换（goto_priv、run_in_priv）
 ├── entry.S               # M-mode 启动引导、GPR 清零、BSS 初始化、_platform_init 钩子
-├── reg_init.S            # 寄存器堆初始化（_fp_reg_init：f0-f31 + fcsr 清零）
+├── reg_init.S            # 寄存器堆初始化（_fp_reg_init：f0-f31 + fcsr 清零；_vec_reg_init：v0-v31 + 向量 CSR 清零；_ssp_reg_init：ssp 清零）
 ├── platform_init.S       # 默认 _platform_init 弱符号实现
 ├── mem_ops.h             # 内存加载/存储/执行/AMO 原语（norvc）
 ├── csr_accessors.c       # 按索引动态读写 CSR
@@ -67,6 +67,12 @@ _entry (entry.S)
   ├── 调用 _fp_reg_init（reg_init.S）：浮点寄存器清零（f0-f31 + fcsr）
   │     └── 按 misa.{Q,D,F} 选择 FLQ/FLD/FLW 以匹配 FLEN；临时置
   │         mstatus.FS=Initial，清零后恢复原值（FS 变更不影响寄存器内容）
+  ├── 调用 _vec_reg_init（reg_init.S）：向量寄存器清零（v0-v31 + vstart/vcsr/vl/vtype）
+  │     └── 运行时检查 misa.V；临时置 mstatus.VS=Initial，以 e8/m8 分组
+  │         vmv.v.i 清零全部 32 个向量寄存器，清零后恢复原 mstatus
+  ├── 调用 _ssp_reg_init（reg_init.S）：影子栈指针清零（ssp = 0）
+  │     └── 按 ZICFISS_SUPPORTED 编译期门控（Zicfiss 无 misa 位）；
+  │         M-mode 访问不受 envcfg.SSE 门控，直接写入，不动 mstatus
   ├── GPR 再次清零（抹掉引导代码自身留下的临时值）
   │
   └── 跳转到 main()
