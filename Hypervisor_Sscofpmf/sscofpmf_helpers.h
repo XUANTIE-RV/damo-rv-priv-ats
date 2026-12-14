@@ -192,40 +192,6 @@ static inline void cofpmf_start_counting(unsigned n, uint64_t event_and_flags) {
 }
 
 /* ===================================================================
- * Counter discovery
- *
- * Probe whether mhpmcounter N is implemented by writing a non-zero
- * value and reading it back through the T-SBI proxy. A proxy access to
- * an unimplemented HPM CSR faults inside the M-handler and yields
- * TSBI_RESERVED_RET (not a trap visible to trap_expect here), so the
- * sentinel is what distinguishes "absent" from "present".
- * =================================================================== */
-static inline bool is_counter_implemented(unsigned n) {
-    if (n < COFPMF_FIRST_COUNTER || n > COFPMF_LAST_COUNTER)
-        return false;
-
-    /* Probe only the low-half CSR (mhpmcounter).  On RV32 the high-half
-     * (mhpmcounterh) may not exist for all counters.  Write a non-zero
-     * value, then read it back: an absent counter makes the proxy return
-     * TSBI_RESERVED_RET for the read. */
-    tsbi_csr_write(CSR_MHPMCOUNTER(n), 0x1);
-    uintptr_t val = tsbi_csr_read(CSR_MHPMCOUNTER(n));
-
-    /* Clean up: restore counter low half to 0 */
-    tsbi_csr_write(CSR_MHPMCOUNTER(n), 0);
-
-#if __riscv_xlen == 32
-    /* Also zero the high half if it exists (absent -> proxy sentinel, harmless) */
-    tsbi_csr_write(CSR_MHPMCOUNTERH(n), 0);
-#endif
-
-    if (val == (uintptr_t)TSBI_RESERVED_RET)
-        return false;   /* proxy access faulted -> not implemented */
-
-    return val != 0;
-}
-
-/* ===================================================================
  * Counter-access gates: write, then read back
  *
  * mcounteren and hcounteren fields are WARL and may be read-only zero

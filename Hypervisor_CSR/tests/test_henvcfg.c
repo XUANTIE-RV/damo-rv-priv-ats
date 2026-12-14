@@ -36,14 +36,23 @@
 #define VSSTATUS_SDT      (1ULL << 24)
 
 /* ===================================================================
- * Extension probing and henvcfg field manipulation helpers
+ * henvcfg field manipulation helpers
  * =================================================================== */
 
 /**
  * probe_menvcfg_bit - Check if a menvcfg feature bit is writable.
  *
- * Returns true if the extension is implemented (bit sticks after write).
+ * Returns true if the field is writable (bit sticks after write).
  * Restores original menvcfg value afterwards.
+ *
+ * Feature-bit presence must come from the compile-time <EXT>_AVAILABLE
+ * gates in common/capabilities.h, not from a WARL writability readback:
+ * a readback cannot tell an absent field from one the platform simply
+ * hardwires, and branching on it turns a real defect into a silent SKIP.
+ * Every bit that has a gate (PBMTE/ADUE/CBZE/CBCFE/LPE/SSE/PMM) is gated
+ * on the macro instead.  This helper survives only for the three fields
+ * that have no gate yet -- FIOM, STCE and DTE -- and must not be used for
+ * any field that gains one.
  */
 static bool probe_menvcfg_bit(uintptr_t bit) {
     uintptr_t orig = tsbi_csr_read(CSR_MENVCFG);
@@ -296,8 +305,7 @@ TEST_REGISTER(henvcfg_04_pbmte_enabled);
 bool henvcfg_04_pbmte_enabled(void) {
     TEST_BEGIN("HENV-04: PBMTE=1 enables VS-stage Svpbmt");
 
-    if (!probe_menvcfg_bit(ENVCFG_PBMTE))
-        TEST_SKIP("Svpbmt not implemented (menvcfg.PBMTE not writable)");
+    if (!SVPBMT_AVAILABLE) TEST_SKIP("Svpbmt not declared by platform config");
 
     /* Enable PBMTE on both levels. */
     enable_envcfg_bit(ENVCFG_PBMTE);
@@ -334,8 +342,7 @@ TEST_REGISTER(henvcfg_05_pbmte_disabled);
 bool henvcfg_05_pbmte_disabled(void) {
     TEST_BEGIN("HENV-05: PBMTE=0 disables VS-stage Svpbmt");
 
-    if (!probe_menvcfg_bit(ENVCFG_PBMTE))
-        TEST_SKIP("Svpbmt not implemented (menvcfg.PBMTE not writable)");
+    if (!SVPBMT_AVAILABLE) TEST_SKIP("Svpbmt not declared by platform config");
 
     /* Enable menvcfg.PBMTE so henvcfg.PBMTE is writable, then clear it. */
     tsbi_csr_write(CSR_MENVCFG, tsbi_csr_read(CSR_MENVCFG) | ENVCFG_PBMTE);
@@ -381,8 +388,7 @@ TEST_REGISTER(henvcfg_06_adue_enabled);
 bool henvcfg_06_adue_enabled(void) {
     TEST_BEGIN("HENV-06: ADUE=1 enables VS-stage A/D hw update");
 
-    if (!probe_menvcfg_bit(MENVCFG_ADUE))
-        TEST_SKIP("Svadu not implemented (menvcfg.ADUE not writable)");
+    if (!SVADU_AVAILABLE) TEST_SKIP("Svadu not declared by platform config");
 
     /* Enable ADUE on both menvcfg and henvcfg. */
     enable_envcfg_bit(MENVCFG_ADUE);
@@ -420,8 +426,7 @@ TEST_REGISTER(henvcfg_07_adue_disabled);
 bool henvcfg_07_adue_disabled(void) {
     TEST_BEGIN("HENV-07: ADUE=0 disables VS-stage A/D hw update");
 
-    if (!probe_menvcfg_bit(MENVCFG_ADUE))
-        TEST_SKIP("Svadu not implemented (menvcfg.ADUE not writable)");
+    if (!SVADU_AVAILABLE) TEST_SKIP("Svadu not declared by platform config");
 
     /* Enable menvcfg.ADUE so henvcfg.ADUE is writable, then clear it. */
     tsbi_csr_write(CSR_MENVCFG, tsbi_csr_read(CSR_MENVCFG) | MENVCFG_ADUE);
@@ -524,8 +529,7 @@ TEST_REGISTER(henvcfg_10_cbze_enabled);
 bool henvcfg_10_cbze_enabled(void) {
     TEST_BEGIN("HENV-10: CBZE=1 enables CBO.ZERO");
 
-    if (!probe_menvcfg_bit(ENVCFG_CBZE))
-        TEST_SKIP("Zicboz not implemented (menvcfg.CBZE not writable)");
+    if (!ZICBOZ_AVAILABLE) TEST_SKIP("Zicboz not declared by platform config");
 
     enable_envcfg_bit(ENVCFG_CBZE);
 
@@ -548,8 +552,7 @@ TEST_REGISTER(henvcfg_11_cbze_disabled);
 bool henvcfg_11_cbze_disabled(void) {
     TEST_BEGIN("HENV-11: CBZE=0 disables CBO.ZERO");
 
-    if (!probe_menvcfg_bit(ENVCFG_CBZE))
-        TEST_SKIP("Zicboz not implemented (menvcfg.CBZE not writable)");
+    if (!ZICBOZ_AVAILABLE) TEST_SKIP("Zicboz not declared by platform config");
 
     /* Enable menvcfg.CBZE so henvcfg bit is writable, then clear it. */
     tsbi_csr_write(CSR_MENVCFG, tsbi_csr_read(CSR_MENVCFG) | ENVCFG_CBZE);
@@ -574,8 +577,7 @@ TEST_REGISTER(henvcfg_12_cbcfe_enabled);
 bool henvcfg_12_cbcfe_enabled(void) {
     TEST_BEGIN("HENV-12: CBCFE=1 enables CBO.CLEAN");
 
-    if (!probe_menvcfg_bit(ENVCFG_CBCFE))
-        TEST_SKIP("Zicbom not implemented (menvcfg.CBCFE not writable)");
+    if (!ZICBOM_AVAILABLE) TEST_SKIP("Zicbom not declared by platform config");
 
     enable_envcfg_bit(ENVCFG_CBCFE);
 
@@ -600,8 +602,7 @@ TEST_REGISTER(henvcfg_13_cbcfe_disabled);
 bool henvcfg_13_cbcfe_disabled(void) {
     TEST_BEGIN("HENV-13: CBCFE=0 disables CBO.CLEAN");
 
-    if (!probe_menvcfg_bit(ENVCFG_CBCFE))
-        TEST_SKIP("Zicbom not implemented (menvcfg.CBCFE not writable)");
+    if (!ZICBOM_AVAILABLE) TEST_SKIP("Zicbom not declared by platform config");
 
     tsbi_csr_write(CSR_MENVCFG, tsbi_csr_read(CSR_MENVCFG) | ENVCFG_CBCFE);
     disable_henvcfg_bit(ENVCFG_CBCFE);
@@ -631,8 +632,7 @@ bool henvcfg_14_cbie_flush(void) {
     TEST_BEGIN("HENV-14: CBIE=01 CBO.INVAL performs flush");
 
     /* CBIE requires Zicbom (same menvcfg bit group as CBCFE). */
-    if (!probe_menvcfg_bit(ENVCFG_CBCFE))
-        TEST_SKIP("Zicbom not implemented (menvcfg.CBCFE not writable)");
+    if (!ZICBOM_AVAILABLE) TEST_SKIP("Zicbom not declared by platform config");
 
     /* Enable menvcfg CBIE field writable. */
     uintptr_t mcfg = tsbi_csr_read(CSR_MENVCFG);
@@ -663,8 +663,7 @@ TEST_REGISTER(henvcfg_15_cbie_illegal);
 bool henvcfg_15_cbie_illegal(void) {
     TEST_BEGIN("HENV-15: CBIE=00 disables CBO.INVAL");
 
-    if (!probe_menvcfg_bit(ENVCFG_CBCFE))
-        TEST_SKIP("Zicbom not implemented (menvcfg.CBCFE not writable)");
+    if (!ZICBOM_AVAILABLE) TEST_SKIP("Zicbom not declared by platform config");
 
     /* Enable menvcfg CBIE field. */
     uintptr_t mcfg = tsbi_csr_read(CSR_MENVCFG);
@@ -761,8 +760,8 @@ TEST_REGISTER(henvcfg_18_pbmte_unimplemented);
 bool henvcfg_18_pbmte_unimplemented(void) {
     TEST_BEGIN("HENV-18: PBMTE reads zero when Svpbmt not implemented");
 
-    if (probe_menvcfg_bit(ENVCFG_PBMTE))
-        TEST_SKIP("Svpbmt IS implemented — test only for non-impl case");
+    if (SVPBMT_AVAILABLE)
+        TEST_SKIP("Svpbmt IS declared — test only for non-impl case");
 
     /* menvcfg.PBMTE=0 (not writable), so henvcfg.PBMTE must read zero. */
     henvcfg_write(henvcfg_read() | ENVCFG_PBMTE);
@@ -806,8 +805,7 @@ TEST_REGISTER(henvcfg_20_cbie_inval);
 bool henvcfg_20_cbie_inval(void) {
     TEST_BEGIN("HENV-20: CBIE=11 CBO.INVAL performs invalidate");
 
-    if (!probe_menvcfg_bit(ENVCFG_CBCFE))
-        TEST_SKIP("Zicbom not implemented (menvcfg.CBCFE not writable)");
+    if (!ZICBOM_AVAILABLE) TEST_SKIP("Zicbom not declared by platform config");
 
     /* Enable menvcfg CBIE field. */
     uintptr_t mcfg = tsbi_csr_read(CSR_MENVCFG);
@@ -839,8 +837,7 @@ TEST_REGISTER(henvcfg_21_cbie_reserved);
 bool henvcfg_21_cbie_reserved(void) {
     TEST_BEGIN("HENV-21: CBIE=10 reserved WARL behavior");
 
-    if (!probe_menvcfg_bit(ENVCFG_CBCFE))
-        TEST_SKIP("Zicbom not implemented (menvcfg.CBCFE not writable)");
+    if (!ZICBOM_AVAILABLE) TEST_SKIP("Zicbom not declared by platform config");
 
     /* Enable menvcfg CBIE field. */
     uintptr_t mcfg = tsbi_csr_read(CSR_MENVCFG);
@@ -866,47 +863,59 @@ bool henvcfg_21_cbie_reserved(void) {
 
 /* ===================================================================
  * HENV-22: PMM field read/write (Ssnpm)
- * norm:henvcfg_pmm_op
+ * norm:henvcfg_pmm_op / norm:pmlen_mode_depend / norm:pmlen_illegal_warl
  *
  * When Ssnpm is implemented, the PMM WARL field in henvcfg controls
- * pointer masking for VS-mode. Legal values are 00, 10, 11.
- * Value 01 is reserved.
+ * pointer masking for VS-mode. Legal values are 00, 10, 11 and value 01
+ * is reserved.  Which of 10/11 an implementation accepts is WARL, so the
+ * case asserts the disabled encoding is reachable, that neither write
+ * retains the reserved encoding, and that at least one PMLEN encoding
+ * sticks -- not that both do.
  * =================================================================== */
 TEST_REGISTER(henvcfg_22_pmm_rw);
 bool henvcfg_22_pmm_rw(void) {
     TEST_BEGIN("HENV-22: PMM field read/write (Ssnpm)");
 
-    /* Probe: enable menvcfg.PMM and check if writable. */
+    if (!SSNPM_AVAILABLE) TEST_SKIP("Ssnpm not declared by platform config");
+
     uintptr_t orig_m = tsbi_csr_read(CSR_MENVCFG);
     uintptr_t pmm_en = 3ULL << ENVCFG_PMM_OFF;  /* PMM=11 */
-    tsbi_csr_write(CSR_MENVCFG, orig_m | pmm_en);
-    uintptr_t m_rb = tsbi_csr_read(CSR_MENVCFG);
-    tsbi_csr_write(CSR_MENVCFG, orig_m);
-    if ((m_rb & ENVCFG_PMM_MASK) == 0)
-        TEST_SKIP("Ssnpm not implemented (menvcfg.PMM not writable)");
 
     /* Enable PMM=11 in menvcfg so henvcfg.PMM is unconstrained. */
     tsbi_csr_write(CSR_MENVCFG, tsbi_csr_read(CSR_MENVCFG) | pmm_en);
 
-    /* Test PMM=00 (disable). */
+    /* Test PMM=00 (disable).  norm:henvcfg_pmm_op: the field is read-only
+     * zero only when Ssnpm is NOT implemented, so with Ssnpm declared the
+     * disabled encoding must be reachable. */
     uintptr_t cfg = henvcfg_read() & ~ENVCFG_PMM_MASK;
     henvcfg_write(cfg);
     TEST_ASSERT_EQ("PMM=00 writable",
                    (henvcfg_read() & ENVCFG_PMM_MASK) >> ENVCFG_PMM_OFF, 0UL);
 
-    /* Test PMM=10 (PMLEN=7). */
+    /* PMM=10 (PMLEN=7) and PMM=11 (PMLEN=16) are both WARL, and neither is
+     * mandatory on its own: norm:pmlen_mode_depend allows the supported PMLEN
+     * values to depend on the effective privilege mode, and
+     * norm:pmlen_illegal_warl makes enabling an unsupported one an illegal
+     * write that follows WARL semantics.  What Ssnpm being declared does
+     * require (norm:henvcfg_pmm_op) is that the field is not read-only zero,
+     * i.e. that at least one enabling encoding sticks. */
     henvcfg_write(cfg | (2ULL << ENVCFG_PMM_OFF));
-    uintptr_t rb = (henvcfg_read() & ENVCFG_PMM_MASK) >> ENVCFG_PMM_OFF;
-    TEST_ASSERT_EQ("PMM=10 writable", rb, 2UL);
+    uintptr_t rb7 = (henvcfg_read() & ENVCFG_PMM_MASK) >> ENVCFG_PMM_OFF;
 
-    /* Test PMM=11 (PMLEN=16). */
     henvcfg_write(cfg | (3ULL << ENVCFG_PMM_OFF));
-    rb = (henvcfg_read() & ENVCFG_PMM_MASK) >> ENVCFG_PMM_OFF;
-    TEST_ASSERT_EQ("PMM=11 writable", rb, 3UL);
+    uintptr_t rb16 = (henvcfg_read() & ENVCFG_PMM_MASK) >> ENVCFG_PMM_OFF;
+
+    TEST_ASSERT("PMM=10 (PMLEN=7) never retains the reserved encoding 01",
+                rb7 != 1UL);
+    TEST_ASSERT("PMM=11 (PMLEN=16) never retains the reserved encoding 01",
+                rb16 != 1UL);
+    TEST_ASSERT("at least one PMLEN encoding accepted (Ssnpm declared, so "
+                "henvcfg.PMM is not read-only zero)",
+                rb7 == 2UL || rb16 == 3UL);
 
     /* Test PMM=01 (reserved) -- WARL: must not retain 01. */
     henvcfg_write(cfg | (1ULL << ENVCFG_PMM_OFF));
-    rb = (henvcfg_read() & ENVCFG_PMM_MASK) >> ENVCFG_PMM_OFF;
+    uintptr_t rb = (henvcfg_read() & ENVCFG_PMM_MASK) >> ENVCFG_PMM_OFF;
     TEST_ASSERT("PMM=01 reserved not retained (WARL)", rb != 1UL);
 
     /* Restore PMM=00. */
@@ -928,10 +937,10 @@ bool henvcfg_23_lpe_sse_rw(void) {
     TEST_BEGIN("HENV-23: LPE/SSE field read/write");
 
     /* --- LPE (Zicfilp) --- */
-    if (!probe_menvcfg_bit(ENVCFG_LPE)) {
-        /* LPE not implemented -- verify henvcfg.LPE reads zero. */
+    if (!ZICFILP_AVAILABLE) {
+        /* LPE not declared -- verify henvcfg.LPE reads zero. */
         henvcfg_write(henvcfg_read() | ENVCFG_LPE);
-        TEST_ASSERT_EQ("henvcfg.LPE read-only zero (Zicfilp not impl)",
+        TEST_ASSERT_EQ("henvcfg.LPE read-only zero (Zicfilp not declared)",
                        henvcfg_read() & ENVCFG_LPE, 0UL);
     } else {
         enable_envcfg_bit(ENVCFG_LPE);
@@ -944,10 +953,10 @@ bool henvcfg_23_lpe_sse_rw(void) {
     }
 
     /* --- SSE (Zicfiss) --- */
-    if (!probe_menvcfg_bit(ENVCFG_SSE)) {
-        /* SSE not implemented -- verify henvcfg.SSE reads zero. */
+    if (!ZICFISS_AVAILABLE) {
+        /* SSE not declared -- verify henvcfg.SSE reads zero. */
         henvcfg_write(henvcfg_read() | ENVCFG_SSE);
-        TEST_ASSERT_EQ("henvcfg.SSE read-only zero (Zicfiss not impl)",
+        TEST_ASSERT_EQ("henvcfg.SSE read-only zero (Zicfiss not declared)",
                        henvcfg_read() & ENVCFG_SSE, 0UL);
     } else {
         enable_envcfg_bit(ENVCFG_SSE);
@@ -973,14 +982,8 @@ TEST_REGISTER(henvcfg_24_pmm_unimplemented);
 bool henvcfg_24_pmm_unimplemented(void) {
     TEST_BEGIN("HENV-24: PMM reads zero when Ssnpm not implemented");
 
-    /* Probe menvcfg.PMM. */
-    uintptr_t orig_m = tsbi_csr_read(CSR_MENVCFG);
-    uintptr_t pmm_en = 3ULL << ENVCFG_PMM_OFF;
-    tsbi_csr_write(CSR_MENVCFG, orig_m | pmm_en);
-    uintptr_t m_rb = tsbi_csr_read(CSR_MENVCFG);
-    tsbi_csr_write(CSR_MENVCFG, orig_m);
-    if ((m_rb & ENVCFG_PMM_MASK) != 0)
-        TEST_SKIP("Ssnpm IS implemented -- test only for non-impl case");
+    if (SSNPM_AVAILABLE)
+        TEST_SKIP("Ssnpm IS declared -- test only for non-impl case");
 
     /* menvcfg.PMM=0 (not writable), so henvcfg.PMM must read zero. */
     henvcfg_write(henvcfg_read() | ENVCFG_PMM_MASK);
@@ -1001,8 +1004,8 @@ TEST_REGISTER(henvcfg_25_cbie_unimplemented);
 bool henvcfg_25_cbie_unimplemented(void) {
     TEST_BEGIN("HENV-25: CBIE reads zero when Zicbom not implemented");
 
-    if (probe_menvcfg_bit(ENVCFG_CBCFE))
-        TEST_SKIP("Zicbom IS implemented -- test only for non-impl case");
+    if (ZICBOM_AVAILABLE)
+        TEST_SKIP("Zicbom IS declared -- test only for non-impl case");
 
     henvcfg_write(henvcfg_read() | ENVCFG_CBIE_MASK);
     TEST_ASSERT_EQ("henvcfg.CBIE reads zero",
@@ -1019,8 +1022,8 @@ TEST_REGISTER(henvcfg_26_cbcfe_unimplemented);
 bool henvcfg_26_cbcfe_unimplemented(void) {
     TEST_BEGIN("HENV-26: CBCFE reads zero when Zicbom not implemented");
 
-    if (probe_menvcfg_bit(ENVCFG_CBCFE))
-        TEST_SKIP("Zicbom IS implemented -- test only for non-impl case");
+    if (ZICBOM_AVAILABLE)
+        TEST_SKIP("Zicbom IS declared -- test only for non-impl case");
 
     henvcfg_write(henvcfg_read() | ENVCFG_CBCFE);
     TEST_ASSERT_EQ("henvcfg.CBCFE reads zero",
@@ -1037,8 +1040,8 @@ TEST_REGISTER(henvcfg_27_cbze_unimplemented);
 bool henvcfg_27_cbze_unimplemented(void) {
     TEST_BEGIN("HENV-27: CBZE reads zero when Zicboz not implemented");
 
-    if (probe_menvcfg_bit(ENVCFG_CBZE))
-        TEST_SKIP("Zicboz IS implemented -- test only for non-impl case");
+    if (ZICBOZ_AVAILABLE)
+        TEST_SKIP("Zicboz IS declared -- test only for non-impl case");
 
     henvcfg_write(henvcfg_read() | ENVCFG_CBZE);
     TEST_ASSERT_EQ("henvcfg.CBZE reads zero",
@@ -1073,8 +1076,8 @@ TEST_REGISTER(henvcfg_29_adue_unimplemented);
 bool henvcfg_29_adue_unimplemented(void) {
     TEST_BEGIN("HENV-29: ADUE reads zero when Svadu not implemented");
 
-    if (probe_menvcfg_bit(MENVCFG_ADUE))
-        TEST_SKIP("Svadu IS implemented -- test only for non-impl case");
+    if (SVADU_AVAILABLE)
+        TEST_SKIP("Svadu IS declared -- test only for non-impl case");
 
     henvcfg_write(henvcfg_read() | MENVCFG_ADUE);
     TEST_ASSERT_EQ("henvcfg.ADUE reads zero",

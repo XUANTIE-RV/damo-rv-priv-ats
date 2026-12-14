@@ -17,6 +17,7 @@
 #define HYPERVISOR_SSCCFG_TEST_HELPERS_H
 
 #include "test_framework.h"
+#include "aia/aia_defs.h"   /* CSR_HVIEN */
 
 #ifdef ENABLE_HYP
 #include "hyp/hyp_priv.h"
@@ -27,9 +28,6 @@
 /* ===================================================================
  * Field / bit definitions
  * =================================================================== */
-
-/* menvcfg.CDE bit (Counter Delegation Enable, bit 12) */
-#define MENVCFG_CDE         (1ULL << 12)
 
 /* LCOFI interrupt bit (bit 13 of mip/mie/hvip/hvien/vsie/vsip) */
 #define LCOFI_BIT           (1ULL << 13)
@@ -66,22 +64,33 @@ static inline void scountinhibit_write(uintptr_t v)
     asm volatile("csrw " CSR_STR(CSR_SCOUNTINHIBIT) ", %0" :: "r"(v) : "memory");
 }
 
-/* hvip (0x645) is provided by common/hyp/hyp_csr.h (hvip_read /
- * hvip_write). hvien (0x648) has no framework wrapper yet. */
-#ifndef CSR_HVIEN
-#define CSR_HVIEN 0x648
-#endif
+/* hvip accessors come from common/hyp/hyp_csr.h (hvip_read / hvip_write);
+ * CSR_HVIEN comes from common/aia/aia_defs.h. Unlike hvip, hvien is an AIA
+ * CSR, so the access itself is trap-armed: where Smaia is not implemented
+ * the instruction traps, and the read reports 0 so that the writability
+ * assertions fail explicitly instead of aborting the whole suite on an
+ * unexpected trap. This is not a capability gate -- the assertions still
+ * hold the platform to its declared Smaia support. */
 
 static inline uintptr_t hvien_read(void)
 {
-    uintptr_t v;
+    uintptr_t v = 0;
+    trap_expect_begin();
     asm volatile("csrr %0, " CSR_STR(CSR_HVIEN) : "=r"(v) :: "memory");
+    if (trap_was_triggered())
+    {
+        trap_expect_end();
+        return 0;
+    }
+    trap_expect_end();
     return v;
 }
 
 static inline void hvien_write(uintptr_t v)
 {
+    trap_expect_begin();
     asm volatile("csrw " CSR_STR(CSR_HVIEN) ", %0" :: "r"(v) : "memory");
+    trap_expect_end();
 }
 
 /* vsie (0x204) / vsip (0x244) are provided by common/hyp/hyp_csr.h
@@ -89,26 +98,18 @@ static inline void hvien_write(uintptr_t v)
 
 /* mstateen0 (0x30C) / hstateen0 (0x60C) */
 /* ===================================================================
- * Platform detection
+ * Capability gating (config-declaration driven)
  * =================================================================== */
 
-/*
- * Check whether menvcfg.CDE can actually be set to 1.
- * The virtualization clauses under test (norm:ssccfg_virtual_scountovf_vs_vu,
+/* Smcdeleg/Ssccfg support is config-declaration driven: gate on the
+ * compile-time SMCDELEG_AVAILABLE macro (common/capabilities.h), the same
+ * gate the non-hypervisor Ssccfg suite uses.  Do NOT trap-probe menvcfg.CDE
+ * at runtime -- a closed state-enable gate and an absent CDE field both look
+ * like "not writable" to a readback, so the probe reports a false negative on
+ * a part that does implement the extension.  The virtualization clauses under
+ * test (norm:ssccfg_virtual_scountovf_vs_vu,
  * norm:ssccfg_illegal_scountinhibit_vs_vu) only apply with CDE=1, so tests
- * must skip when CDE is read-only zero.
- */
-static inline bool cde_settable(void)
-{
-    uintptr_t orig = tsbi_csr_read(CSR_MENVCFG);
-    trap_expect_begin();
-    tsbi_csr_write(CSR_MENVCFG, orig | MENVCFG_CDE);
-    bool trapped = trap_was_triggered();
-    uintptr_t rb = trapped ? 0 : tsbi_csr_read(CSR_MENVCFG);
-    trap_expect_end();
-    tsbi_csr_write(CSR_MENVCFG, orig);
-    return !trapped && ((rb & MENVCFG_CDE) != 0);
-}
+ * skip when the config does not declare Smcdeleg. */
 
 /* Smaia/Ssaia (hvien) support is config-declaration driven: gate on the
  * compile-time SMAIA_AVAILABLE macro (common/capabilities.h). Do NOT

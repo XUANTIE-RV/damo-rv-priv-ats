@@ -166,6 +166,20 @@ bool test_hzpm_hlv_04(void) {
 }
 
 /* ----- HZPM-HLV-05: M-mode, SPVP=0 -> senvcfg.PMM ----- */
+
+/* mseccfg is an M-level CSR and pm_set_mmode touches it with a raw CSRW, so
+ * under the S-mode-normal model this suite boots into the isolation step from
+ * S(HS)-mode, where that write raises illegal-instruction.  Run it inside an
+ * M-excursion; mseccfg.PMM is a config field that persists after returning to
+ * S(HS)-mode.  Same pattern as _hzpm_vs08_disable_smnpm() in test_vs.c. */
+static uintptr_t _hzpm_hlv05_disable_smmpm(uintptr_t arg)
+{
+    (void)arg;
+    if (SMMPM_AVAILABLE)
+        pm_set_mmode(PMM_DISABLED);
+    return 0;
+}
+
 TEST_REGISTER(test_hzpm_hlv_05);
 bool test_hzpm_hlv_05(void) {
     TEST_BEGIN("HZPM-HLV-05: HLV in M-mode, SPVP=0 uses senvcfg.PMM");
@@ -177,8 +191,7 @@ bool test_hzpm_hlv_05(void) {
         TEST_SKIP("PMLEN=7 not supported for U/VU-mode");
 
     /* M-mode's own PM (mseccfg.PMM) must not interfere */
-    if (detect_smmpm())
-        pm_set_mmode(PMM_DISABLED);
+    (void)run_in_priv(PRIV_M, _hzpm_hlv05_disable_smmpm, 0);
 
     two_stage_ctx_t ctx;
     hlv_setup_u(&ctx);

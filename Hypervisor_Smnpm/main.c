@@ -29,12 +29,16 @@ int main(void) {
 
     test_print_banner("Hypervisor x Smnpm Cross Test");
 
+    /* Capability lines report what the platform config declares
+     * (capabilities.h <EXT>_AVAILABLE), not a runtime PMM writability
+     * probe: a readback cannot distinguish an absent extension from a
+     * field a closed Smstateen gate makes read-only zero. */
     printf("  Smnpm (menvcfg.PMM):        %s\n",
-           detect_smnpm() ? "detected" : "not detected");
+           SMNPM_AVAILABLE ? "declared" : "not declared");
     printf("  Ssnpm (senvcfg.PMM):        %s\n",
-           detect_ssnpm() ? "detected" : "not detected");
+           SSNPM_AVAILABLE ? "declared" : "not declared");
     printf("  Ssnpm hyp (henvcfg/HUPMM):  %s\n",
-           detect_ssnpm_hyp() ? "detected" : "not detected");
+           (SSNPM_AVAILABLE && H_AVAILABLE) ? "declared" : "not declared");
 
 
     unsigned int test_count = (unsigned int)(

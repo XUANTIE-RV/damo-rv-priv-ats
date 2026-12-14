@@ -9,13 +9,18 @@
 /* ===================================================================
  * Pointer Masking (PM) Configuration API
  *
- * Provides per-privilege-mode PM enable/disable/detect helpers.
+ * Provides per-privilege-mode PM enable/disable helpers plus PMM field
+ * measurements.
  *
  * Each privilege mode's PM is controlled by the *next-higher* mode's
  * CSR (spec: norm:pm_config_next_higher):
  *   - U-mode PM  -> senvcfg.PMM   (Ssnpm)
  *   - S-mode PM  -> menvcfg.PMM   (Smnpm)
  *   - M-mode PM  -> mseccfg.PMM   (Smmpm)
+ *
+ * Whether an extension is present at all is NOT answered here: gate on
+ * the compile-time SMMPM_AVAILABLE / SMNPM_AVAILABLE / SSNPM_AVAILABLE
+ * macros from common/capabilities.h.
  *
  * All functions assume execution in M-mode unless noted otherwise.
  * =================================================================== */
@@ -48,18 +53,27 @@ void     pm_set_hupmm(unsigned pmm);
 unsigned pm_get_hupmm(void);
 
 /* ===================================================================
- * Extension detection
+ * PMM field measurement -- NEVER a capability gate
  *
- * Each function tries to write a non-zero PMM value and reads back.
- * Returns true if the PMM field is writable (extension implemented).
- * Uses trap_expect_begin/end to handle cases where the CSR itself
- * does not exist.
+ * Extension presence is a config declaration: gate on SMMPM_AVAILABLE /
+ * SMNPM_AVAILABLE / SSNPM_AVAILABLE (common/capabilities.h).  Do NOT probe
+ * mseccfg.PMM / menvcfg.PMM / senvcfg.PMM+henvcfg.PMM writability at
+ * runtime to infer support: a WARL readback cannot distinguish an absent
+ * extension from a field a closed Smstateen gate makes read-only zero, and
+ * mseccfg.PMM is sticky under Smepmp, so each probe risks poisoning the
+ * PMM state every later case depends on.
+ *
+ * The measurements below survive only for cases whose SUBJECT is that
+ * writability -- the zpm suites' ZPM-CAP-01/02/03, which assert the DUT
+ * matches the declaration.  They must never feed a SKIP or a gate.
+ *
+ * Each writes a non-zero PMM value and reads it back, using
+ * trap_expect_begin/end to survive a missing CSR.
  * =================================================================== */
 
-bool detect_ssnpm(void);   /* senvcfg.PMM writable? */
-bool detect_smnpm(void);   /* menvcfg.PMM writable? */
-bool detect_smmpm(void);   /* mseccfg.PMM writable? */
-bool detect_ssnpm_hyp(void); /* henvcfg.PMM + hstatus.HUPMM writable? (H ext) */
+bool pm_measure_ssnpm(void);      /* senvcfg.PMM writable? */
+bool pm_measure_smnpm(void);      /* menvcfg.PMM writable? */
+bool pm_measure_smmpm(void);      /* mseccfg.PMM writable? */
 
 /* ===================================================================
  * PMLEN helpers
@@ -74,15 +88,11 @@ static inline unsigned pmm_to_pmlen(unsigned pmm) {
     }
 }
 
-/* Get the supported PMLEN values for a given detection function.
- * Returns a bitmask: bit 0 = PMLEN7 supported, bit 1 = PMLEN16 supported */
-unsigned pm_detect_supported_pmlen(bool (*detect_fn)(void),
-                                   void (*set_fn)(unsigned),
-                                   unsigned (*get_fn)(void));
-
-/* Non-destructive PMLEN detection for M-mode (mseccfg).
- * Avoids writing PMLEN16 to prevent sticky bit pollution.
- * Returns same bitmask as pm_detect_supported_pmlen. */
-unsigned pm_detect_supported_pmlen_mmode(void);
+/* Measure which PMLEN values M-mode's mseccfg.PMM accepts.
+ * Non-destructive: only PMLEN7 is written, so the sticky field is not
+ * poisoned; PMLEN16 is inferred as the superset.  Measurement only --
+ * see the block above.
+ * Returns a bitmask: bit 0 = PMLEN7 accepted, bit 1 = PMLEN16 accepted. */
+unsigned pm_measure_supported_pmlen_mmode(void);
 
 #endif /* PM_CFG_H */

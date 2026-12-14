@@ -75,13 +75,15 @@
 | `pm_set_umode(pmm)` / `pm_get_umode()` | 控制 U-mode PM（写 `senvcfg.PMM`） |
 | `pm_set_smode(pmm)` / `pm_get_smode()` | 控制 S-mode PM（写 `menvcfg.PMM`） |
 | `pm_set_mmode(pmm)` / `pm_get_mmode()` | 控制 M-mode PM（写 `mseccfg.PMM`） |
-| `detect_ssnpm()` | 检测 Ssnpm 是否实现 |
-| `detect_smnpm()` | 检测 Smnpm 是否实现 |
-| `detect_smmpm()` | 检测 Smmpm 是否实现 |
 | `pmm_to_pmlen(pmm)` | PMM 编码转 PMLEN 值（内联） |
-| `pm_detect_supported_pmlen(...)` | 探测支持的 PMLEN 值组合 |
+| `pm_measure_ssnpm()` / `pm_measure_smnpm()` / `pm_measure_smmpm()` | 实测对应 PMM 字段是否可写（**仅作被测断言的目标，不得用于门控**） |
+| `pm_measure_supported_pmlen_mmode()` | 实测 `mseccfg.PMM` 接受的 PMLEN 值组合（只写 PMLEN7，避开 sticky 污染） |
 
-**检测策略**：使用 `trap_expect_begin/end` 保护，尝试写 PMM=0b11 并回读，非零即表示扩展已实现。
+**扩展存在性一律取平台配置声明**：门控用 `common/capabilities.h` 的
+`SSNPM_AVAILABLE` / `SMNPM_AVAILABLE` / `SMMPM_AVAILABLE` 编译期宏，不用 PMM 写回读探测。
+写回读既无法区分“扩展未实现”与“Smstateen 门控关闭导致的只读零”，又会因
+`mseccfg.PMM` 在 Smepmp 下的 sticky 特性污染后续用例，因此仅保留给“实测结果
+本身就是被测断言”的用例使用。
 
 ---
 

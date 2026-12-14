@@ -28,8 +28,8 @@ static bool lcofi_preconditions(const char **skip_reason)
         *skip_reason = "H extension not supported";
         return false;
     }
-    if (!cde_settable()) {
-        *skip_reason = "menvcfg.CDE not writable (Smcdeleg/Ssccfg unavailable)";
+    if (!SMCDELEG_AVAILABLE) {
+        *skip_reason = "Smcdeleg/Ssccfg not declared by platform config";
         return false;
     }
     if (!SSCOFPMF_AVAILABLE) {
@@ -139,15 +139,26 @@ bool test_hcross_ssccfg_11_vsie_vsip_lcofi(void) {
     const char *skip;
     if (!lcofi_preconditions(&skip)) TEST_SKIP(skip);
 
-    /* Implementing hvip.LCOFI implies vsie/vsip bit 13 exist:
-     * reading them must not trap, and vsie bit 13 must be writable
-     * (vsie is the guest-visible enable for the virtual LCOFI). */
+    /* Implementing hvip.LCOFI implies vsie/vsip bit 13 exist: reading and
+     * writing them must not trap. Whether vsie.LCOFIE stores a one depends
+     * on hideleg[13] (norm:vsip_vsie_lcofi): with hideleg[13]=0 it is a
+     * read-only zero, and hideleg[13] is writable only when Shlcofideleg is
+     * implemented, which in turn needs mideleg[13] or mvien[13] set first. */
     trap_expect_begin();
     uintptr_t vsip_val = vsip_read();
     bool vsip_trapped = trap_was_triggered();
     trap_expect_end();
     TEST_ASSERT("vsip read no trap (bit 13 implemented)", !vsip_trapped);
     (void)vsip_val;
+
+    uintptr_t saved_mideleg = 0;
+    uintptr_t saved_hideleg = 0;
+    if (SHLCOFIDELEG_AVAILABLE) {
+        saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
+        saved_hideleg = hideleg_read();
+        tsbi_csr_set(CSR_MIDELEG, LCOFI_BIT);
+        hideleg_write(saved_hideleg | LCOFI_BIT);
+    }
 
     uintptr_t orig_vsie = vsie_read();
     trap_expect_begin();
@@ -156,8 +167,18 @@ bool test_hcross_ssccfg_11_vsie_vsip_lcofi(void) {
     trap_expect_end();
     TEST_ASSERT("vsie bit 13 write no trap", !vsie_trapped);
     uintptr_t rb = vsie_read();
-    TEST_ASSERT("vsie bit 13 writable", (rb & LCOFI_BIT) != 0);
+    if (SHLCOFIDELEG_AVAILABLE)
+        TEST_ASSERT("vsie bit 13 writable with hideleg[13]=1",
+                    (rb & LCOFI_BIT) != 0);
+    else
+        TEST_ASSERT("vsie bit 13 read-only zero with hideleg[13]=0",
+                    (rb & LCOFI_BIT) == 0);
     vsie_write(orig_vsie);
+
+    if (SHLCOFIDELEG_AVAILABLE) {
+        hideleg_write(saved_hideleg);
+        tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
+    }
 
     HYP_TEST_END();
 }

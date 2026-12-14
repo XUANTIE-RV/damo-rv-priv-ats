@@ -676,7 +676,8 @@
 - `norm:vsctrctl-lcofifrz_op`：LCOFIFRZ 字段在 VS-mode LCOFI 时设置 FROZEN
 - `norm:exttrap_vshs`：VS→HS 外部陷阱需要 `sctrctl.STE`
 - `norm:exttrap_vuhs`：VU→HS 外部陷阱需要 `sctrctl.STE + vsctrctl.STE`
-- `norm:exttrap_vuvs`：VU→VS 外部陷阱需要 `vsctrctl.STE`
+- `norm:exttrap_vuvs`：VU→VS 外部陷阱需要 `vsctrctl`.STE
+- `norm:exttrap_ctrtarget0`：外部陷阱的记录中 `ctrtarget`.PC 为 0
 - `norm:ctr_freeze_vs`：VS-mode 的 freeze 行为由 `vsctrctl` 中的 LCOFIFRZ/BPFRZ 决定
 - `norm:sctrdepth_mode`：VS-mode/VU-mode 访问 `sctrdepth` 触发 virtual-instruction
 - `norm:sctrclr_exceptions`：VU-mode 执行 SCTRCLR 触发 virtual-instruction
@@ -688,7 +689,6 @@
 > **注意**：本组测试从 `Ssctr_test_plan.md` Groups 2/3/5/8/12/13/14 提取而来，专门针对依赖 H 扩展的用例。需要 H 扩展和 Ssctr 扩展同时可用。
 
 ### 测试 ID 映射表
-
 | 原始 ID | 新 ID | 测试名称 |
 |---------|-------|---------|
 | SSCTR-VSCTL-01 | HCROSS-SSCTR-01 | vsctrctl 基本读写（HS-mode） |
@@ -723,6 +723,8 @@
 | SSCTR-SEA-02 | HCROSS-SSCTR-30 | VS-mode 检测 CTR 可访问性 |
 | SSCTR-SEA-06 | HCROSS-SSCTR-31 | hstateen0.CTR=0 时 VS-mode sctrstatus 访问 |
 | SSCTR-SEA-07 | HCROSS-SSCTR-32 | hstateen0.CTR=0 时 VS-mode SCTRCLR 执行 |
+| —（新增） | HCROSS-SSCTR-33 | sctrdepth 不受 hstateen0.CTR 管辖（VS-mode） |
+| —（新增） | HCROSS-SSCTR-34 | sctrdepth 不受 hstateen0.CTR 管辖（VU-mode） |
 
 ### 测试用例清单
 
@@ -753,18 +755,20 @@
 | HCROSS-SSCTR-12 | VU-mode 访问 sctrdepth 触发异常 | VU-mode 尝试访问 sctrdepth | 触发 virtual-instruction 异常（cause=22） | `norm:sctrdepth_mode` |
 | HCROSS-SSCTR-13 | vsireg* 与 sireg* 访问相同状态 | HS-mode 设 vsiselect=0x200，通过 vsireg 写入值；再设 siselect=0x200，通过 sireg 读 | 读到相同的值（共享 entry 寄存器状态） | `norm:vsiselect_op` |
 | HCROSS-SSCTR-14 | VU-mode 执行 SCTRCLR 触发异常 | VU-mode 执行 SCTRCLR | 触发 virtual-instruction 异常（cause=22） | `norm:sctrclr_exceptions` |
+| HCROSS-SSCTR-33 | sctrdepth 不受 hstateen0.CTR 管辖（VS-mode） | mstateen0.CTR=1，hstateen0.CTR=0，VS-mode 访问 sctrdepth | 仍触发 virtual-instruction 异常（cause=22）：sctrdepth 不在 hstateen0.CTR 管控清单内，其 VS/VU 陷入与 hstateen0.CTR 取值无关 | `norm:sctrdepth_mode` |
+| HCROSS-SSCTR-34 | sctrdepth 不受 hstateen0.CTR 管辖（VU-mode） | mstateen0.CTR=1，hstateen0.CTR=0，VU-mode 访问 sctrdepth | 仍触发 virtual-instruction 异常（cause=22） | `norm:sctrdepth_mode` |
 
 #### 8.3 VS/VU-mode 外部陷阱录制
 
-**规范依据**：`norm:exttrap_vshs`、`norm:exttrap_vuhs`、`norm:exttrap_vuvs`
+**规范依据**：`norm:exttrap_vshs`、`norm:exttrap_vuhs`、`norm:exttrap_vuvs`、`norm:exttrap_ctrtarget0`
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 | 规范引用 |
 |---------|----------|----------|----------|----------|
-| HCROSS-SSCTR-15 | VS→HS 外部陷阱需 STE | sctrctl.S=0, vsctrctl.S=1, sctrctl.STE=1，VS-mode 触发陷阱到 HS-mode | 外部陷阱被录制 | `norm:exttrap_vshs` |
+| HCROSS-SSCTR-15 | VS→HS 外部陷阱需 STE | sctrctl.S=0, vsctrctl.S=1, sctrctl.STE=1，VS-mode 触发陷阱到 HS-mode | 外部陷阱被录制，且记录中 ctrtarget.PC=0 | `norm:exttrap_vshs`、`norm:exttrap_ctrtarget0` |
 | HCROSS-SSCTR-16 | VS→HS 外部陷阱 STE=0 时不录制 | sctrctl.S=0, vsctrctl.S=1, sctrctl.STE=0，VS-mode 触发陷阱到 HS-mode | 外部陷阱不被录制 | `norm:exttrap_vshs` |
-| HCROSS-SSCTR-17 | VU→VS 外部陷阱需 vsctrctl.STE | vsctrctl.S=0, vsctrctl.U=1, vsctrctl.STE=1，VU-mode 触发陷阱到 VS-mode | 外部陷阱被录制 | `norm:exttrap_vuvs` |
+| HCROSS-SSCTR-17 | VU→VS 外部陷阱需 vsctrctl.STE | vsctrctl.S=0, vsctrctl.U=1, vsctrctl.STE=1，VU-mode 触发陷阱到 VS-mode | 外部陷阱被录制，且记录中 ctrtarget.PC=0 | `norm:exttrap_vuvs`、`norm:exttrap_ctrtarget0` |
 | HCROSS-SSCTR-18 | VU→VS 外部陷阱 vsSTE=0 时不录制 | vsctrctl.S=0, vsctrctl.U=1, vsctrctl.STE=0，VU-mode 触发陷阱到 VS-mode | 外部陷阱不被录制 | `norm:exttrap_vuvs` |
-| HCROSS-SSCTR-19 | VU→HS 外部陷阱需 STE + vsSTE | sctrctl.S=0, sctrctl.STE=1, vsctrctl.U=1, vsctrctl.STE=1，VU-mode 触发陷阱到 HS-mode | 外部陷阱被录制 | `norm:exttrap_vuhs` |
+| HCROSS-SSCTR-19 | VU→HS 外部陷阱需 STE + vsSTE | sctrctl.S=0, sctrctl.STE=1, vsctrctl.U=1, vsctrctl.STE=1，VU-mode 触发陷阱到 HS-mode | 外部陷阱被录制，且记录中 ctrtarget.PC=0 | `norm:exttrap_vuhs`、`norm:exttrap_ctrtarget0` |
 | HCROSS-SSCTR-20 | VU→HS 缺少 vsSTE 时不录制 | sctrctl.S=0, sctrctl.STE=1, vsctrctl.U=1, vsctrctl.STE=0，VU-mode 触发陷阱到 HS-mode | 外部陷阱不被录制 | `norm:exttrap_vuhs` |
 
 #### 8.4 VS-mode Freeze 行为（vsctrctl 控制）
@@ -801,14 +805,17 @@
 | HCROSS-SSCTR-32 | hstateen0.CTR=0 时 VS-mode SCTRCLR 执行 | hstateen0.CTR=0，VS-mode 执行 SCTRCLR | 触发 virtual-instruction | `norm:hstateen_vs` |
 
 > [!NOTE]
-> - 本组测试验证 Ssctr 扩展在 Hypervisor 场景下的行为。所有测试必须在运行时通过 `HAS_H_EXT()` 检测 H 扩展的可用性，不可用时 TEST_SKIP。
+> - 本组测试验证 Ssctr 扩展在 Hypervisor 场景下的行为。扩展可用性以编译期 config 能力宏判定：H 扩展用 `H_AVAILABLE`、Ssctr 用 `SSCTR_AVAILABLE`（由 `config/<platform>/rvtest_config.h` 的 `H_SUPPORTED`/`SSCTR_SUPPORTED` 经 `common/capabilities.h` 归一），未声明时 TEST_SKIP，不做运行时探测。
 > - HCROSS-SSCTR-01~10 从 `Ssctr_test_plan.md` Group 2 迁移而来，验证 `vsctrctl` CSR 的基本功能。`vsctrctl` 是 H 扩展引入的 CSR，V=1 时替代 `sctrctl`，V=0 时不影响行为。
 > - HCROSS-SSCTR-11~14 从 `Ssctr_test_plan.md` Groups 3/5 迁移而来，验证 VS/VU-mode 对 CTR CSR 的访问限制。VS/VU-mode 访问 `sctrdepth` 和执行 SCTRCLR 触发 virtual-instruction（cause=22）。HCROSS-SSCTR-13 验证 `vsireg*` 与 `sireg*` 共享同一组 CTR entry 寄存器状态（V=1 时没有单独的 entry 寄存器集）。
-> - HCROSS-SSCTR-15~20 从 `Ssctr_test_plan.md` Group 8 迁移而来，验证 VS/VU-mode 外部陷阱录制。外部陷阱录制依赖中间模式的 TE 位：VS→HS 需要 sctrctl.STE；VU→VS 需要 vsctrctl.STE；VU→HS 需要 sctrctl.STE + vsctrctl.STE（两个 TE 位都必须置位）。
+> - HCROSS-SSCTR-33~34 验证 `sctrdepth` 不在 `hstateen0`.CTR 管控的 supervisor CTR 状态清单内：即使 `hstateen0`.CTR=0，VS/VU-mode 访问 `sctrdepth` 仍按 `norm:sctrdepth_mode` 触发 virtual-instruction，陷入行为与 `hstateen0`.CTR 取值无关（SPEC 在 State Enable Access Control 节 NOTE 中明确此点）。
+> - **断点委托前提**：HCROSS-SSCTR-17/18/21/22/28/29 以委托到 S/VS 的 breakpoint 异常为刺激，依赖 medeleg[3] 可写。断点可委托性属 implementation-defined（Sdtrig 重入选项 2 将 medeleg[3] 硬连线为 0，norm:medeleg_mideleg_warl 允许实现选择可委托子集），以平台配置 `BREAKPOINT_DELEG_SUPPORTED` 声明为准（经 `common/capabilities.h` 派生 `BREAKPOINT_DELEG_AVAILABLE`），未声明时上述用例 TEST_SKIP。
+> - **LCOFI 前提**：HCROSS-SSCTR-23（真实 HPM 溢出 LCOFI 陷入 VS）额外依赖 Shlcofideleg（mideleg[13]/hideleg[13] 可写，smcdeleg NOTE 明确其为可选）与平台计数事件声明，分别以 `SHLCOFIDELEG_AVAILABLE`、`SSCOFPMF_COUNTING_AVAILABLE` 编译期门控，未声明时 TEST_SKIP。HCROSS-SSCTR-24（虚拟 LCOFI）按 AIA VSLevel “Virtual interrupts for VS level” 的 hvien/hvip 路径递送：hideleg[13]=0 且 hvien[13]=1 时 vsip[13] 别名 hvip[13]；hvien/hvip 的 LCOFI 位在 Smcdeleg/Ssccfg+Sscofpmf+Smaia/Ssaia+H 均声明时必须实现可写（norm:ssccfg_lcofi_hvip_hvien），访问前需放行 mstateen0.AIA。
+> - HCROSS-SSCTR-15~20 从 `Ssctr_test_plan.md` Group 8 迁移而来，验证 VS/VU-mode 外部陷阱录制。外部陷阱录制依赖中间模式的 TE 位：VS→HS 需要 sctrctl.STE；VU→VS 需要 vsctrctl.STE；VU→HS 需要 sctrctl.STE + vsctrctl.STE（两个 TE 位都必须置位）。录制分支（15/17/19）同时断言记录中 `ctrtarget.PC=0`（`norm:exttrap_ctrtarget0`）；“未录制”断言须按 entry 签名（ctrtarget.PC==0 的记录是否存在）判定，不能用全局 WRPTR 增量（源模式录制使能时普通控制转换会合法推进 WRPTR）。
 > - HCROSS-SSCTR-21~24 从 `Ssctr_test_plan.md` Group 12 迁移而来，验证 VS-mode 的 Freeze 行为由 `vsctrctl` 中的 BPFRZ/LCOFIFRZ 控制（而非 `sctrctl`）。注意：当陷阱到 HS-mode 时，freeze 由 `sctrctl.BPFRZ` 决定（HCROSS-SSCTR-28）。
 > - HCROSS-SSCTR-25~29 从 `Ssctr_test_plan.md` Group 13 迁移而来，验证虚拟化模式转换时的配置来源选择。核心规则：源模式启用由该模式对应的 xctrctl 决定（VS-mode 用 vsctrctl，HS-mode 用 sctrctl）；freeze 由陷阱目标模式的 xctrctl 决定（陷阱到 VS-mode 用 vsctrctl，陷阱到 HS-mode 用 sctrctl）。
 > - HCROSS-SSCTR-30~32 从 `Ssctr_test_plan.md` Group 14 迁移而来，验证 `hstateen0.CTR` 对 VS-mode CTR 访问的控制。`hstateen0.CTR=0` 时 VS-mode 访问 CTR 状态触发 virtual-instruction（cause=22），而非 illegal-instruction。
-> - 与 `Hypervisor_Sm_test_plan.md` 中 Smctr Group 2 (HCROSS-SMCTR) 的区别：Smctr 组从 M-mode 角度验证 `mstateen0.CTR` 和 `hstateen0.CTR` 对下级特权级的控制，以及 MTE 外部陷阱到 M-mode 的录制；本组从 S-mode/VS-mode 角度验证 `vsctrctl` 功能和 VS/VU-mode 的 CTR 行为。
+> - 与 `Hypervisor_Sm_test_plan.md` 中 Smctr Group 2 (HCROSS-SMCTR) 的区别：Smctr 组从 M-mode 角度验证 `mstateen0.CTR` 和 `hstateen0.CTR` 对下级特权级的控制（含 mstateen0.CTR=0 的 V=1 分支 HCROSS-SMCTR-13~17），以及 MTE 外部陷阱到 M-mode 的录制；本组从 S-mode/VS-mode 角度验证 `vsctrctl` 功能和 VS/VU-mode 的 CTR 行为。
 
 ---
 
@@ -915,6 +922,7 @@
 - `norm:ssccfg_virtual_scountovf_vs_vu`：支持 Smcdeleg/Ssccfg、Sscofpmf 与 H 扩展的实现，当 `menvcfg.CDE=1` 时，VS/VU-mode 读 `scountovf` 触发 virtual-instruction 异常
 - `norm:ssccfg_illegal_scountinhibit_vs_vu`：计数器委托启用（CDE=1）时，VS/VU-mode 访问 `scountinhibit` 触发 virtual-instruction 异常
 - `norm:ssccfg_lcofi_hvip_hvien`：支持 Smcdeleg/Ssccfg、Sscofpmf、Smaia/Ssaia 与 H 扩展的实现，`hvip` 和 `hvien` 的 LCOFI 位（bit 13）已实现且可写；隐含 `vsie`/`vsip` bit 13 也实现
+- `norm:vsip_vsie_lcofi`：`hideleg` bit 13 可写等价于实现 Shlcofideleg，未实现时为只读零；`hideleg[13]=0` 时 `vsip`.LCOFIP 与 `vsie`.LCOFIE 为只读零，`=1` 时分别为 `sip`.LCOFIP 与 `sie`.LCOFIE 的别名
 - `norm:ssccfg_hyp_vs_or_vu_access_vsireg_illegal`：实现 H 扩展时，VS/VU-mode 直接访问 `vsiselect`/`vsireg*`，或 VU-mode 访问 `siselect`/`sireg*`，触发 virtual-instruction
 - `norm:ssccfg_hyp_m_s_vsireg_illegal`：`vsiselect` 在 0x40-0x5F 范围时，M 或 S 模式访问任何 `vsireg*` 触发 illegal-instruction
 - `norm:ssccfg_hyp_vs_access_sireg_conditional`：VS-mode 访问 `sireg*`（实际为 `vsireg*`）时，`menvcfg.CDE=0` 触发 illegal-instruction，CDE=1 触发 virtual-instruction
@@ -979,7 +987,7 @@
 
 #### 11.3 LCOFI 虚拟化：hvip/hvien bit 13（从 Ssccfg Group 5 迁移）
 
-**规范依据**：`norm:ssccfg_lcofi_hvip_hvien`
+**规范依据**：`norm:ssccfg_lcofi_hvip_hvien`、`norm:vsip_vsie_lcofi`
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 | 规范引用 |
 |---------|----------|----------|----------|----------|
@@ -987,7 +995,7 @@
 | HCROSS-SSCCFG-08 | hvien bit 13（LCOFI）可写性 | HS-mode 写 hvien bit 13 = 1 后读回，再写 0 读回 | bit 13 可写且读回一致 | `norm:ssccfg_lcofi_hvip_hvien` |
 | HCROSS-SSCCFG-09 | hvip.LCOFI 独立验证 | 写 hvip 全 1 后读回，检查 bit 13 | bit 13 读回为 1 | `norm:ssccfg_lcofi_hvip_hvien` |
 | HCROSS-SSCCFG-10 | hvien.LCOFI 独立验证 | 写 hvien 全 1 后读回，检查 bit 13 | bit 13 读回为 1 | `norm:ssccfg_lcofi_hvip_hvien` |
-| HCROSS-SSCCFG-11 | vsie/vsip LCOFI 位隐含实现 | 验证 vsie bit 13 与 vsip bit 13 的存在性（读写不触发异常） | vsie/vsip bit 13 存在（hvip.LCOFI 的实现隐含这些位的实现） | `norm:ssccfg_lcofi_hvip_hvien` |
+| HCROSS-SSCCFG-11 | vsie/vsip LCOFI 位隐含实现 | 验证 vsie bit 13 与 vsip bit 13 的存在性（读写不触发异常），并按 `hideleg[13]` 判定 bit 13 的取值语义 | vsie/vsip bit 13 存在（hvip.LCOFI 的实现隐含这些位的实现）；`hideleg[13]=1` 时 vsie bit 13 可写，`=0` 时为只读零（`hideleg[13]` 可写等价于实现 Shlcofideleg，按 `SHLCOFIDELEG_AVAILABLE` 编译期门控，并需先置 `mideleg[13]`） | `norm:ssccfg_lcofi_hvip_hvien`、`norm:vsip_vsie_lcofi` |
 
 #### 11.4 vsiselect/vsireg* 多特权级访问规则（从 Ssccfg Group 6 迁移）
 
@@ -1017,7 +1025,7 @@
 | HCROSS-SSCCFG-24 | hstateen0 bit 60=1 允许 VS-mode 访问 | mstateen0 bit 60=1，hstateen0 bit 60=1，VS-mode 访问 siselect/sireg* | 访问不因 hstateen0 被阻止（CDE=1 时可能触发 virtual-instruction，由 HCROSS-SSCCFG-21 覆盖） | `norm:hstateen0_csrind_op` |
 
 > [!NOTE]
-> - 本组所有用例必须在运行时通过 `HAS_H_EXT()` 检测 H 扩展、并探测 Smcdeleg/Ssccfg（`menvcfg.CDE` 可写性 + `siselect` 存在性，依赖 Sscsrind），任一不可用时整组 TEST_SKIP。
+> - 本组所有用例的前置一律取平台 config 声明：H 扩展、Smcdeleg/Ssccfg、Sscsrind（`vsiselect` 所在扩展）均以 `common/capabilities.h` 的编译期宏判定，任一未声明则整组 TEST_SKIP。不得用 `menvcfg.CDE` 可写性或 `vsiselect` 是否陷入来探测：Smstateen 门控关闭与 CSR 缺失都报 illegal-instruction，二者不可区分，探测会在实现了该扩展的部件上报假阴性。
 > - 11.1/11.2 需额外实现 Sscofpmf（`scountovf` 存在）；11.3 需额外实现 Sscofpmf + Smaia/Ssaia（`hvien` 存在），缺失时对应子组 TEST_SKIP。
 > - HCROSS-SSCCFG-01~02 与 Group 10（HCROSS-SSCOFPMF-01~03）的区分关键在 `menvcfg.CDE`：CDE=0 时 VS-mode 读 `scountovf` 按 mcounteren+hcounteren 门控读零；CDE=1 时被虚拟化，读访问直接触发 virtual-instruction，hypervisor 介入。实现用例前必须显式设置 CDE 状态。
 > - HCROSS-SSCCFG-05~06 补齐 `Ssccfg_test_plan.md` 中 `norm:ssccfg_illegal_scountinhibit_vs_vu` 无对应用例的缺口：`scountinhibit` 的 CDE=0 非法访问（illegal-instruction）由原方案 SSCFG-SINH-12/13 覆盖，本组覆盖 CDE=1 的 VS/VU 虚拟化分支。
@@ -1048,7 +1056,7 @@
 | P2（建议） | Group 5 (Sstc) | HCROSS-SSTC-01~15 | vstimecmp 和 VS-mode 定时器是 Hypervisor 虚拟化定时器的核心设施 |
 | P2（建议） | Group 6.4 (Hyp 交叉) | HCROSS-SSCSRIND-28~33 | 透明重映射和别名行为依赖 H 扩展 |
 | P2（建议） | Group 7.4 (menvcfg.DTE Hyp) | HCROSS-SSDBLTRP-17~18 | menvcfg.DTE 对 Hypervisor CSR 的全局控制 |
-| P2（建议） | Group 8.2 (VS/VU access) | HCROSS-SSCTR-11~14 | VS/VU-mode 对 CTR CSR 的访问限制 |
+| P2（建议） | Group 8.2 (VS/VU access) | HCROSS-SSCTR-11~14、HCROSS-SSCTR-33~34 | VS/VU-mode 对 CTR CSR 的访问限制；sctrdepth 不受 hstateen0.CTR 管辖 |
 | P2（建议） | Group 8.4 (VS Freeze) | HCROSS-SSCTR-21~24 | VS-mode Freeze 行为由 vsctrctl 控制 |
 | P2（建议） | Group 8.6 (hstateen VS) | HCROSS-SSCTR-30~32 | hstateen0.CTR 对 VS-mode CTR 访问的控制 |
 | P2（建议） | Group 10 (Sscofpmf) | HCROSS-SSCOFPMF-01~06 | VS-mode scountovf 双重门控与 VSINH/VUINH 计数抑制是性能监控隔离的保证 |
@@ -1061,7 +1069,7 @@
 
 ## 关键注意事项
 
-1. **扩展检测**：所有测试必须在运行时检测所需扩展（H、Sstvala、Ssccptr、Sscounterenw、Ssstateen、Sstc、Sscsrind、Ssdbltrp、Ssctr、Ssqosid、Sscofpmf、Smcdeleg/Ssccfg 等）的可用性，不可用时 TEST_SKIP。
+1. **扩展检测**：所有测试必须检测所需扩展（H、Sstvala、Ssccptr、Sscounterenw、Ssstateen、Sstc、Sscsrind、Ssdbltrp、Ssctr、Ssqosid、Sscofpmf、Smcdeleg/Ssccfg 等）的可用性，不可用时 TEST_SKIP。其中 Group 8（Ssctr）以编译期能力宏（`H_AVAILABLE`/`SSCTR_AVAILABLE`）门控，不做运行时探测，见该组 NOTE。
 
 2. **Sstvala 的精确性要求**：Sstvala 扩展强制要求 `stval` 写入 faulting 地址，而非 0。测试断言必须使用 `TEST_ASSERT_EQ` 精确比较，不能用 `TEST_ASSERT(stval != 0)` 模糊验证。
 
@@ -1173,9 +1181,10 @@
 | `norm:exttrap_vshs` | HCROSS-SSCTR-15、HCROSS-SSCTR-16 |
 | `norm:exttrap_vuhs` | HCROSS-SSCTR-19、HCROSS-SSCTR-20 |
 | `norm:exttrap_vuvs` | HCROSS-SSCTR-17、HCROSS-SSCTR-18 |
+| `norm:exttrap_ctrtarget0` | HCROSS-SSCTR-15、HCROSS-SSCTR-17、HCROSS-SSCTR-19（外部陷阱记录 ctrtarget.PC=0） |
 | `norm:ctr_freeze_vs` | HCROSS-SSCTR-21~24、HCROSS-SSCTR-29 |
 | `norm:ctr_freeze_bp` | HCROSS-SSCTR-28 |
-| `norm:sctrdepth_mode` | HCROSS-SSCTR-11、HCROSS-SSCTR-12 |
+| `norm:sctrdepth_mode` | HCROSS-SSCTR-11、HCROSS-SSCTR-12、HCROSS-SSCTR-33、HCROSS-SSCTR-34 |
 | `norm:sctrclr_exceptions` | HCROSS-SSCTR-14 |
 | `norm:vsiselect_op` | HCROSS-SSCTR-13 |
 | `norm:hstateen_ctr` | HCROSS-SSCTR-30~32 |
@@ -1186,6 +1195,7 @@
 | `norm:ssccfg_virtual_scountovf_vs_vu` | HCROSS-SSCCFG-01~04 |
 | `norm:ssccfg_illegal_scountinhibit_vs_vu` | HCROSS-SSCCFG-05、HCROSS-SSCCFG-06（CDE=1 虚拟化分支；CDE=0 分支由 `Ssccfg_test_plan.md` SSCFG-SINH-12/13 覆盖） |
 | `norm:ssccfg_lcofi_hvip_hvien` | HCROSS-SSCCFG-07~11 |
+| `norm:vsip_vsie_lcofi` | HCROSS-SSCCFG-11（hideleg[13] 门控下 vsie.LCOFIE 的可写/只读零二分支；同源验证见 `Shlcofideleg_test_plan.md`） |
 | `norm:ssccfg_hyp_vs_or_vu_access_vsireg_illegal` | HCROSS-SSCCFG-12~17 |
 | `norm:ssccfg_hyp_m_s_vsireg_illegal` | HCROSS-SSCCFG-18、HCROSS-SSCCFG-19 |
 | `norm:ssccfg_hyp_vs_access_sireg_conditional` | HCROSS-SSCCFG-20、HCROSS-SSCCFG-21 |

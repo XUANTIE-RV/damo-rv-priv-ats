@@ -245,8 +245,10 @@ M-mode (Smmpm: 控制自身, Smnpm: 控制 S-mode)
 
 ### 7.5 与 MXR（Make eXecutable Readable）
 
-- 当 MXR 生效时（允许从可执行页读取数据），**指针掩码不应用**
-- 这是一个特殊的安全设计：MXR 绕过了页表的正常权限检查，因此也不应绕过掩码
+- `mstatus.MXR` **只影响有效特权级小于 M 的 load**（machine.adoc：`mstatus.MXR only affects loads whose effective privilege mode is less than M`）
+- 有效特权级小于 M 且 MXR 生效时，**指针掩码不应用**；即使处于 Bare 模式（MXR 对权限检查无效），该规则依然成立
+- 有效特权级为 M 时，MXR 不参与 PM 判定，`mseccfg.PMM` 是唯一控制项。若 M-mode 也按 MXR 关闭掩码，S-mode 就能通过置 MXR 间接改变 M-mode 的寻址行为
+- 规范澄清来源：riscv-isa-manual PR #3318 "Clarify that MXR doesn't affect M-mode pointer masking"
 
 ### 7.6 与 CMO（Cache Management Operations，Zicbom/Zicbop/Zicboz）
 

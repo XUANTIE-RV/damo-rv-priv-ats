@@ -171,20 +171,20 @@ void hyp_reset_state(void) {
 
 bool hyp_misa_h(void)
 {
-    /* misa is M-level; from S the csrr below would trap.  Same excursion the
-     * reset above takes, and just as cheap when we are already in M. */
-    if (get_current_priv() != PRIV_M)
-        goto_priv(PRIV_M);
-
-    uintptr_t misa;
-    asm volatile ("csrr %0, misa" : "=r"(misa));
-    return (misa & (1UL << ('H' - 'A'))) != 0;
+    /* H-extension presence is a config declaration (capabilities.h
+     * H_AVAILABLE, from the platform's H_SUPPORTED).  It is not read from
+     * misa at run time: norm:misa_h_op allows misa.H to read zero on a part
+     * that does implement H, and this function sits on every test-exit path
+     * (TEST_EXIT_RESET), so a misa read there would cost an M-excursion plus
+     * an xRET round trip per test outcome for a value known at compile time. */
+    return H_AVAILABLE;
 }
 
 void hyp_reset_state_if_h(void)
 {
-    if (hyp_misa_h())
-        hyp_reset_state();      /* forwards to reset_state() itself */
-    else
-        reset_state();
+#if H_AVAILABLE
+    hyp_reset_state();          /* forwards to reset_state() itself */
+#else
+    reset_state();
+#endif
 }

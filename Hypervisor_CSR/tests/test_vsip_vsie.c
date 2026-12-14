@@ -647,35 +647,41 @@ bool test_vsie_20(void) {
 }
 
 /* ------------------------------------------------------------------
- * VSIE-21: hideleg[13] writability probe (Shlcofideleg extension).
+ * VSIE-21: hideleg[13] writability (Shlcofideleg extension).
  * Per norm:vsip_vsie_lcofi, if Shlcofideleg is implemented, hideleg
  * bit 13 is writable; otherwise it is read-only zero.
+ *
+ * Which of the two behaviours applies comes from the platform config
+ * declaration (SHLCOFIDELEG_AVAILABLE), not from a writability probe:
+ * branching on a readback would make the case unable to fail.  Both
+ * branches are asserted, so the case checks the DUT against the
+ * declaration either way.
  * ------------------------------------------------------------------ */
 TEST_REGISTER(test_vsie_21);
 bool test_vsie_21(void) {
-    TEST_BEGIN("VSIE-21: hideleg[13] LCOFI writability probe");
+    TEST_BEGIN("VSIE-21: hideleg[13] LCOFI writability");
 
     /* Save original hideleg. */
     uintptr_t saved = hideleg_read();
 
-    /* Try to set bit 13. */
-    hideleg_write(saved | (1UL << 13));
-    uintptr_t readback = hideleg_read();
-    bool lcofi_deleg_supported = ((readback & (1UL << 13)) != 0);
+    if (SHLCOFIDELEG_AVAILABLE) {
+        /* Declared: bit 13 must be writable in both directions. */
+        hideleg_write(saved | MIP_LCOFIP);
+        TEST_ASSERT("hideleg[13] set to 1 (Shlcofideleg declared)",
+                    (hideleg_read() & MIP_LCOFIP) != 0);
+
+        hideleg_write(saved & ~MIP_LCOFIP);
+        TEST_ASSERT("hideleg[13] cleared to 0 (Shlcofideleg declared)",
+                    (hideleg_read() & MIP_LCOFIP) == 0);
+    } else {
+        /* Not declared: bit 13 must be read-only zero. */
+        hideleg_write(saved | MIP_LCOFIP);
+        TEST_ASSERT("hideleg[13] read-only zero (Shlcofideleg not declared)",
+                    (hideleg_read() & MIP_LCOFIP) == 0);
+    }
 
     /* Restore. */
     hideleg_write(saved);
-
-    /* Report: this is an informational probe. If bit 13 sticks,
-     * Shlcofideleg is implemented. The test always passes; the result
-     * is recorded in the assertion message for diagnostic purposes. */
-    if (lcofi_deleg_supported) {
-        TEST_ASSERT("hideleg[13] writable: Shlcofideleg implemented",
-                    true);
-    } else {
-        TEST_ASSERT("hideleg[13] read-only zero: Shlcofideleg not implemented",
-                    true);
-    }
 
     HYP_TEST_END();
 }
@@ -690,23 +696,20 @@ TEST_REGISTER(test_vsie_22);
 bool test_vsie_22(void) {
     TEST_BEGIN("VSIE-22: hideleg[13]=0, vsip/vsie LCOFI read-only zero");
 
-    /* First check if Shlcofideleg is implemented at all. */
     uintptr_t saved_hideleg = hideleg_read();
-    hideleg_write(saved_hideleg | MIP_LCOFIP);
-    bool lcofi_supported = ((hideleg_read() & MIP_LCOFIP) != 0);
-    hideleg_write(saved_hideleg);
 
-    if (!lcofi_supported) {
-        /* If Shlcofideleg is not implemented, LCOFI bits are always
-         * zero in vsip/vsie regardless of hideleg. Verify this. */
+    if (!SHLCOFIDELEG_AVAILABLE) {
+        /* Shlcofideleg is not declared, so hideleg[13] is read-only zero
+         * and the LCOFI bits are always zero in vsip/vsie regardless of
+         * hideleg. Verify this. */
         uintptr_t vsip_val = vsip_read();
         uintptr_t vsie_val = vsie_read();
-        TEST_ASSERT("vsip.LCOFIP=0 when Shlcofideleg not implemented",
+        TEST_ASSERT("vsip.LCOFIP=0 when Shlcofideleg not declared",
                     (vsip_val & MIP_LCOFIP) == 0);
-        TEST_ASSERT("vsie.LCOFIE=0 when Shlcofideleg not implemented",
+        TEST_ASSERT("vsie.LCOFIE=0 when Shlcofideleg not declared",
                     (vsie_val & MIP_LCOFIP) == 0);
     } else {
-        /* Shlcofideleg is implemented. Clear hideleg[13] and verify
+        /* Shlcofideleg is declared. Clear hideleg[13] and verify
          * vsip.LCOFIP and vsie.LCOFIE are read-only zero. */
         hideleg_write(saved_hideleg & ~MIP_LCOFIP);
 

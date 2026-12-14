@@ -78,6 +78,20 @@ uintptr_t pmp_encode_napot(uintptr_t base, uint64_t size) {
     while (tmp >>= 1)
         log2_size++;
 
+    /* NAPOT records the size in the low log2(size)-3 bits of base>>2, and
+     * the NA4 fallback needs a 4-byte aligned base. Either way an unaligned
+     * base is not rejected by the encoding: it silently rounds the window
+     * down to the previous boundary, arming neighbouring memory instead of
+     * the requested region. Refuse it loudly. */
+    uint64_t gran = (log2_size < 3) ? 4u : size;
+    if (base & (uintptr_t)(gran - 1)) {
+        printf("[PMP ERROR] NAPOT base 0x%lx not aligned to 0x%lx;"
+               " window would shift to 0x%lx\n",
+               (unsigned long)base, (unsigned long)gran,
+               (unsigned long)(base & ~(uintptr_t)(gran - 1)));
+        return PMP_ENCODE_ERROR;
+    }
+
     if (log2_size < 3)
         return base >> 2;  /* Fallback: treat as NA4 */
 
@@ -136,6 +150,8 @@ void pmp_set_entry(unsigned int index, const pmp_entry_t *entry) {
         break;
     case 3: /* NAPOT */
         pmpaddr_val = pmp_encode_napot(entry->addr, entry->size);
+        if (pmpaddr_val == PMP_ENCODE_ERROR)
+            return;  /* unencodable: leave the entry as it is */
         break;
     default:
         pmpaddr_val = 0;
@@ -198,15 +214,8 @@ void pmp_clear_entry(unsigned int index) {
     pmp_set_entry(index, &off);
 }
 
-/* Cached entry count (0 = not yet detected) */
-static unsigned int _cached_entry_count = 0;
-
 void pmp_clear_all(void) {
-    /* Detect entry count once */
-    if (_cached_entry_count == 0)
-        _cached_entry_count = pmp_detect_entry_count();
-
-    unsigned int count = _cached_entry_count;
+    unsigned int count = pmp_detect_entry_count();
     if (count == 0)
         return;
 
@@ -237,7 +246,7 @@ void pmp_set_entries(const pmp_entry_t *entries, unsigned int count,
 }
 
 /* ===================================================================
- * Hardware capability detection
+ * Granularity measurement
  * =================================================================== */
 
 unsigned int pmp_detect_granularity(void) {
@@ -281,7 +290,28 @@ unsigned int pmp_detect_granularity(void) {
     return g;
 }
 
+/* ===================================================================
+ * Hardware capability parameters
+ *
+ * The number of PMP entries a suite may rely on comes from the platform
+ * config declaration (UDB_NUM_PMP_ENTRIES, normalized to
+ * PLATFORM_PMP_ENTRIES by common/capabilities.h).  It is NOT discovered by
+ * writing all-ones to pmpaddrN and reading the value back: a WARL readback
+ * cannot distinguish an absent entry from one that happens to hold zero
+ * (e.g. a locked entry cleared by an earlier suite), and project rule 6
+ * forbids using such a readback as a capability gate.
+ *
+ * The readback survives as pmp_measure_entry_bucket() below, whose only
+ * legitimate consumers are cases whose SUBJECT is that measurement -- the
+ * declared-vs-measured cross-check (Ziccif ZCIF-07) and the pmp suite's own
+ * CAP group.  It must never feed a SKIP or a gate.
+ * =================================================================== */
+
 unsigned int pmp_detect_entry_count(void) {
+    return PLATFORM_PMP_DECLARED ? (unsigned int)PLATFORM_PMP_ENTRIES : 0;
+}
+
+unsigned int pmp_measure_entry_bucket(void) {
     /*
      * Try writing to pmpaddr registers and reading back.
      * Unimplemented entries read as 0 regardless of writes.

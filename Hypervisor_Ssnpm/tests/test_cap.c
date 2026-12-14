@@ -22,13 +22,11 @@
  *     V=1 access to hypervisor CSRs raises virtual-instruction.
  */
 
-/* ----- HZPM-CAP-01: probe henvcfg.PMM implementation ----- */
+/* ----- HZPM-CAP-01: henvcfg.PMM against the Ssnpm declaration ----- */
 TEST_REGISTER(test_hzpm_cap_01);
 bool test_hzpm_cap_01(void) {
     TEST_BEGIN("HZPM-CAP-01: probe henvcfg.PMM implementation");
     if (!H_AVAILABLE) TEST_SKIP("H extension not available");
-
-    bool ssnpm = detect_ssnpm();
 
     pm_set_vsmode(PMM_PMLEN16);
     unsigned rb16 = pm_get_vsmode();
@@ -36,10 +34,10 @@ bool test_hzpm_cap_01(void) {
     unsigned rb7 = pm_get_vsmode();
     pm_set_vsmode(PMM_DISABLED);
 
-    if (ssnpm) {
+    if (SSNPM_AVAILABLE) {
         /* norm:henvcfg_pmm_op: field must be writable when Ssnpm
          * is implemented (at least one PMLEN encoding accepted). */
-        TEST_ASSERT("Ssnpm present: henvcfg.PMM writable",
+        TEST_ASSERT("Ssnpm declared: henvcfg.PMM writable",
                     rb16 == PMM_PMLEN16 || rb7 == PMM_PMLEN7);
     } else {
         /* norm:henvcfg_pmm_op: read-only zero without Ssnpm. */
@@ -51,13 +49,11 @@ bool test_hzpm_cap_01(void) {
     HYP_TEST_END();
 }
 
-/* ----- HZPM-CAP-02: probe hstatus.HUPMM implementation ----- */
+/* ----- HZPM-CAP-02: hstatus.HUPMM against the Ssnpm declaration ----- */
 TEST_REGISTER(test_hzpm_cap_02);
 bool test_hzpm_cap_02(void) {
     TEST_BEGIN("HZPM-CAP-02: probe hstatus.HUPMM implementation");
     if (!H_AVAILABLE) TEST_SKIP("H extension not available");
-
-    bool ssnpm = detect_ssnpm();
 
     pm_set_hupmm(PMM_PMLEN16);
     unsigned rb16 = pm_get_hupmm();
@@ -65,9 +61,9 @@ bool test_hzpm_cap_02(void) {
     unsigned rb7 = pm_get_hupmm();
     pm_set_hupmm(PMM_DISABLED);
 
-    if (ssnpm) {
+    if (SSNPM_AVAILABLE) {
         /* sec:hstatus HUPMM paragraph: writable when Ssnpm present. */
-        TEST_ASSERT("Ssnpm present: hstatus.HUPMM writable",
+        TEST_ASSERT("Ssnpm declared: hstatus.HUPMM writable",
                     rb16 == PMM_PMLEN16 || rb7 == PMM_PMLEN7);
     } else {
         TEST_ASSERT_EQ("no Ssnpm: hstatus.HUPMM read-only zero (rb16)",
@@ -221,8 +217,8 @@ bool test_hzpm_cap_09(void) {
     TEST_BEGIN("HZPM-CAP-09: PMM/HUPMM read-only zero without Ssnpm");
     if (!H_AVAILABLE) TEST_SKIP("H extension not available");
 
-    if (detect_ssnpm())
-        TEST_SKIP("Ssnpm implemented, read-only-zero case N/A");
+    if (SSNPM_AVAILABLE)
+        TEST_SKIP("Ssnpm declared, read-only-zero case N/A");
 
     /* norm:henvcfg_pmm_op + sec:hstatus: without Ssnpm both fields
      * are read-only zero; writes of any encoding must be ignored. */

@@ -28,12 +28,16 @@ int main(void) {
 
     test_print_banner("Hypervisor x Smmpm Cross Test");
 
+    /* Capability lines report what the platform config declares
+     * (capabilities.h <EXT>_AVAILABLE), not a runtime PMM writability
+     * probe: mseccfg.PMM is sticky under Smepmp, so probing it here would
+     * poison the PMM state every case below depends on. */
     printf("  Smmpm (mseccfg.PMM):        %s\n",
-           detect_smmpm() ? "detected" : "not detected");
+           SMMPM_AVAILABLE ? "declared" : "not declared");
     printf("  Smnpm (menvcfg.PMM):        %s\n",
-           detect_smnpm() ? "detected" : "not detected");
+           SMNPM_AVAILABLE ? "declared" : "not declared");
     printf("  Ssnpm hyp (henvcfg/HUPMM):  %s\n",
-           detect_ssnpm_hyp() ? "detected" : "not detected");
+           SSNPM_AVAILABLE ? "declared" : "not declared");
 
 
     unsigned int test_count = (unsigned int)(

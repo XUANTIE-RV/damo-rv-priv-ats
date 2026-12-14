@@ -32,19 +32,23 @@ int main(void) {
     uart_init();
     reset_state();
 
-    /* detect_ssnpm()/detect_ssnpm_hyp() below probe senvcfg.PMM/henvcfg.PMM and
-     * the tests manipulate henvcfg from S(HS)-mode. Under Smstateen those CSRs
-     * are gated by mstateen0.ENVCFG, which spike resets to 0, so open the gate
-     * before any envcfg access. Not done in the shared baseline: the
-     * Smstateen/Ssstateen suites test that gate and set it themselves. */
+    /* The tests below manipulate senvcfg.PMM/henvcfg.PMM from S(HS)-mode.
+     * Under Smstateen those CSRs are gated by mstateen0.ENVCFG, which spike
+     * resets to 0, so open the gate before any envcfg access -- otherwise a
+     * closed gate and an absent field are indistinguishable.  Not done in the
+     * shared baseline: the Smstateen/Ssstateen suites test that gate and set
+     * it themselves. */
     hyp_enable_envcfg_access();
 
     test_print_banner("Hypervisor x Ssnpm Cross Test");
 
+    /* Capability lines report what the platform config declares
+     * (capabilities.h <EXT>_AVAILABLE), not a runtime PMM writability
+     * probe. */
     printf("  Ssnpm (senvcfg.PMM):        %s\n",
-           detect_ssnpm() ? "detected" : "not detected");
+           SSNPM_AVAILABLE ? "declared" : "not declared");
     printf("  Ssnpm hyp (henvcfg/HUPMM):  %s\n",
-           detect_ssnpm_hyp() ? "detected" : "not detected");
+           (SSNPM_AVAILABLE && H_AVAILABLE) ? "declared" : "not declared");
 
 
     unsigned int test_count = (unsigned int)(

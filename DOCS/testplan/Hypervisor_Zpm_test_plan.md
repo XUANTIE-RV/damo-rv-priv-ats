@@ -126,11 +126,11 @@ Smmpm 定义（`norm:smmpm_definition`）：`mseccfg.PMM` 仅控制 M-mode 自�
 > [!IMPORTANT]
 > 共 8 个测试组。VS/VU-mode 测试通过框架的 VS/VU 模式执行机制运行；两阶段场景通过框架的两阶段翻译执行机制运行；HLV/HSV 通过框架封装的 HLV/HSV 指令执行。PM 配置与 tagged 地址构造复用框架已有的 PM 辅助能力。
 >
-> 所有用例执行前需探测扩展实现情况（Ssnpm/Smnpm/Smmpm + H 扩展可用性），未实现则 TEST_SKIP，不得为通过测试而降低 SPEC 要求。
+> 所有用例执行前按平台 config 声明判定扩展可用性（Ssnpm/Smnpm/Smmpm + H 扩展），未声明则 TEST_SKIP，不得为通过测试而降低 SPEC 要求。扩展存在性不用 PMM 写回读探测：写回读无法区分“扩展未实现”与“Smstateen 门控关闭导致的只读零”。
 
 ---
 
-## Group 1：能力探测与 H 级 PM CSR 字段控制
+## Group 1：PMM/HUPMM 字段可写性与 H 级 PM CSR 字段控制
 
 **规范依据**：
 - `norm:henvcfg_pmm_op`：`henvcfg.PMM` 控制 VS-mode PM；Ssnpm 未实现时只读零
@@ -142,15 +142,15 @@ Smmpm 定义（`norm:smmpm_definition`）：`mseccfg.PMM` 仅控制 M-mode 自�
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
-| HZPM-CAP-01 | 探测 henvcfg.PMM 实现 | HS-mode 写 henvcfg.PMM=0b11，读回 | Ssnpm 实现时读回非零；未实现时只读零（记录并用于后续 SKIP） |
-| HZPM-CAP-02 | 探测 hstatus.HUPMM 实现 | HS-mode 写 hstatus.HUPMM=0b11，读回 | Ssnpm 实现时读回非零；未实现时只读零 |
+| HZPM-CAP-01 | henvcfg.PMM 可写性 | HS-mode 写 henvcfg.PMM=0b11/0b10，读回，按平台 config 是否声明 Ssnpm 分叉断言 | 已声明时读回非零；未声明时只读零 |
+| HZPM-CAP-02 | hstatus.HUPMM 可写性 | HS-mode 写 hstatus.HUPMM=0b11/0b10，读回，按平台 config 是否声明 Ssnpm 分叉断言 | 已声明时读回非零；未声明时只读零 |
 | HZPM-CAP-03 | henvcfg.PMM 支持的 PMLEN | 分别写 0b10/0b11 到 henvcfg.PMM，读回 | 记录 PMLEN=7/16 支持情况，至少支持其一 |
 | HZPM-CAP-04 | hstatus.HUPMM 支持的 PMLEN | 分别写 0b10/0b11 到 hstatus.HUPMM，读回 | 记录 PMLEN=7/16 支持情况 |
 | HZPM-CAP-05 | henvcfg.PMM reserved 编码 | 写 PMM=0b01（reserved），读回 | PMM 保持原值（WARL 忽略非法写） |
 | HZPM-CAP-06 | hstatus.HUPMM reserved 编码 | 写 HUPMM=0b01，读回 | HUPMM 保持原值 |
 | HZPM-CAP-07 | henvcfg.PMM 字段隔离 | 切换 PMM 前后读 FIOM/CBIE/CBCFE/CBZE/PBMTE/ADUE/STCE | 其他字段值不变 |
 | HZPM-CAP-08 | hstatus.HUPMM 字段隔离 | 切换 HUPMM 前后读 VSBE/GVA/SPV/SPVP/HU/VGEIN/VTVM/VTW/VTSR/VSXL | 其他字段值不变 |
-| HZPM-CAP-09 | Ssnpm 未实现时只读零 | 若 HZPM-CAP-01 探测为未实现，写非零值到 henvcfg.PMM 与 hstatus.HUPMM | 两字段均只读零 |
+| HZPM-CAP-09 | Ssnpm 未声明时只读零 | 平台 config 未声明 Ssnpm 时，写非零值到 henvcfg.PMM 与 hstatus.HUPMM | 两字段均只读零 |
 | HZPM-CAP-10 | VS-mode 不可写 henvcfg.PMM | VS-mode 执行 `csrrw`/`csrrs` 访问 henvcfg | virtual-instruction 异常（cause=22），guest 无法修改自身 VS 级 PM 设置 |
 
 > [!NOTE]
@@ -316,13 +316,16 @@ Smmpm 定义（`norm:smmpm_definition`）：`mseccfg.PMM` 仅控制 M-mode 自�
 |---------|----------|----------|----------|
 | HZPM-TRAP-01 | vstval 写入变换后地址 | medeleg+hedeleg 委托 load page-fault 到 VS，henvcfg.PMM=PMLEN7，VS-mode tagged VA 触发 fault | vstval == PM 变换后（sign-extended）的地址 |
 | HZPM-TRAP-02 | stval 写入变换后 GVA | hgatp 未映射 tagged GPA 对应区域，vsatp=Bare，henvcfg.PMM=PMLEN7，VS-mode tagged GPA load 触发 guest-page-fault 到 HS | stval == zero-extend 变换后的 GVA，hstatus.GVA=1 |
-| HZPM-TRAP-03 | trap 投递不受 PM 影响 | henvcfg.PMM=PMLEN7，vstvec 为正常 handler 地址，VS-mode 触发 ecall | trap 正常投递到 vstvec 原始地址，handler 正确执行 |
-| HZPM-TRAP-04 | tagged vstvec 不变换 | 软件将 tagged handler 地址写入 vstvec（`norm:pm_no_csr_sw` 允许），VS-mode 触发 trap | 投递到原始 tagged 地址，取指不变换 → instruction page-fault（证明 PM 未应用于 trap vector） |
+| HZPM-TRAP-03 | trap 投递不受 PM 影响 | henvcfg.PMM=PMLEN7，vstvec 为正常 handler 地址，medeleg[3]+hedeleg[3] 委托 ebreak 到 VS-mode，VS-mode 执行 ebreak | trap 正常投递到 vstvec 原始地址，handler 正确执行（vscause=3） |
+| HZPM-TRAP-04 | tagged vstvec 不 变换 | 软件将 tagged handler 地址写入 vstvec（`norm:pm_no_csr_sw` 允许），medeleg[3]+hedeleg[3] 委托 ebreak 到 VS-mode，VS-mode 执行 ebreak | 投递到原始 tagged 地址，取指不变换 → instruction page-fault（证明 PM 未应用于 trap vector） |
 | HZPM-TRAP-05 | VS-mode MXR 抑制 PM | henvcfg.PMM=PMLEN7，vsstatus.MXR=1，VS-mode tagged load | PM 不应用，tagged 地址直接访问 → fault |
 | HZPM-TRAP-06 | VS-mode 取指不受 PM | henvcfg.PMM=PMLEN7，VS-mode 跳转到 tagged 函数地址 | 取指不变换 → instruction page-fault |
 
 > [!IMPORTANT]
 > HZPM-TRAP-01/02 验证 `norm:pm_csr_hw_apply` 在虚拟化两条 trap 路径上的差异：委托到 VS 的异常写 `vstval`（VA，sign-extend）；进入 HS 的 guest-page-fault 写 `stval`（GVA，zero-extend）。两个寄存器的期望变换方式不同，构造期望值时须分别使用 `pm_transform_va()` 与 `pm_transform_pa()`。
+
+> [!IMPORTANT]
+> 断点委托前提：HZPM-TRAP-03/04 以委托到 VS-mode 的 ebreak（cause=3）作为 trap 刺激，要求 medeleg[3] 可写。当 Sdtrig 采用重入选项 2（实现 tcontrol.mte/mpte）时，Sdtrig 规范将 medeleg[3] 硬连线为 0，断点委托场景不可构造；用例须按平台 config 的断点委托能力声明门控，未声明时 `TEST_SKIP`。
 
 ---
 
@@ -348,7 +351,7 @@ Smmpm 定义（`norm:smmpm_definition`）：`mseccfg.PMM` 仅控制 M-mode 自�
 
 | Norm ID | 覆盖的测试 ID |
 |---------|---------------|
-| `norm:ssnpm_definition` | HZPM-CAP-01、HZPM-CAP-02、HZPM-CAP-09（Ssnpm 探测与存在性前提） |
+| `norm:ssnpm_definition` | HZPM-CAP-01、HZPM-CAP-02、HZPM-CAP-09（Ssnpm 存在性前提与字段可写性） |
 | `norm:smnpm_definition` | HZPM-HS-01~06（H × Smnpm 交集前提） |
 | `norm:smmpm_definition` | HZPM-MPRV-01~05（H × Smmpm 交集前提） |
 | `norm:sspm_definition` / `norm:supm_definition` | 不覆盖：纯 profile 描述扩展，无硬件行为 |

@@ -545,41 +545,6 @@ unsigned hgatp_vmid_width(void) {
  * Counter detection helpers
  * =================================================================== */
 
-/* Probe which mcounteren HPM gate bits (3..31) are WARL-writable.
- *
- * NOTE: this measures mcounteren gate-bit stickiness ONLY; it does
- * NOT prove the corresponding hpmcounter exists. Per
- * norm:mcounteren_flds_rdonly0 (machine.adoc) a read-only-zero gate
- * bit only means the counter is inaccessible from lower-privileged
- * modes, and a writable gate bit carries no existence guarantee
- * either. Use hpmcounter_is_writable() for counter existence
- * detection. */
-uint32_t counteren_probe_implemented(void) {
-    /* mcounteren (0x306) is M-level and this probes it 29 times, so run the
-     * whole loop inside one M excursion rather than a proxy round-trip per
-     * access.  Direct csr_read/csr_write are valid once we are in M. */
-    unsigned saved_priv = get_current_priv();
-    if (saved_priv != PRIV_M)
-        goto_priv(PRIV_M);
-
-    uintptr_t saved = csr_read(CSR_MCOUNTEREN);
-    uint32_t bitmap = 0;
-
-    /* Probe bits 3..31 (0=cycle, 1=time, 2=instret are always special) */
-    for (int i = 3; i < 32; i++) {
-        uint32_t bit = (1U << i);
-        csr_write(CSR_MCOUNTEREN, saved | bit);
-        if (csr_read(CSR_MCOUNTEREN) & bit)
-            bitmap |= bit;
-    }
-
-    csr_write(CSR_MCOUNTEREN, saved);
-
-    if (saved_priv != PRIV_M)
-        goto_priv(saved_priv);
-    return bitmap;
-}
-
 /* Counter existence probe per the Shcounterenw_test_plan.md strategy:
  * in M-mode, write a non-zero value to mhpmcounterN and read it back.
  * If the value sticks (non-zero readback) the counter is considered
@@ -588,10 +553,17 @@ uint32_t counteren_probe_implemented(void) {
  * are indistinguishable from an absent counter for test purposes).
  *
  * M-mode access is unaffected by mcounteren, so this probe remains
- * valid even when the gate bits are read-only zero (unlike the
- * mcounteren-bit stickiness probe above). The access is trap-armed:
- * when the mhpmcounter CSR does not exist at all, the access traps
- * with illegal-instruction and the counter is reported unimplemented. */
+ * valid even when the mcounteren gate bits are read-only zero.  Do not
+ * substitute an mcounteren gate-bit stickiness probe for it: per
+ * norm:mcounteren_flds_rdonly0 (machine.adoc) a read-only-zero gate bit
+ * only means the counter is inaccessible from lower-privileged modes,
+ * and a writable gate bit carries no existence guarantee either -- it
+ * measures gate-bit stickiness ONLY, never whether the corresponding
+ * hpmcounter exists.
+ *
+ * The access is trap-armed: when the mhpmcounter CSR does not exist at
+ * all, the access traps with illegal-instruction and the counter is
+ * reported unimplemented. */
 bool hpmcounter_is_writable(int idx) {
     if (idx < 3 || idx > 31)
         return false;
@@ -603,10 +575,9 @@ bool hpmcounter_is_writable(int idx) {
     /* mhpmcounterN (0xB03..0xB1F) are M-level.  Under the S-mode-normal
      * (T-SBI) model the caller sits in S(HS)-mode, where a direct access
      * traps illegal-instruction and every counter would be reported
-     * unimplemented, so run the whole probe inside one M excursion -- the
-     * idiom counteren_probe_implemented() above already uses.  Direct
-     * csr_read/csr_write are valid once we are in M, and the trap-armed
-     * steps still work there (M takes its own traps). */
+     * unimplemented, so run the whole probe inside one M excursion.
+     * Direct csr_read/csr_write are valid once we are in M, and the
+     * trap-armed steps still work there (M takes its own traps). */
     unsigned saved_priv = get_current_priv();
     if (saved_priv != PRIV_M)
         goto_priv(PRIV_M);

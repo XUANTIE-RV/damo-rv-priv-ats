@@ -326,7 +326,6 @@ unsigned hgatp_vmid_width(void);
  * Counter implementation detection (shcounterenw)
  * =================================================================== */
 
-uint32_t counteren_probe_implemented(void);
 bool     hpmcounter_is_writable(int idx);
 
 /* ===================================================================

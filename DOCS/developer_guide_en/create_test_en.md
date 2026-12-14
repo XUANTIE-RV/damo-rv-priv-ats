@@ -420,7 +420,7 @@ void writel(uint32_t val, volatile void *addr);
 | `pm_set_umode(pmm)` / `pm_get_umode()` | Control U-mode PM (senvcfg.PMM) |
 | `pm_set_smode(pmm)` / `pm_get_smode()` | Control S-mode PM (menvcfg.PMM) |
 | `pm_set_mmode(pmm)` / `pm_get_mmode()` | Control M-mode PM (mseccfg.PMM) |
-| `detect_ssnpm()` / `detect_smnpm()` / `detect_smmpm()` | Detect extension implementation |
+| `pm_measure_ssnpm()` / `pm_measure_smnpm()` / `pm_measure_smmpm()` | Measure whether the corresponding PMM field is writable (only as the subject of an assertion, never as a gate; use the compile-time `SSNPM_AVAILABLE` / `SMNPM_AVAILABLE` / `SMMPM_AVAILABLE` macros for extension presence) |
 | `pmm_to_pmlen(pmm)` | Convert PMM encoding to PMLEN value |
 
 PMM values: `PMM_DISABLED`(0), `PMM_RESERVED`(1), `PMM_PMLEN7`(2), `PMM_PMLEN16`(3)
