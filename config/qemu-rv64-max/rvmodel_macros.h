@@ -57,11 +57,18 @@
   #define RVMODEL_HALT_PASS     \
     .option push               ;\
     .option norvc              ;\
+    .option norelax            ;\
     /* load exit code (see above) */ \
     la a1, _semihost_exit_pass ;\
     li a0, 0x18                ;\
-    /* align to ensure semihosting instructions don't cross a page boundary */ \
+    /* Align to ensure semihosting instructions don't cross a page boundary.
+     * norelax makes both assemblers resolve .balign locally (no R_RISCV_ALIGN,
+     * whose recorded slack can be insufficient after linker relaxation and
+     * fail the link in GAS and clang/LLD alike). The padding is jumped over:
+     * GAS fills it with nops, clang may fill it with zeros (unimp). */ \
+    j 1f                       ;\
     .balign 16                 ;\
+1:                             ;\
     /* semihosting special sequence */ \
     slli x0, x0, 0x1f          ;\
     ebreak                     ;\
@@ -73,11 +80,18 @@
   #define RVMODEL_HALT_FAIL     \
     .option push               ;\
     .option norvc              ;\
+    .option norelax            ;\
     /* load exit code (see above) */ \
     la a1, _semihost_exit_fail ;\
     li a0, 0x18                ;\
-    /* align to ensure semihosting instructions don't cross a page boundary */ \
+    /* Align to ensure semihosting instructions don't cross a page boundary.
+     * norelax makes both assemblers resolve .balign locally (no R_RISCV_ALIGN,
+     * whose recorded slack can be insufficient after linker relaxation and
+     * fail the link in GAS and clang/LLD alike). The padding is jumped over:
+     * GAS fills it with nops, clang may fill it with zeros (unimp). */ \
+    j 1f                       ;\
     .balign 16                 ;\
+1:                             ;\
     /* semihosting special sequence */ \
     slli x0, x0, 0x1f          ;\
     ebreak                     ;\
@@ -91,11 +105,18 @@
   #define RVMODEL_HALT_PASS     \
     .option push               ;\
     .option norvc              ;\
+    .option norelax            ;\
     /* load exit code (see above) */ \
     li a1, 0x20026             ;\
     li a0, 0x18                ;\
-    /* align to ensure semihosting instructions don't cross a page boundary */ \
+    /* Align to ensure semihosting instructions don't cross a page boundary.
+     * norelax makes both assemblers resolve .balign locally (no R_RISCV_ALIGN,
+     * whose recorded slack can be insufficient after linker relaxation and
+     * fail the link in GAS and clang/LLD alike). The padding is jumped over:
+     * GAS fills it with nops, clang may fill it with zeros (unimp). */ \
+    j 1f                       ;\
     .balign 16                 ;\
+1:                             ;\
     /* semihosting special sequence */ \
     slli x0, x0, 0x1f          ;\
     ebreak                     ;\
@@ -107,11 +128,18 @@
   #define RVMODEL_HALT_FAIL     \
     .option push               ;\
     .option norvc              ;\
+    .option norelax            ;\
     /* load exit code (see above) */ \
     li a1, 0x20023             ;\
     li a0, 0x18                ;\
-    /* align to ensure semihosting instructions don't cross a page boundary */ \
+    /* Align to ensure semihosting instructions don't cross a page boundary.
+     * norelax makes both assemblers resolve .balign locally (no R_RISCV_ALIGN,
+     * whose recorded slack can be insufficient after linker relaxation and
+     * fail the link in GAS and clang/LLD alike). The padding is jumped over:
+     * GAS fills it with nops, clang may fill it with zeros (unimp). */ \
+    j 1f                       ;\
     .balign 16                 ;\
+1:                             ;\
     /* semihosting special sequence */ \
     slli x0, x0, 0x1f          ;\
     ebreak                     ;\

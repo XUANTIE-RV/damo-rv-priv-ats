@@ -76,7 +76,11 @@ usage()
     exit 1
 }
 
-# Map a suite argument (group name or suite directory) to a list of dirs
+# Map a suite argument (group name or suite directory) to a list of dirs.
+# Returns 1 on unknown input; the caller must abort. Do NOT call usage/exit
+# here: this function runs inside $(...) command substitution, where exit
+# only kills the subshell and usage's stdout (which lists ALL suites) would
+# be captured into the suite list, silently turning a typo into a full run.
 resolve_suite()
 {
     local s="$1"
@@ -90,7 +94,7 @@ resolve_suite()
                 echo "$s"
             else
                 echo "ERROR: unknown suite or group: ${s}" >&2
-                usage
+                return 1
             fi
             ;;
     esac
@@ -117,10 +121,13 @@ TOOLCHAINS=${TOOLCHAINS:-$ALL_TOOLCHAINS}
 SIMULATORS=${SIMULATORS:-$ALL_SIMULATORS}
 SUITE_ARGS=${SUITE_ARGS:-all}
 
-# Resolve suite arguments into the final extension list (deduplicated)
+# Resolve suite arguments into the final extension list (deduplicated).
+# Check the resolver's status in the main shell so an unknown suite aborts
+# the whole script instead of just the command-substitution subshell.
 EXTENSIONS=""
 for s in $SUITE_ARGS; do
-    EXTENSIONS="${EXTENSIONS} $(resolve_suite "$s")"
+    RESOLVED=$(resolve_suite "$s") || usage
+    EXTENSIONS="${EXTENSIONS} ${RESOLVED}"
 done
 EXTENSIONS=$(echo "$EXTENSIONS" | tr ' ' '\n' | grep -v '^$' | awk '!seen[$0]++' | tr '\n' ' ')
 
