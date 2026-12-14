@@ -6,6 +6,7 @@
 #include "test_framework.h"
 #include "vm/vm.h"
 #include "encoding.h"
+#include "cmo/cmo.h"
 
 /* Linker-provided test table */
 extern test_func_t _test_table[];
@@ -24,6 +25,18 @@ int main(void) {
      * T-SBI S-mode-normal model, so the bit is set through the T-SBI
      * CSR proxy instead of a bare csrr/csrw pair. */
     tsbi_csr_set(CSR_MENVCFG, MENVCFG_PBMTE);
+
+#if ZICBOM_AVAILABLE
+    /* Open the Zicbom S-mode gate for the cacheable->NC/IO coherence
+     * sequence (fence iorw,iorw + cbo.flush + fence iorw,iorw) used by
+     * fill_exec_page() and the ALIAS flush tests. cbo.flush/cbo.clean are
+     * gated by menvcfg.CBCFE; without it they raise illegal-instruction in
+     * S-mode (norm:cbo-clean_cbo-flush). CBIE is opened too so the Zicbom
+     * management ops are fully usable from S-mode. */
+    menvcfg_set_cbcfe(1);
+    menvcfg_set_cbie(CBIE_INVAL);
+#endif
+
     test_print_banner("RISC-V Svpbmt Extension Compliance Test");
 
     unsigned int test_count = (unsigned int)(

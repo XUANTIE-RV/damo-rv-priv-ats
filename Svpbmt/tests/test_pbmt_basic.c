@@ -128,21 +128,25 @@ bool test_pbmt_pma_exec(void) {
  * PBMT-05: PBMT=NC exec (implementation-defined)
  *
  * PBMT=NC designates non-cacheable, idempotent memory. Whether
- * instruction fetch succeeds on such a page is implementation-
- * defined: some hardware disallows fetch from non-cacheable pages.
+ * instruction fetch succeeds on such a page is implementation-defined
+ * (norm:Svpbmt_impl_may_override_pmas): an implementation may override
+ * the executability PMA and reject the fetch.
+ *
+ * fill_exec_page() uses the SPEC cacheable->NC coherence sequence
+ * (fence iorw,iorw + cbo.flush + fence iorw,iorw), so the NC fetch is
+ * guaranteed to see the correct nop;ret payload. That requires Zicbom;
+ * without it the stimulus is unreliable and the case is skipped.
  *
  * Acceptable outcomes:
- *   - result == 0:              exec succeeded (NC fetch supported)
- *   - CAUSE_IAF  (cause  1):   PMA-level rejection of NC fetch
- *   - CAUSE_IPF  (cause 12):   PTE/PBMT-level rejection of NC fetch
- *   - CAUSE_ILI  (cause  2):   illegal instruction — the test writes
- *       nop;ret via cacheable M-mode, but NC fetch bypasses cache and
- *       reads stale memory (typically zeros = illegal insn). This is
- *       a cache-coherence artifact, not a spec violation.
+ *   - result == 0:           exec succeeded (NC fetch supported)
+ *   - CAUSE_IAF (cause 1):   PMA-level rejection of NC fetch. A precise
+ *       PMA violation on instruction fetch must be an instruction
+ *       access-fault (norm:pma_precise_recom), not a page-fault.
  * =================================================================== */
 TEST_REGISTER(test_pbmt_nc_exec);
 bool test_pbmt_nc_exec(void) {
     TEST_BEGIN("PBMT-05: PBMT=NC (01) exec (impl-defined)");
+    if (!ZICBOM_AVAILABLE) TEST_SKIP("NC exec needs Zicbom coherence sequence (cbo.flush)");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -161,10 +165,8 @@ bool test_pbmt_nc_exec(void) {
     /* PBMT=NC exec is implementation-defined (see comment above). */
     uintptr_t result = vm_run_in_smode(&ctx, probe_exec, test_va);
     LOG_D("PBMT=NC exec result (mcause): %lu\n", (unsigned long)result);
-    TEST_ASSERT("PBMT=NC exec: succeeds or fault (impl-defined)",
-                result == 0 || result == CAUSE_IAF
-                            || result == CAUSE_IPF
-                            || result == CAUSE_ILI);
+    TEST_ASSERT("PBMT=NC exec: succeeds or access fault (impl-defined)",
+                result == 0 || result == CAUSE_IAF);
 
     pt_pool_reset();
     TEST_END();
@@ -172,10 +174,17 @@ bool test_pbmt_nc_exec(void) {
 
 /* ===================================================================
  * PBMT-06: PBMT=IO exec (implementation-defined)
+ *
+ * Same legal-result set as PBMT-05 (NC): IO is also non-cacheable, so
+ * the SPEC coherence sequence in fill_exec_page() applies and the fetch
+ * sees the correct payload. Exec may succeed or be rejected with an
+ * instruction access-fault (norm:Svpbmt_impl_may_override_pmas,
+ * norm:pma_precise_recom). Requires Zicbom; skipped without it.
  * =================================================================== */
 TEST_REGISTER(test_pbmt_io_exec);
 bool test_pbmt_io_exec(void) {
     TEST_BEGIN("PBMT-06: PBMT=IO (10) exec (impl-defined)");
+    if (!ZICBOM_AVAILABLE) TEST_SKIP("IO exec needs Zicbom coherence sequence (cbo.flush)");
 
     pt_context_t ctx;
     pt_pool_reset();

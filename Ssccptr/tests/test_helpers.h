@@ -146,58 +146,16 @@ static uintptr_t test_smode_load_value(uintptr_t arg) {
 }
 
 /* ===================================================================
- * Sv mode support detection
- *
- * Attempts to write satp with the specified mode. If the hardware
- * does not support that mode, satp.MODE reads back as Bare (0).
+ * Sv mode support is a platform-integration declaration. A satp.MODE
+ * readback cannot prove that page walks work and must not turn a failure
+ * on a declared-capable platform into TEST_SKIP.
  * =================================================================== */
-static bool sv_mode_detected[16] = {false};
-static bool sv_mode_checked[16]  = {false};
-
-/* satp MODE probe body, executed in M-mode: satp does not gate M-mode
- * instruction fetch, so writing a mode whose (empty) table would otherwise
- * fault the very next fetch is safe here.  Returns the satp read-back. */
-static uintptr_t _sv_probe_satp_m(uintptr_t satp_val) {
-    CSRW(satp, satp_val);
-    uintptr_t readback = CSRR(satp);
-    CSRW(satp, 0);            /* restore Bare mode */
-    vm_sfence_vma(0, 0);
-    return readback;
-}
-
-static bool is_sv_mode_supported(int mode) {
-    if (mode >= 16) return false;
-    if (sv_mode_checked[mode])
-        return sv_mode_detected[mode];
-
-    pt_context_t ctx;
-    pt_pool_reset();
-    pt_init(&ctx, mode);
-
-    /* Try to enable VM with this mode */
-    uintptr_t root_ppn = (uintptr_t)ctx.root_pt >> PAGE_SHIFT;
-    uintptr_t satp_val = MAKE_SATP(mode, 0, root_ppn);
-
-    /* Writing satp retargets the CURRENT mode's translation immediately, so
-     * probing from S-mode with an empty table would fault on the next fetch
-     * (and the delegated handler fetch would fault too -> storm).  Run the
-     * whole write-readback-restore inside one M-excursion. */
-    uintptr_t readback = run_in_priv(PRIV_M, _sv_probe_satp_m, satp_val);
-
-    int readback_mode = (int)(readback >> SATP_MODE_SHIFT);
-    sv_mode_detected[mode] = (readback_mode == mode);
-    sv_mode_checked[mode] = true;
-
-    pt_pool_reset();
-    return sv_mode_detected[mode];
-}
-
 static bool is_sv48_supported(void) {
-    return is_sv_mode_supported(SATP_MODE_SV48);
+    return SV48_AVAILABLE;
 }
 
 static bool is_sv57_supported(void) {
-    return is_sv_mode_supported(SATP_MODE_SV57);
+    return SV57_AVAILABLE;
 }
 
 /* ===================================================================

@@ -13,48 +13,19 @@
  *   AD-04: A=1,D=0 load succeeds (D not checked for loads)
  *   AD-05: A=1,D=1 normal read/write succeeds
  *
- * Note: These tests assume Svade semantics where the hardware raises
- * a page fault when A=0 or D=0. If the hardware instead sets A/D bits
- * automatically (non-Svade), AD-01/02/03 will detect this and SKIP.
+ * Note: AD-01/02/03 assert Svade semantics (the hardware raises a page fault
+ * when A=0 or D=0).  Svade presence is taken from the platform config
+ * declaration (SVADE_AVAILABLE), never probed at runtime: a probe would have
+ * to build a page table and infer support from a load fault, which cannot
+ * distinguish "Svade absent" from "menvcfg.ADUE happens to be 1".  main()
+ * clears menvcfg.ADUE so the Svade path is the one under test even on a part
+ * that also implements Svadu.
  */
-
-/**
- * detect_svade - Check if the platform supports Svade semantics
- *
- * Maps a page with A=0 and attempts a load. If a page fault occurs,
- * Svade is supported. If the load succeeds (hardware set A automatically),
- * Svade is not supported.
- *
- * Returns true if Svade is supported, false otherwise.
- */
-static bool detect_svade(void) {
-    pt_context_t ctx;
-    pt_pool_reset();
-    pt_init(&ctx, SUITE_SATP_MODE);
-    if (setup_code_mapping(&ctx) != 0)
-        return false;
-
-    uintptr_t test_va = (uintptr_t)test_fault_page;
-    pt_map_page(&ctx, test_va, test_va,
-                PTE_V | PTE_R | PTE_D,  /* A=0 */
-                PT_LEVEL_4K);
-
-    uintptr_t result = vm_run_in_smode(&ctx, probe_load, test_va);
-    pt_pool_reset();
-
-    /* If load triggered a page fault, Svade is supported */
-    return (result == CAUSE_LPF);
-}
 
 SV_REGISTER(ad01);
 bool SVFN(ad01)(void) {
     TEST_BEGIN("AD-01: A=0 load triggers page fault (Svade)");
-
-    if (!detect_svade()) {
-        LOG_W("Platform does not support Svade (hardware sets A/D automatically)\n");
-        TEST_ASSERT("skipped (no Svade support)", true);
-        TEST_END();
-    }
+    if (!SVADE_AVAILABLE) TEST_SKIP("Svade not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -76,12 +47,7 @@ bool SVFN(ad01)(void) {
 SV_REGISTER(ad02);
 bool SVFN(ad02)(void) {
     TEST_BEGIN("AD-02: A=0 store triggers page fault (Svade)");
-
-    if (!detect_svade()) {
-        LOG_W("Platform does not support Svade (hardware sets A/D automatically)\n");
-        TEST_ASSERT("skipped (no Svade support)", true);
-        TEST_END();
-    }
+    if (!SVADE_AVAILABLE) TEST_SKIP("Svade not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -103,12 +69,7 @@ bool SVFN(ad02)(void) {
 SV_REGISTER(ad03);
 bool SVFN(ad03)(void) {
     TEST_BEGIN("AD-03: A=1,D=0 store triggers page fault (Svade)");
-
-    if (!detect_svade()) {
-        LOG_W("Platform does not support Svade (hardware sets A/D automatically)\n");
-        TEST_ASSERT("skipped (no Svade support)", true);
-        TEST_END();
-    }
+    if (!SVADE_AVAILABLE) TEST_SKIP("Svade not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();

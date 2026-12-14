@@ -84,7 +84,7 @@ Svpbmt 扩展在 Sv39、Sv48 和 Sv57 的叶页表条目（leaf PTE）中使用 
 | PBMT-02 | PBMT=NC load/store | 叶 PTE 设置 PBMT=1（NC），对主内存区域执行 load/store | 正常访问，非缓存语义 |
 | PBMT-03 | PBMT=IO load/store | 叶 PTE 设置 PBMT=2（IO），对主内存区域执行 load/store | 正常访问，强排序语义 |
 | PBMT-04 | PBMT=PMA exec | 叶 PTE 设置 PBMT=0（PMA），执行指令获取 | 正常执行 |
-| PBMT-05 | PBMT=NC exec | 叶 PTE 设置 PBMT=1（NC），执行指令获取 | 正常执行（非缓存语义） |
+| PBMT-05 | PBMT=NC exec | 叶 PTE 设置 PBMT=1（NC），执行指令获取 | 实现定义（正常执行，或触发 instruction access-fault） |
 | PBMT-06 | PBMT=IO exec | 叶 PTE 设置 PBMT=2（IO），执行指令获取 | 实现定义（I/O 区域可能不支持指令获取） |
 
 ---
@@ -201,7 +201,7 @@ Svpbmt 扩展在 Sv39、Sv48 和 Sv57 的叶页表条目（leaf PTE）中使用 
 **测试职责**：验证不同 PBMT 属性的虚拟别名行为，以及规范要求的 fence/flush 序列的有效性。
 
 > [!NOTE]
-> 别名测试需要将同一物理页面映射到两个不同虚拟地址，分别设置不同的 PBMT 属性。在单 hart 测试环境下，一致性问题可能不会暴露，以下测试主要验证 fence/flush 序列的正确执行（不触发异常）以及基本数据可见性。ALIAS-04~06 使用来自 Zicbom 扩展的 `cbo.flush` 指令；若目标平台未实现 Zicbom，这些用例应跳过。
+> 别名测试需要将同一物理页面映射到两个不同虚拟地址，分别设置不同的 PBMT 属性。在单 hart 测试环境下，一致性问题可能不会暴露，以下测试主要验证 fence/flush 序列的正确执行（不触发异常）以及基本数据可见性。ALIAS-04/06 使用来自 Zicbom 扩展的 `cbo.flush` 指令；是否执行以平台配置的 Zicbom 声明为准，未声明则跳过。
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
@@ -261,7 +261,7 @@ Svpbmt 扩展在 Sv39、Sv48 和 Sv57 的叶页表条目（leaf PTE）中使用 
 ## 结果判定原则
 
 - 平台实现 Svpbmt 但行为偏离 SPEC（如保留值 3 不触发 page-fault、非叶 PTE PBMT 非零不触发 page-fault、PBMT 变更后 TLB 未刷新等）：保持用例失败，与 SPEC 比对后将问题记录至 `bugs/` 目录，禁止修改用例或加 workaround 适配错误实现。
-- "实现定义/行为不确定"类用例（PBMT-06、ALIGN-01~02、ALIAS-03/05/07）：记录实际观测行为，不做强断言。
+- "实现定义/行为不确定"类用例（PBMT-05/06、ALIGN-01~02、ALIAS-03/05/07）：记录实际观测行为，不做强断言。
 
 ---
 

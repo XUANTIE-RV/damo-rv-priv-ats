@@ -84,7 +84,7 @@ The table below lists the specification points covered by this plan. Entries wit
 | PBMT-02 | PBMT=NC load/store | Leaf PTE with PBMT=1 (NC), execute load/store on a main memory region | Normal access, non-cacheable semantics |
 | PBMT-03 | PBMT=IO load/store | Leaf PTE with PBMT=2 (IO), execute load/store on a main memory region | Normal access, strongly ordered semantics |
 | PBMT-04 | PBMT=PMA exec | Leaf PTE with PBMT=0 (PMA), execute instruction fetch | Normal execution |
-| PBMT-05 | PBMT=NC exec | Leaf PTE with PBMT=1 (NC), execute instruction fetch | Normal execution (non-cacheable semantics) |
+| PBMT-05 | PBMT=NC exec | Leaf PTE with PBMT=1 (NC), execute instruction fetch | Implementation-defined (normal execution, or an instruction access-fault) |
 | PBMT-06 | PBMT=IO exec | Leaf PTE with PBMT=2 (IO), execute instruction fetch | Implementation-defined (I/O regions may not support instruction fetch) |
 
 ---
@@ -201,7 +201,7 @@ The table below lists the specification points covered by this plan. Entries wit
 **Test Scope**: Verify virtual alias behavior with different PBMT attributes, and the effectiveness of the fence/flush sequences required by the specification.
 
 > [!NOTE]
-> Alias tests require mapping the same physical page to two different virtual addresses, each with different PBMT attributes. In a single-hart test environment, coherence issues may not manifest; the following tests primarily verify correct execution of the fence/flush sequences (without triggering exceptions) and basic data visibility. ALIAS-04~06 use the `cbo.flush` instruction from the Zicbom extension; if the target platform does not implement Zicbom, these cases should be skipped.
+> Alias tests require mapping the same physical page to two different virtual addresses, each with different PBMT attributes. In a single-hart test environment, coherence issues may not manifest; the following tests primarily verify correct execution of the fence/flush sequences (without triggering exceptions) and basic data visibility. ALIAS-04/06 use the `cbo.flush` instruction from the Zicbom extension; they run only when the platform config declares Zicbom, and are skipped otherwise.
 
 | Test ID | Test Name | Test Description | Expected Result |
 |---------|-----------|------------------|-----------------|
@@ -261,7 +261,7 @@ The table below lists the specification points covered by this plan. Entries wit
 ## Result Determination Principles
 
 - If the platform implements Svpbmt but its behavior deviates from the SPEC (e.g., reserved value 3 does not trigger a page-fault, non-zero non-leaf PTE PBMT does not trigger a page-fault, the TLB is not flushed after a PBMT change, etc.): keep the test case failing, compare against the SPEC, and record the issue in the `bugs/` directory. Modifying the test case or adding a workaround to accommodate an incorrect implementation is prohibited.
-- "Implementation-defined / behavior undefined" cases (PBMT-06, ALIGN-01~02, ALIAS-03/05/07): record the actual observed behavior without making strong assertions.
+- "Implementation-defined / behavior undefined" cases (PBMT-05/06, ALIGN-01~02, ALIAS-03/05/07): record the actual observed behavior without making strong assertions.
 
 ---
 

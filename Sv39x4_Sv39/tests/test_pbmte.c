@@ -20,6 +20,12 @@
  * ADUE is forced 0), so the field reflects platform default. We
  * explicitly set/clear menvcfg.PBMTE here to make the test
  * deterministic.
+ *
+ * Svpbmt presence is taken from the platform config declaration
+ * (SVPBMT_AVAILABLE), never from an henvcfg.PBMTE writability readback:
+ * a readback cannot distinguish an absent extension from a field the
+ * implementation hardwires, and branching on it would turn a real defect
+ * into a silent SKIP.
  * =================================================================== */
 
 #ifndef SUITE_HGATP_MODE
@@ -57,6 +63,7 @@ bool test_ts_pbmt_01_pbmte0_fault(void) {
     TEST_BEGIN("TS-PBMT-01: PBMTE=0 + VS PBMT=NC -> page-fault (13)");
     REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
     REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SVPBMT_AVAILABLE) TEST_SKIP("Svpbmt not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_data_area;
@@ -68,9 +75,6 @@ bool test_ts_pbmt_01_pbmte0_fault(void) {
 
     bool ok = ts2_run_check_fault(&ctx, test_vs_load_expect_fault, va,
                                   CAUSE_LOAD_PAGE_FAULT);
-    if (!ok) {
-        TEST_SKIP("platform does not implement Svpbmt PBMT-reserved trapping");
-    }
     TEST_ASSERT("cause = load-page-fault (13)", ok);
     HYP_TEST_END();
 }
@@ -83,6 +87,7 @@ bool test_ts_pbmt_02_pbmte1_ok(void) {
     TEST_BEGIN("TS-PBMT-02: PBMTE=1 + VS PBMT=NC -> translation OK");
     REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
     REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SVPBMT_AVAILABLE) TEST_SKIP("Svpbmt not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_data_area;
@@ -90,15 +95,6 @@ bool test_ts_pbmt_02_pbmte1_ok(void) {
     g18_vs_set_pbmt(&ctx, va, PBMT_NC);
 
     g18_enable_pbmte();
-    /* Verify PBMTE actually took effect (read-only 0 if unsupported). */
-    uintptr_t hv = henvcfg_read();
-    bool supported = ((hv & (1ULL << 62)) != 0);
-
-    if (!supported) {
-        g18_disable_pbmte();
-        ts2_finish(&ctx);
-        TEST_SKIP("platform does not support Svpbmt (henvcfg.PBMTE r/o 0)");
-    }
 
     uintptr_t r = ts2_run_check_no_fault(&ctx, test_vs_read_write, va);
     g18_disable_pbmte();
