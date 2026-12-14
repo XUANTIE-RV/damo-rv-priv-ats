@@ -10,7 +10,11 @@
  *
  * VSTVAL-BRK-01: Validates that an address-match breakpoint (trigger)
  *   delegated to VS-mode writes the breakpoint address to vstval.
- *   Requires Sdtrig extension (type 6 mcontrol6 or type 2 mcontrol).
+ *   Requires Sdtrig (type 6 mcontrol6 or type 2 mcontrol). Presence is
+ *   taken from the platform config declaration (SDTRIG_AVAILABLE), never
+ *   probed at runtime: an absent trigger module and a closed mstateen0.TR
+ *   gate both raise illegal-instruction, so a trap-read of tselect cannot
+ *   tell them apart.
  *
  * VSTVAL-BRK-02: Validates that EBREAK-triggered breakpoint is NOT
  *   constrained by Shvstvala (informational test, always passes).
@@ -29,39 +33,18 @@
 #define MCONTROL_MATCH_EQ   (0UL << 7)
 
 /* ===================================================================
- * Helper: detect if trigger module is available (safe probe)
+ * Helper: trigger module access
  *
  * tselect/tdata1/tdata2 live at 0x7A0-0x7A2, and the privileged spec assigns
  * 0x7A0-0x7AF to machine mode (csrs.adoc: "Machine-mode standard read-write
  * CSRs 0x7A0-0x7BF are reserved for use by the debug system. Of these CSRs,
  * 0x7A0-0x7AF are accessible to machine mode"). Under the T-SBI S-mode-normal
  * boot this suite's body runs in S(HS)-mode, where every trigger access
- * raises illegal-instruction whether or not Sdtrig is implemented -- so all of
- * them run inside M-mode excursions. The trigger module is per-hart state that
- * survives the privilege switch, hence a trigger armed from M-mode still fires
- * on the VS-mode fetch the test drives afterwards.
+ * raises illegal-instruction -- so all of them run inside M-mode excursions.
+ * The trigger module is per-hart state that survives the privilege switch,
+ * hence a trigger armed from M-mode still fires on the VS-mode fetch the test
+ * drives afterwards.
  * =================================================================== */
-static bool trigger_available = false;
-static bool trigger_detection_done = false;
-
-static uintptr_t _trigger_probe_fn(uintptr_t arg) {
-    (void)arg;
-    trap_expect_begin();
-    asm volatile ("csrr zero, 0x7A0" ::: "memory");  /* read tselect */
-    trigger_available = !trap_was_triggered();
-    trap_expect_end();
-    return 0;
-}
-
-static bool detect_trigger_module(void) {
-    if (trigger_detection_done)
-        return trigger_available;
-
-    (void)run_in_priv(PRIV_M, _trigger_probe_fn, 0);
-    trigger_detection_done = true;
-    return trigger_available;
-}
-
 static uintptr_t _trigger_cleanup_fn(uintptr_t arg) {
     (void)arg;
     asm volatile ("csrw 0x7A0, zero" ::: "memory");
@@ -130,10 +113,8 @@ bool test_shvstvala_brk_01(void) {
 #ifdef SKIP_BREAKPOINT_TESTS
     TEST_SKIP("platform does not support breakpoint (SKIP_BREAKPOINT_TESTS)");
 #endif
-
-    /* Probe Sdtrig support safely via trap-protected tselect access */
-    if (!detect_trigger_module())
-        TEST_SKIP("platform does not implement trigger module (Sdtrig)");
+    if (!BREAKPOINT_DELEG_AVAILABLE) TEST_SKIP("breakpoint delegation not declared by platform config");
+    if (!SDTRIG_AVAILABLE) TEST_SKIP("Sdtrig not declared by platform config");
 
     /* Try to configure a type 6 (mcontrol6) execute trigger for VS-mode,
      * falling back to type 2 (mcontrol). The WARL probe runs in one M-mode
@@ -198,6 +179,7 @@ bool test_shvstvala_brk_02(void) {
 #ifdef SKIP_BREAKPOINT_TESTS
     TEST_SKIP("platform does not support breakpoint (SKIP_BREAKPOINT_TESTS)");
 #endif
+    if (!BREAKPOINT_DELEG_AVAILABLE) TEST_SKIP("breakpoint delegation not declared by platform config");
 
     /* Delegate breakpoint (cause=3) to VS-mode */
     hyp_delegate_to_vs((1UL << 3), 0);

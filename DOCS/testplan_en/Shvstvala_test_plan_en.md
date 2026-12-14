@@ -272,12 +272,13 @@ The Group structure of this test plan is symmetric with `sstvala_test_plan.md`, 
 **Test responsibility**: Verify that when VS-mode triggers an address-match breakpoint (non-EBREAK), vstval is correctly written with the breakpoint address; verify that breakpoints triggered by EBREAK/C.EBREAK are not subject to Shvstvala's write requirements.
 
 **Prerequisites**:
-- Sdtrig (Debug Trigger) extension must be implemented; otherwise VSTVAL-BRK-01 should `TEST_SKIP`
+- Sdtrig (Debug Trigger) presence comes from the platform config declaration (not from a trap-read of `tselect`: an absent trigger module and a closed `mstateen0.TR` gate both raise illegal-instruction and cannot be told apart); VSTVAL-BRK-01 should `TEST_SKIP` when it is not declared
 - `hedeleg` bit 3 (breakpoint) configured for delegation to VS-mode
+- `medeleg` bit 3 must be writable (prerequisite for breakpoint delegation): when Sdtrig reentrancy option 2 is implemented (tcontrol.mte/mpte present), the Sdtrig specification hard-wires medeleg[3] to 0 and breakpoints cannot be delegated to VS-mode; VSTVAL-BRK-01/02 must gate on the platform config's breakpoint-delegation capability declaration and `TEST_SKIP` when it is not declared
 
 | Test ID | Test Name | Test Description | Expected Result |
 |---------|-----------|------------------|-----------------|
-| VSTVAL-BRK-01 | Address-match breakpoint writes vstval | Configure trigger type 6 (mcontrol6) address-match breakpoint pointing to a specific address in VS-mode; VS-mode executes to that address, triggering breakpoint (cause=3) | `vstval == breakpoint address`; if Sdtrig is not implemented, `TEST_SKIP` |
+| VSTVAL-BRK-01 | Address-match breakpoint writes vstval | Configure trigger type 6 (mcontrol6) address-match breakpoint pointing to a specific address in VS-mode; VS-mode executes to that address, triggering breakpoint (cause=3) | `vstval == breakpoint address`; if the platform config does not declare Sdtrig, `TEST_SKIP` |
 | VSTVAL-BRK-02 | EBREAK does not require writing faulting address | VS-mode executes `EBREAK` instruction, triggering breakpoint (cause=3); check vstval | The value of vstval is not constrained by Shvstvala (may be 0 or the PC of EBREAK, depending on implementation); only verify that the trap occurs normally and cause==3 |
 
 > [!NOTE]

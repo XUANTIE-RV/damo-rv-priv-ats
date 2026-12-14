@@ -239,6 +239,9 @@
 | TRET-18 | VU trap→HS 处理后 SRET 返回的完整闭环 | medeleg[3] 委托 ebreak 到 HS-mode，stvec 指向 HS handler，VU-mode 执行 ebreak | trap 进入 HS-mode（SPV=1）；HS handler 经 SRET 返回 VU-mode 恢复执行（标志写入成功）；返回后 hstatus.SPV=0（SRET 清除） |
 | TRET-19 | VS 嵌套 trap→VS handler SRET 返回的完整闭环 | medeleg[3]+hedeleg[3] 委托 ebreak 到 VS-mode，vstvec 指向自定义 VS handler，VS-mode 执行 ebreak | trap 进入 VS handler（vscause=3）；handler 的 SRET 返回 ebreak 之后的 VS 上下文恢复执行；HS 级 sstatus.SPP 不受影响 |
 
+> [!IMPORTANT]
+> 断点委托前提：TRET-18/19 要求断点异常（cause=3）可委托到 HS/VS-mode，即 medeleg[3] 必须可写。当 Sdtrig 采用重入选项 2（实现 tcontrol.mte/mpte）时，Sdtrig 规范将 medeleg[3] 硬连线为 0，断点委托场景不可构造；用例须按平台 config 的断点委托能力声明门控，未声明时 `TEST_SKIP`。
+
 
 ---
 
@@ -366,6 +369,9 @@
 | DELEG-07 | hedeleg 委托 ecall-from-VU 到 VS | 设 medeleg[8]=1, hedeleg[8]=1，VU-mode 执行 ECALL | trap 进入 VS-mode（vscause=8） |
 | DELEG-15 | guest-page-fault 不可委托到 VS | 验证 hedeleg bits 20/21/23 只读零 | guest-page-fault 始终 trap 到 HS-mode |
 | DELEG-16 | virtual-instruction 不可委托到 VS | 验证 hedeleg bit 22 只读零 | virtual-instruction exception 始终 trap 到 HS-mode |
+
+> [!IMPORTANT]
+> 断点委托前提：DELEG-06 要求断点异常（cause=3）可委托到 VS-mode，即 medeleg[3] 必须可写。当 Sdtrig 采用重入选项 2（实现 tcontrol.mte/mpte）时，Sdtrig 规范将 medeleg[3] 硬连线为 0，断点委托场景不可构造；用例须按平台 config 的断点委托能力声明门控，未声明时 `TEST_SKIP`。
 
 ---
 

@@ -239,6 +239,9 @@ This section lists all specification points (norm IDs) referenced in Groups 1-8 
 | TRET-18 | Full round-trip: VU trap -> HS handler -> SRET resume | Delegate ebreak to HS-mode via medeleg[3], stvec points to the HS handler, execute ebreak in VU-mode | Trap enters HS-mode (SPV=1); the HS handler returns via SRET and resumes VU execution (flag write succeeds); afterwards hstatus.SPV=0 (cleared by SRET) |
 | TRET-19 | Full round-trip: nested VS trap -> VS handler SRET resume | Delegate ebreak to VS-mode via medeleg[3]+hedeleg[3], vstvec points to a custom VS handler, execute ebreak in VS-mode | Trap enters the VS handler (vscause=3); the handler's SRET resumes the VS context after the ebreak; HS-level sstatus.SPP is unaffected |
 
+> [!IMPORTANT]
+> Breakpoint-delegation prerequisite: TRET-18/19 require breakpoint exceptions (cause=3) to be delegatable to HS/VS-mode, i.e. medeleg[3] must be writable. When Sdtrig reentrancy option 2 is implemented (tcontrol.mte/mpte present), the Sdtrig specification hard-wires medeleg[3] to 0, so the delegation scenario cannot be constructed; the case must gate on the platform config's breakpoint-delegation capability declaration and `TEST_SKIP` when it is not declared.
+
 
 ---
 
@@ -366,6 +369,9 @@ This section lists all specification points (norm IDs) referenced in Groups 1-8 
 | DELEG-07 | hedeleg delegates ecall-from-VU to VS | Set medeleg[8]=1, hedeleg[8]=1, VU-mode executes ECALL | Trap enters VS-mode (vscause=8) |
 | DELEG-15 | guest-page-fault cannot be delegated to VS | Verify hedeleg bits 20/21/23 are read-only zero | guest-page-fault always traps to HS-mode |
 | DELEG-16 | virtual-instruction cannot be delegated to VS | Verify hedeleg bit 22 is read-only zero | virtual-instruction exception always traps to HS-mode |
+
+> [!IMPORTANT]
+> Breakpoint-delegation prerequisite: DELEG-06 requires breakpoint exceptions (cause=3) to be delegatable to VS-mode, i.e. medeleg[3] must be writable. When Sdtrig reentrancy option 2 is implemented (tcontrol.mte/mpte present), the Sdtrig specification hard-wires medeleg[3] to 0, so the delegation scenario cannot be constructed; the case must gate on the platform config's breakpoint-delegation capability declaration and `TEST_SKIP` when it is not declared.
 
 ---
 
