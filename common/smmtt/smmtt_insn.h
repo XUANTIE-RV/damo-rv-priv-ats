@@ -19,43 +19,42 @@
  * family (Smsd / Smmpt / Smsdia / I-O MPT suites).
  *
  * ------------------------------------------------------------------
- * !!! UNCONFIRMED FUNCT7 ENCODING !!!
+ * !!! FUNCT7 IS DUT-OBSERVED, NOT SPEC-CONFIRMED !!!
  *
  * chapter3.adoc draws MFENCE.PA / MINVAL.PA only as wavedrom field
  * diagrams; it labels the funct7 field with the instruction NAME but
- * does NOT give a numeric funct7 value, and the upstream spec renders
- * the same way. Per project rules the encoding must NOT be guessed.
+ * never prints a numeric value, and the upstream spec renders the same
+ * way (checked at tag v0.9.0, commit 425006e).
  *
- * The funct7 defaults below are PLACEHOLDERS. They are chosen to avoid
- * colliding with allocated SYSTEM/funct3=0 encodings (ECALL 0x00,
- * EBREAK 0x01, SFENCE.VMA 0x09, SINVAL.VMA 0x0B, SFENCE.W.INVAL /
- * SFENCE.INVAL.IR 0x0C, HFENCE.VVMA 0x11, HFENCE.GVMA 0x31), so they
- * are safe to assemble but are architecturally meaningless.
+ * The defaults below were measured on XuanTie QEMU 8.2.94 (cskysim
+ * V5.5.0-rc2, -cpu xt-c9502fdvkt): sweeping funct7 over the R-type
+ * SYSTEM/funct3=0 form showed 0x19 and 0x1b execute without trapping,
+ * and QEMU's own disassembler names 0x32000073 `mfence.pa` and
+ * 0x36000073 `minval.pa`. The legacy draft names `mfence.spa`/
+ * `minval.spa` (funct7 0x43/0x03) trap as illegal there.
  *
- * To exercise the instruction-dependent cases (e.g. Smsd test plan
- * Groups 4/5/6) on a real DUT:
- *   1. Fill in the official funct7 values, either by editing the
- *      defaults below or by building with
- *        make EXTRA_CFLAGS='-DMFENCE_PA_FUNC7=0xNN -DMINVAL_PA_FUNC7=0xMM'
- *   2. Build with -DSMSD_INSN_ENCODING_CONFIRMED so the tests stop
- *      skipping (SMSD_INSN_ENCODING_READY becomes 1).
+ * So these encode what ONE DUT implements; they are not spec authority.
+ * Re-verify against any other DUT, and override per build rather than
+ * editing this file when the official values land:
+ *   make EXTRA_CFLAGS='-DMFENCE_PA_FUNC7=0xNN -DMINVAL_PA_FUNC7=0xMM'
  *
- * Until then every case that actually executes MFENCE.PA / MINVAL.PA
- * is gated on SMSD_INSN_ENCODING_READY and reports SKIP, so a wrong
- * placeholder can never masquerade as a DUT failure. Suites that only
- * issue the fence as part of MPT activation on a SMMTT-capable DUT
- * (mpt_activate) are gated by their own <EXT>_AVAILABLE capability.
+ * Cases whose subject IS the fence instruction (Smsd test plan Groups
+ * 4/5/6) stay gated on SMSD_INSN_ENCODING_READY, i.e. they still need
+ * -DSMSD_INSN_ENCODING_CONFIRMED: a DUT-observed encoding is no
+ * evidence that the DUT conforms. Suites that merely issue the fence
+ * while activating/deactivating an MPT are gated by their own
+ * <EXT>_AVAILABLE capability and do use these defaults.
  * ------------------------------------------------------------------
  * =================================================================== */
 
 #include "smmtt_defs.h"
 
 #ifndef MFENCE_PA_FUNC7
-#define MFENCE_PA_FUNC7 0x7D   /* UNCONFIRMED placeholder -- see above */
+#define MFENCE_PA_FUNC7 0x19   /* DUT-observed on XuanTie QEMU -- see above */
 #endif
 
 #ifndef MINVAL_PA_FUNC7
-#define MINVAL_PA_FUNC7 0x7E   /* UNCONFIRMED placeholder -- see above */
+#define MINVAL_PA_FUNC7 0x1B   /* DUT-observed on XuanTie QEMU -- see above */
 #endif
 
 /* 1 only once the official funct7 values are supplied AND the builder

@@ -1,6 +1,6 @@
 # Ssctr 扩展测试计划（Supervisor Mode）
 
-本文档描述 Ssctr（Control Transfer Records — Supervisor-level）扩展的测试计划。聚焦于 S-mode 下的 CTR CSR（`sctrctl`/`sctrdepth`/`sctrstatus`）、Entry Registers、SCTRCLR 指令、录制行为、特权级模式转换、外部陷阱、转换类型过滤、周期计数、RAS 仿真、Freeze 行为、State Enable 访问控制和 Custom Extensions。M-mode 层面的 Smctr 行为由 `Smctr_test_plan.md` 覆盖。Hypervisor 相关的 CTR 测试（`vsctrctl`、VS/VU-mode 外部陷阱、虚拟化模式转换、VS-mode Freeze）已迁移至 `Hypervisor_cross_test_plan.md` Group 14。
+本文档描述 Ssctr（Control Transfer Records — Supervisor-level）扩展的测试计划。聚焦于 S-mode 下的 CTR CSR（`sctrctl`/`sctrdepth`/`sctrstatus`）、Entry Registers、SCTRCLR 指令、录制行为、特权级模式转换、外部陷阱、转换类型过滤、周期计数、RAS 仿真、Freeze 行为、State Enable 访问控制和 Custom Extensions。M-mode 层面的 Smctr 行为由 `Smctr_test_plan.md` 覆盖。Hypervisor 相关的 CTR 测试（`vsctrctl`、VS/VU-mode 外部陷阱、虚拟化模式转换、VS-mode Freeze）由 `Hypervisor_Ss_test_plan.md` Group 8 覆盖。
 
 ---
 
@@ -41,10 +41,10 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 
 - M-mode CTR 行为 → `Smctr_test_plan.md`
 - `mctrctl` CSR（全部字段） → `Smctr_test_plan.md`
-- `mstateen0.CTR` / `hstateen0.CTR` M-mode 控制 → `Smctr_test_plan.md`
+- `mstateen0.CTR` M-mode 控制 → `Smctr_test_plan.md`；`hstateen0.CTR` 对 VS-mode 的控制 → `Hypervisor_Sm_test_plan.md` Group 2
 - M-mode 录制使能和 MTE 外部陷阱 → `Smctr_test_plan.md`
 - Debug Mode 录制抑制 → `Smctr_test_plan.md`
-- **Hypervisor × Ssctr 交叉测试**（`vsctrctl` CSR、VS/VU-mode 外部陷阱、虚拟化模式转换、VS-mode Freeze、VS/VU-mode 访问限制） → `Hypervisor_cross_test_plan.md` Group 14
+- **Hypervisor × Ssctr 交叉测试**（`vsctrctl` CSR、VS/VU-mode 外部陷阱、虚拟化模式转换、VS-mode Freeze、VS/VU-mode 访问限制） → `Hypervisor_Ss_test_plan.md` Group 8
 
 ---
 
@@ -136,7 +136,6 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 | `norm:Ssctr_sctrstatus_acc` | Undefined bits in `sctrstatus` are WPRI. Undefined bits must be implemented as read-only 0, unless a custom extension is implemented and enabled. | `sctrstatus` 中未定义的位为 WPRI。必须实现为只读零，除非实现并启用了自定义扩展。 |
 | `norm:Ssctr_scope` | The corresponding supervisor-level extension, Ssctr, is essentially identical to Smctr, except that it excludes machine-level CSRs and behaviors not intended to be directly accessible at the supervisor level. | Ssctr 本质上与 Smctr 相同，但排除了不在 supervisor 级别直接访问的 machine-level CSR 和行为。 |
 | `norm:Ssctr_transfer_steps` | Recorded transfers are inserted at the write pointer, which is then incremented, while older recorded transfers may be overwritten once the buffer is full. Or the user can enable RAS emulation mode. The source PC, target PC, and some optional metadata are stored for each recorded transfer. | 录制的转换插入写指针处并递增，缓冲区满时旧转换可能被覆写。或用户可启用 RAS 仿真模式。每条记录存储源 PC、目标 PC 和可选元数据。 |
-| `norm:Ssctr_vsctrctl_sz_acc_op` | If the H extension is implemented, the `vsctrctl` register is a 64-bit read/write register that is VS-mode's version of `sctrctl`. When V=1, `vsctrctl` substitutes for the usual `sctrctl`. | 若实现 H 扩展，`vsctrctl` 是 64 位读写寄存器，是 VS-mode 版本的 `sctrctl`。V=1 时 `vsctrctl` 替代 `sctrctl`。 |
 | `norm:sctrclr_acc` | Any read of `ctrsource`, `ctrtarget`, or `ctrdata` that follows SCTRCLR, such that it precedes the next qualified control transfer, will return the value 0. Further, the first recorded transfer following SCTRCLR will have `ctrdata`.CCV=0. | SCTRCLR 之后、下一条合格转换之前对 entry 寄存器的读取返回 0。SCTRCLR 后的第一条录制记录的 CCV=0。 |
 | `norm:sctrclr_exceptions` | SCTRCLR raises an illegal-instruction exception in U-mode, and a virtual-instruction exception in VU-mode, unless CTR state enable access restrictions apply. | SCTRCLR 在 U-mode 触发 illegal-instruction，在 VU-mode 触发 virtual-instruction，除非 CTR state enable 访问限制适用。 |
 | `norm:sctrclr_op1` | Zeroes all CTR Entry Registers, for all DEPTH values | 清零所有 CTR Entry Registers（所有 DEPTH 值） |
@@ -152,11 +151,6 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 | `norm:sctrstatus_frozen_set` | When `sctrctl`.LCOFIFRZ=1 and a local-counter-overflow interrupt (LCOFI) traps to M-mode or to S-mode, `sctrstatus`.FROZEN is set by hardware. The LCOFI trap itself is not recorded. | 当 LCOFIFRZ=1 且 LCOFI 陷阱到 M-mode 或 S-mode 时，硬件设置 FROZEN。LCOFI 陷阱本身不被录制。 |
 | `norm:sctrstatus_wrptr` | WARL field that indicates the physical CTR buffer entry to be written next. It is incremented after new transfers are recorded. For a given CTR depth, WRPTR wraps to 0 on an increment when the value matches depth-1, and to depth-1 on a decrement when the value is 0. Bits above those needed to represent depth-1 are read-only 0. On depth changes, WRPTR holds an unspecified but legal value. | WARL 字段指示下一个要写入的物理 CTR 缓冲区 entry。新转换录制后递增。深度为 depth 时，WRPTR 在 depth-1 时递增回绕到 0，在 0 时递减回绕到 depth-1。高于表示 depth-1 所需位数的位只读零。深度变化时 WRPTR 持有未指定但合法的值。 |
 | `norm:siselect_acc_op` | The `siselect` index range 0x200 through 0x2FF is reserved for CTR logical entries 0 through 255. When `siselect` holds a value in this range, `sireg` provides access to `ctrsource`, `sireg2` provides access to `ctrtarget`, and `sireg3` provides access to `ctrdata`. `sireg4`, `sireg5`, and `sireg6` are read-only 0. | `siselect` 索引范围 0x200-0x2FF 保留给 CTR logical entries 0-255。`sireg` 访问 `ctrsource`，`sireg2` 访问 `ctrtarget`，`sireg3` 访问 `ctrdata`。`sireg4`/`sireg5`/`sireg6` 只读零。 |
-| `norm:vsctrctl-bpfrz_op` | Set `sctrstatus`.FROZEN on a breakpoint exception that traps to VS-mode. | 在 breakpoint 异常陷阱到 VS-mode 时设置 FROZEN。 |
-| `norm:vsctrctl-lcofifrz_op` | Set `sctrstatus`.FROZEN on local-counter-overflow interrupt (LCOFI) that traps to VS-mode. | 在 LCOFI 陷阱到 VS-mode 时设置 FROZEN。 |
-| `norm:vsctrctl-ste_op` | Enables recording of traps to VS-mode when S=0. | 当 S=0 时启用陷阱到 VS-mode 的录制。 |
-| `norm:vsctr-s_op` | Enable transfer recording in VS-mode. | 启用 VS-mode 的转换录制。 |
-| `norm:vsctrctl-u_op` | Enable transfer recording in VU-mode. | 启用 VU-mode 的转换录制。 |
 | `norm:vsiselect_op` | When `vsiselect` holds a value in 0x200..0x2FF, the `vsireg*` registers provide access to the same CTR entry register state as the analogous `sireg*` registers. There is not a separate set of entry registers for V=1. | 当 `vsiselect` 在 0x200..0x2FF 时，`vsireg*` 寄存器提供与 `sireg*` 相同的 CTR entry 寄存器状态访问。V=1 时没有单独的 entry 寄存器集。 |
 
 ---
@@ -186,7 +180,7 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 
 ## Group 2. vsctrctl CSR（H 扩展）
 
-> **本组已迁移**：原 Group 2（VSCTL-01~10）的所有测试用例依赖 Hypervisor 扩展，已迁移至 `Hypervisor_cross_test_plan.md` Group 14.1（HCROSS-SSCTR-01~10）。
+> **本组由交叉方案覆盖**：原 Group 2（VSCTL-01~10）的所有测试用例依赖 Hypervisor 扩展，由 `Hypervisor_Ss_test_plan.md` Group 8.1 覆盖（HCROSS-SSCTR-01~10）。
 
 ---
 
@@ -201,7 +195,7 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 
 **测试职责**：验证 `sctrdepth` 的 DEPTH 字段编码、实现值检测和访问控制（S-mode 视角）。
 
-> **注意**：Hypervisor 相关的 VS/VU-mode 访问限制测试（原 DEP-07~08）已迁移至 `Hypervisor_cross_test_plan.md` Group 14.2。
+> **注意**：Hypervisor 相关的 VS/VU-mode 访问限制测试（原 DEP-07~08）由 `Hypervisor_Ss_test_plan.md` Group 8.2 覆盖。
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
@@ -255,7 +249,7 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 
 **测试职责**：验证 CTR entry 寄存器的间接访问机制、SCTRCLR 指令行为和访问控制（S-mode 视角）。
 
-> **注意**：Hypervisor 相关的 vsireg* 共享状态测试（原 ENT-10）和 VU-mode SCTRCLR 异常测试（原 ENT-18）已迁移至 `Hypervisor_cross_test_plan.md` Group 14.2。
+> **注意**：Hypervisor 相关的 vsireg* 共享状态测试（原 ENT-10）和 VU-mode SCTRCLR 异常测试（原 ENT-18）由 `Hypervisor_Ss_test_plan.md` Group 8.2 覆盖。
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
@@ -351,7 +345,7 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 
 **测试职责**：验证 S-mode 的外部陷阱（STE 字段）录制行为。
 
-> **注意**：Hypervisor 相关的 VS/VU-mode 外部陷阱测试（原 EXT-04~09）已迁移至 `Hypervisor_cross_test_plan.md` Group 14.3。
+> **注意**：Hypervisor 相关的 VS/VU-mode 外部陷阱测试（原 EXT-04~09）由 `Hypervisor_Ss_test_plan.md` Group 8.3 覆盖。
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
@@ -467,7 +461,7 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 
 **测试职责**：验证硬件自动设置 FROZEN 和软件手动控制 FROZEN 的行为（S-mode 视角）。
 
-> **注意**：Hypervisor 相关的 VS-mode Freeze 行为测试（原 FRZ-09~12）已迁移至 `Hypervisor_cross_test_plan.md` Group 14.4。
+> **注意**：Hypervisor 相关的 VS-mode Freeze 行为测试（原 FRZ-09~12）由 `Hypervisor_Ss_test_plan.md` Group 8.4 覆盖。
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
@@ -484,7 +478,7 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 
 ## Group 13. 虚拟化模式转换（H 扩展）
 
-> **本组已迁移**：原 Group 13（VIRT-01~05）的所有测试用例依赖 Hypervisor 扩展，已迁移至 `Hypervisor_cross_test_plan.md` Group 14.5（HCROSS-SSCTR-25~29）。
+> **本组由交叉方案覆盖**：原 Group 13（VIRT-01~05）的所有测试用例依赖 Hypervisor 扩展，由 `Hypervisor_Ss_test_plan.md` Group 8.5 覆盖（HCROSS-SSCTR-25~29）。
 
 ---
 
@@ -496,7 +490,7 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 
 **测试职责**：从 S-mode 视角验证 State Enable 访问控制的效果。
 
-> **注意**：Hypervisor 相关的 VS-mode State Enable 测试（原 SEA-02, SEA-06, SEA-07）已迁移至 `Hypervisor_cross_test_plan.md` Group 14.6（HCROSS-SSCTR-30~32）。
+> **注意**：Hypervisor 相关的 VS-mode State Enable 测试（原 SEA-02, SEA-06, SEA-07）由 `Hypervisor_Ss_test_plan.md` Group 8.6 覆盖（HCROSS-SSCTR-30~32）。
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
@@ -539,13 +533,13 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 
 ### 关键注意事项
 
-1. **扩展检测**：所有测试必须在运行时检测 Ssctr 的可用性（通过 `sctrctl` 可写性），不可用时 TEST_SKIP。
+1. **扩展检测**：Ssctr 可用性以平台配置 `SSCTR_SUPPORTED` 声明为准，未声明时 TEST_SKIP。
 
-2. **Smstateen 依赖**：Group 14 测试需要 Smstateen 扩展。通过检测 `mstateen0` CSR 的存在性判断，不存在时 TEST_SKIP。
+2. **Smstateen 依赖**：Group 14 测试需要 Smstateen 扩展，以平台配置 `SMSTATEEN_SUPPORTED` 声明为准，未声明时 TEST_SKIP。
 
 3. **STE 字段检测**：STE 是可选字段。测试前需通过写回检测确定是否实现，未实现时相关测试 TEST_SKIP。
 
-4. **Hypervisor 测试**：需要 Hypervisor 扩展的测试（`vsctrctl`、VS/VU-mode 外部陷阱、虚拟化模式转换）已迁移至 `Hypervisor_cross_test_plan.md`。
+4. **Hypervisor 测试**：需要 Hypervisor 扩展的测试（`vsctrctl`、VS/VU-mode 外部陷阱、虚拟化模式转换）由 `Hypervisor_Ss_test_plan.md` Group 8 覆盖。
 
 5. **CTR 清理**：每次测试前应执行 SCTRCLR 清空 entry 寄存器，避免前次测试干扰。
 
@@ -571,7 +565,7 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 | P2（建议） | Group 14 (State Enable) | SEA-01, 03~05 | State Enable 访问控制是安全隔离的保证 |
 | P3（可选） | Group 15 (Custom) | CUST-01~06 | Custom 扩展是实现相关功能 |
 
-> **注意**：Hypervisor 相关测试的优先级见 `Hypervisor_cross_test_plan.md`。
+> **注意**：Hypervisor 相关测试的优先级见 `Hypervisor_Ss_test_plan.md`。
 
 ---
 
@@ -581,7 +575,7 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 - `smcsrind.adoc` — Smcsrind/Sscsrind（indirect CSR access）
 - `smstateen.adoc` — Smstateen Extension Specification
 - `DOCS/testplan/Smctr_test_plan.md` — Smctr Machine Mode 测试计划
-- `DOCS/testplan/Hypervisor_cross_test_plan.md` — Hypervisor 与其他扩展交叉测试计划（含 Hypervisor × Ssctr，Group 14）
+- `DOCS/testplan/Hypervisor_Ss_test_plan.md` — Hypervisor 与 Ss* 扩展交叉测试计划（含 Hypervisor × Ssctr，Group 8）
 
 ---
 
@@ -657,13 +651,20 @@ Ssctr 是 RISC-V Control Transfer Records (CTR) 扩展的 Supervisor-level 部�
 | `norm:ctr_trapret_dd` | SSCTR-TRAP-08 | 已覆盖 | 禁用→禁用 trap return 不录制 |
 | `norm:exttrap_us` | SSCTR-EXT-01、SSCTR-EXT-02、SSCTR-EXT-03、SSCTR-EXT-10、SSCTR-EXT-11 | 已覆盖 | U→S 外部陷阱 STE |
 | `norm:exttrap_ctrtarget0` | SSCTR-EXT-03 | 已覆盖 | 外部陷阱 ctrtarget.PC=0 |
+| `norm:ctr_freeze_vs` | 由 `Hypervisor_Ss_test_plan.md` Group 8.4/8.5 覆盖（HCROSS-SSCTR-21~24、29） | 外部覆盖 | VS-mode freeze 由 vsctrctl 控制 |
+| `norm:vsiselect_op` | 由 `Hypervisor_Ss_test_plan.md` Group 8.2 覆盖（HCROSS-SSCTR-13） | 外部覆盖 | vsireg* 与 sireg* 共享 entry 状态 |
+| `norm:sctrdepth_mode` | 由 `Hypervisor_Ss_test_plan.md` Group 8.2 覆盖（HCROSS-SSCTR-11~12） | 外部覆盖 | VS/VU-mode 访问 sctrdepth 触发 virtual-instruction |
+| `norm:exttrap_vshs` | 由 `Hypervisor_Ss_test_plan.md` Group 8.3 覆盖（HCROSS-SSCTR-15~16） | 外部覆盖 | VS→HS 外部陷阱需 sctrctl.STE |
+| `norm:exttrap_vuhs` | 由 `Hypervisor_Ss_test_plan.md` Group 8.3 覆盖（HCROSS-SSCTR-19~20） | 外部覆盖 | VU→HS 外部陷阱需 STE + vsSTE |
+| `norm:exttrap_vuvs` | 由 `Hypervisor_Ss_test_plan.md` Group 8.3 覆盖（HCROSS-SSCTR-17~18） | 外部覆盖 | VU→VS 外部陷阱需 vsctrctl.STE |
 | `norm:sctrclr_op1` | SSCTR-ENT-14 | 已覆盖 | SCTRCLR 清零所有 entry |
 | `norm:sctrclr_op2` | SSCTR-ENT-15、SSCTR-CC-06 | 已覆盖 | SCTRCLR 清零周期计数器 |
 | `norm:sctrclr_acc` | SSCTR-ENT-14、SSCTR-ENT-15、SSCTR-ENT-16 | 已覆盖 | SCTRCLR 后访问行为 |
-| `norm:sctrclr_exceptions` | SSCTR-ENT-17 | 已覆盖 | U-mode/VU-mode 异常 |
+| `norm:sctrclr_exceptions` | SSCTR-ENT-17（U-mode 分支）；VU-mode 分支由 `Hypervisor_Ss_test_plan.md` Group 8.2 覆盖（HCROSS-SSCTR-14） | 已覆盖 | U-mode/VU-mode 异常 |
 | `norm:mstateen_ctr0` / `norm:mstateen_ctr0_except1/2/3` | SSCTR-SEA-01、SSCTR-SEA-03 ~ SSCTR-SEA-05 | 已覆盖 | mstateen0.CTR 门控 S-mode 访问 |
 | `norm:mstateen_ctr0_qualified_transfer` | SSCTR-SEA-01 | 已覆盖 | CTR=0 时隐式更新继续 |
 | `norm:ctr_custom_bits` | SSCTR-CUST-01 ~ SSCTR-CUST-06 | 已覆盖 | Custom[3:0] 自定义扩展行为 |
 
-**未覆盖规范点说明**：
-- Hypervisor 相关规范点（`norm:Ssctr_vsctrctl_sz_acc_op`、`norm:vsctr-s_op`、`norm:vsctrctl-u_op`、`norm:vsctrctl-ste_op`、`norm:vsctrctl-bpfrz_op`、`norm:vsctrctl-lcofifrz_op`、`norm:vsiselect_op`、`norm:ctr_freeze_vs`、`norm:exttrap_vshs`、`norm:exttrap_vuhs`、`norm:exttrap_vuvs`、`norm:sctrdepth_mode`）：已迁移至 `Hypervisor_cross_test_plan.md` Group 14，本方案不重复覆盖。
+**外部覆盖规范点说明**：
+- 上表中标注“外部覆盖”的规范点（`norm:ctr_freeze_vs`、`norm:vsiselect_op`、`norm:sctrdepth_mode`、`norm:sctrclr_exceptions` 的 VU-mode 分支、`norm:exttrap_vshs`、`norm:exttrap_vuhs`、`norm:exttrap_vuvs`）由 `Hypervisor_Ss_test_plan.md` Group 8 覆盖，本方案不重复设计用例。
+- `vsctrctl` 寄存器及其字段规范点（`norm:Ssctr_vsctrctl_sz_acc_op`、`norm:vsctr-s_op`、`norm:vsctrctl-u_op`、`norm:vsctrctl-ste_op`、`norm:vsctrctl-bpfrz_op`、`norm:vsctrctl-lcofifrz_op`）由 `Hypervisor_Ss_test_plan.md` Group 8.1 覆盖（HCROSS-SSCTR-01~10），不在本方案规范点表中列出。

@@ -25,7 +25,7 @@ HYP_VM_GROUP   = Sv39x4 Sv48x4 Sv57x4 \
                  Sv39x4_Sv39 Sv39x4_Sv48 Sv39x4_Sv57 \
                  Sv48x4_Sv39 Sv48x4_Sv48 Sv48x4_Sv57 \
                  Sv57x4_Sv39 Sv57x4_Sv48 Sv57x4_Sv57
-HYP_SM_GROUP   = Hypervisor_Smcntrpmf Hypervisor_Smcsrind Hypervisor_Smmpm Hypervisor_Smnpm Hypervisor_Smstateen Hypervisor_PMP
+HYP_SM_GROUP   = Hypervisor_Smcntrpmf Hypervisor_Smcsrind Hypervisor_Smmpm Hypervisor_Smnpm Hypervisor_Smstateen Hypervisor_PMP Hypervisor_Smsd Hypervisor_Smmpt
 HYP_SS_GROUP   = Hypervisor_Ssccfg Hypervisor_Ssccptr Hypervisor_Sscofpmf Hypervisor_Sscsrind Hypervisor_Ssdbltrp Hypervisor_Ssnpm Hypervisor_Ssqosid Hypervisor_Ssstateen Hypervisor_Sstc Hypervisor_Sstvala
 HYP_SV_GROUP   = Hypervisor_Svadu Hypervisor_Svinval Hypervisor_Svnapot Hypervisor_Svpbmt
 HYP_ZI_GROUP   = Hypervisor_Zicbom Hypervisor_Zicbop Hypervisor_Zicboz Hypervisor_Zicfilp Hypervisor_Zicfiss Hypervisor_Zkr Hypervisor_Zihintntl Hypervisor_Zicntr Hypervisor_Zihpm Hypervisor_Vector

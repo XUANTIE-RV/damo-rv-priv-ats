@@ -166,6 +166,11 @@ uintptr_t csr_read(uint16_t csr) {
     _CSR_READ_CASE(CSR_SENVCFG)
     _CSR_READ_CASE(CSR_MENVCFG)
 
+    /* ----- CTR extension CSRs (Smctr/Ssctr) ----- */
+    _CSR_READ_CASE(CSR_MCTRCTL)
+    _CSR_READ_CASE(CSR_SCTRCTL)
+    _CSR_READ_CASE(CSR_SCTRSTATUS)
+
     /* ----- Sstc extension CSRs ----- */
     _CSR_READ_CASE(CSR_STIMECMP)
     _CSR_READ_CASE(CSR_VSTIMECMP)
@@ -411,6 +416,11 @@ void csr_write(uint16_t csr, uintptr_t val) {
     _CSR_WRITE_CASE(CSR_SATP)
     _CSR_WRITE_CASE(CSR_SENVCFG)
     _CSR_WRITE_CASE(CSR_MENVCFG)
+
+    /* ----- CTR extension CSRs (Smctr/Ssctr) ----- */
+    _CSR_WRITE_CASE(CSR_MCTRCTL)
+    _CSR_WRITE_CASE(CSR_SCTRCTL)
+    _CSR_WRITE_CASE(CSR_SCTRSTATUS)
 
     /* ----- Sstc extension CSRs ----- */
     _CSR_WRITE_CASE(CSR_STIMECMP)

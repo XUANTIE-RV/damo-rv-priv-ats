@@ -134,3 +134,29 @@
 | `norm:Svrsw60t59b_reserved_bits_60_59` | If the Svrsw60t59b extension is implemented, then bits 60-59 of the page table entries (PTEs) are reserved for use by supervisor software and are ignored by the implementation. | 如果实现了 Svrsw60t59b 扩展，则页表条目（PTE）的第 60-59 位保留供监管软件使用，并被实现忽略。 |
 | `norm:Svrsw60t59b_h_g_stage_reserved_bits` | If the Hypervisor (H) extension is also implemented, then bits 60-59 of the G-stage PTEs are reserved for use by supervisor software and are ignored by the implementation. | 如果还实现了 Hypervisor (H) 扩展，则 G 阶段 PTE 的第 60-59 位保留供监管软件使用，并被实现忽略。 |
 | `norm:Svrsw60t59b_depends_on_sv39` | The Svrsw60t59b extension depends on Sv39. | Svrsw60t59b 扩展依赖于 Sv39。 |
+
+## Svukte - 用户模式访问 supervisor 地址的地址无关延迟
+
+> 来源：`SPEC/Svukte.adoc` — Svukte 扩展正文（riscv-isa-manual PR #1564 草案，本地快照的 normative 语句带官方 `norm:` 锚点）
+
+### 控制字段与扩展依赖
+
+| Norm ID | 原文 | 中文说明 |
+|---------|------|----------|
+| `norm:senvcfg_ukte_acc_writable` | If the Svukte extension is implemented, the `senvcfg` UKTE field is writable | 如果实现了 Svukte 扩展，则 `senvcfg` 的 UKTE 字段可写。 |
+| `norm:hstatus_hukte_acc_writable` | If the hypervisor extension is additionally implemented, the `hstatus` HUKTE field is also writable | 如果另外还实现了 Hypervisor 扩展，则 `hstatus` 的 HUKTE 字段也可写。 |
+| `norm:Svukte_depends_Sv39` | The Svukte extension depends on the Sv39 extension. | Svukte 扩展依赖于 Sv39 扩展。该规则约束实现可声明的扩展配置集合，不约束 Svukte 行为的生效范围。 |
+
+### 合格性判定与故障语义
+
+| Norm ID | 原文 | 中文说明 |
+|---------|------|----------|
+| `norm:Svukte_qualification` | When `senvcfg` UKTE=1 and the active `satp` register's MODE field is not Bare, an instruction fetch or explicit memory access whose effective privilege mode is U or VU is considered to be Svukte-qualified. | 当 `senvcfg` 的 UKTE=1 且生效 `satp` 寄存器的 MODE 字段不为 Bare 时，有效特权模式为 U 或 VU 的取指或显式内存访问被视为 Svukte-qualified（合格访问）。合格条件以排除式表述（not Bare）给出，对 Sv39/Sv48/Sv57 一致适用。 |
+| `norm:Svukte_qualified_fault` | For any Svukte-qualified memory access, virtual addresses ≥ 2^(SXLEN-1) are considered to be invalid; hence, an Svukte-qualified access to such an address raises a page-fault exception corresponding to the original access type. | 对任何 Svukte-qualified 内存访问，虚拟地址 ≥ 2^(SXLEN-1) 被视为无效；因此对此类地址的合格访问会触发与原始访问类型对应的 page-fault 异常。阈值取自 SXLEN 而非当前模式的虚拟地址宽度，故不随 Sv39/Sv48/Sv57 变化。 |
+| `norm:Svukte_timing_independence` | The timing of an instruction that raises an exception for this reason must be independent of the faulting virtual address. | 因此原因触发异常的指令，其时序必须与故障虚拟地址无关。 |
+
+### Hypervisor 交互
+
+| Norm ID | 原文 | 中文说明 |
+|---------|------|----------|
+| `norm:Svukte_hypervisor_qualification` | As described in the `hstatus` section, the `hstatus` HUKTE field, rather than the `senvcfg` UKTE field, determines whether `hlv`, `hlvx`, and `hsv` instructions executed within U-mode are Svukte-qualified. | 如 `hstatus` 一节所述，决定 U-mode 内执行的 `hlv`、`hlvx`、`hsv` 指令是否为 Svukte-qualified 的是 `hstatus` 的 HUKTE 字段，而非 `senvcfg` 的 UKTE 字段。 |
