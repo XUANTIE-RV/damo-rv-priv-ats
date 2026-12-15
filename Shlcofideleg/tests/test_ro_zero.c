@@ -13,6 +13,9 @@
  * Spec reference:
  *   norm:vsip_vsie_lcofi (R2): When hideleg[13]=0, vsip.LCOFIP and
  *   vsie.LCOFIE are read-only zero.
+ *
+ * mideleg/mip are M-level CSRs, unreachable from the HS-mode the cases
+ * run in, so every access to them goes through the T-SBI CSR proxy.
  */
 
 /* ------------------------------------------------------------------
@@ -25,11 +28,11 @@ bool test_shlcofideleg_ro_vsip_lcofip(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
-    uintptr_t saved_mip = CSRR(mip);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
+    uintptr_t saved_mip = tsbi_csr_read(CSR_MIP);
 
     /* Prerequisite: mideleg[13]=1 so sip.LCOFIP is visible in HS-mode. */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
     /* Set hideleg[13]=0. */
     hideleg_write(saved_hideleg & ~LCOFI_BIT);
 
@@ -43,14 +46,14 @@ bool test_shlcofideleg_ro_vsip_lcofip(void) {
                 (csr_read(CSR_VSIP) & LCOFI_BIT) == 0);
 
     /* RO-05: Even when mip.LCOFIP=1, vsip still reads 0. */
-    CSRS(mip, MIP_LCOFIP);
+    tsbi_csr_set(CSR_MIP, MIP_LCOFIP);
     TEST_ASSERT("vsip.LCOFIP still 0 even when sip.LCOFIP=1",
                 (csr_read(CSR_VSIP) & LCOFI_BIT) == 0);
 
     /* Restore. */
-    CSRC(mip, MIP_LCOFIP);
-    CSRW(mip, saved_mip);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_clear(CSR_MIP, MIP_LCOFIP);
+    tsbi_csr_write(CSR_MIP, saved_mip);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }
@@ -62,11 +65,11 @@ bool test_shlcofideleg_ro_vsie_lcofie(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
     uintptr_t saved_sie = csr_read(CSR_SIE);
 
     /* Prerequisite: mideleg[13]=1 so sie.LCOFIE is visible in HS-mode. */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
     /* Set hideleg[13]=0. */
     hideleg_write(saved_hideleg & ~LCOFI_BIT);
 
@@ -86,7 +89,7 @@ bool test_shlcofideleg_ro_vsie_lcofie(void) {
 
     /* Restore. */
     csr_write(CSR_SIE, saved_sie);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }

@@ -36,7 +36,7 @@ XLEN     ?= 64
 
 # QEMU run-time defaults. A suite Makefile is parsed BEFORE this include, so a
 # suite-level `QEMU_CPU = max` wins over config/<CONFIG>/platform.mk and
-# silently runs e.g. a CONFIG=qemu-c9502 build on a generic hart. Suites must
+# silently runs on a generic hart. Suites must
 # therefore leave these alone and declare one only when they genuinely cannot
 # run on the platform default -- a vendor core required for private
 # instructions, or a CPU feature switch such as max,zacas=true.

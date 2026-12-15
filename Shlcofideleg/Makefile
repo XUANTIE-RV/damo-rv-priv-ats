@@ -12,11 +12,6 @@ TARGET     = shlcofideleg_test.elf
 ENABLE_VM  = 1
 ENABLE_HYP = 1
 
-# QEMU CPU / machine come from config/<CONFIG>/platform.mk so that a
-# CONFIG=qemu-c9502 run really executes on the C9502 core model instead
-# of a generic hart. Override on the command line when needed, e.g.
-#   make CONFIG=qemu-c9502 qemu QEMU_CPU=max
-
 # Spike: explicitly request RV64 + H extension support.
 
 EXT_OBJS = \

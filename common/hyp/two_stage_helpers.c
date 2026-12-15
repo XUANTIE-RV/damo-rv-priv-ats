@@ -408,7 +408,7 @@ void ts2_map_region_g(two_stage_ctx_t *ctx, int level)
     if (level >= PT_LEVEL_512G) {
         /* 512G/256T superpage: anchor it to the superpage-aligned base of
          * the test region rather than GPA=0. On high-MEM_BASE platforms
-         * (e.g. NGF-C9502, MEM_BASE=0x800008000000 ~128TB) a superpage at
+         * (e.g. MEM_BASE=0x800008000000 ~128TB) a superpage at
          * GPA=0 only covers [0, size) and misses the test region entirely,
          * causing a load/store guest-page-fault. Aligning to the region base
          * keeps behavior identical on low-MEM_BASE platforms (base==0). */

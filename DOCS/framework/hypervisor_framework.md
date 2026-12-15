@@ -1166,7 +1166,7 @@ make qemu                     # 在 QEMU 上运行
 make spike                    # 在 Spike 上运行
 make sail                     # 在 Sail 上运行
 
-make CONFIG=ngf_c9502 qemu    # 指定平台配置
+make CONFIG=xxxx qemu         # 指定平台配置
 
 # 诊断旋钮：临时改写套件分页模式（详见「分页模式配置机制」）
 make HGATP_MODE=sv48 VSATP_MODE=sv48 qemu    # 两阶段套件的 G / VS 阶段
