@@ -25,8 +25,12 @@ else
 fi
 
 # ---- Dependencies -----------------------------------------------------------
-sudo apt-get update
-sudo apt-get install -y xz-utils
+# None to install: curl, tar and xz-utils (what `tar xvJ` needs) are all
+# preinstalled on the GitHub ubuntu-24.04 image, so this script deliberately has
+# no apt step. The `apt-get update` that used to sit here was a pure flake
+# source: it only ever ran on a toolchain cache miss, which is exactly when all
+# six matrix jobs hit the Ubuntu mirror at once, and a mid-sync mirror made it
+# exit 100 and fail the job before the download even started.
 
 # ---- Download and extract ---------------------------------------------------
 mkdir -p "$INSTALL_DIR"
