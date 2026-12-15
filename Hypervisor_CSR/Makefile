@@ -10,9 +10,6 @@ TARGET     = hypervisor_csr_test.elf
 ENABLE_VM  = 1
 ENABLE_HYP = 1
 
-# QEMU virt: explicitly request RV64 + H extension support.
-QEMU_CPU   = max
-
 # Spike: explicitly request RV64 + H extension support.
 # The runtime ISA string MUST carry every extension that config/spike-rv64-max
 # declares and the tests exercise, otherwise a capability-gated test still runs

@@ -12,9 +12,6 @@ ENABLE_HYP = 1
 ENABLE_TWO_STAGE = 1
 ENABLE_CMO = 1
 
-# QEMU virt: explicitly request RV64 + H extension + Zicbop.
-QEMU_CPU   = max
-
 # Spike: explicitly request RV64 + H extension + Zicbop.
 
 EXT_OBJS = \

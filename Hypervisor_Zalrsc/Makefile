@@ -34,9 +34,6 @@ ENABLE_HYP = 1
 ENABLE_TWO_STAGE = 1
 ENABLE_PMP = 1
 
-# QEMU virt: full-featured CPU model (includes A / Zalrsc + Svadu).
-QEMU_CPU   = max
-
 # Spike: RV64 + H + Svadu (hardware A/D update for the ADUE cases).
 # Zama16b is enabled so the misaligned LR/SC cases (Group 1.6) run against the
 # platform config/spike-rv64-max declares: per norm:pma_mag_op_rsrv LR/SC are

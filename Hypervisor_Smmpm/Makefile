@@ -14,9 +14,6 @@ ENABLE_HYP = 1
 ENABLE_TWO_STAGE = 1
 ENABLE_PM  = 1
 
-# QEMU virt: explicitly request RV64 + H extension.
-QEMU_CPU   = max
-
 # Spike: request H + pointer-masking extensions + Smstateen.
 
 # Spike: request H + pointer-masking extensions + Smstateen.

@@ -25,9 +25,6 @@ TARGET = hypervisor_zihpm_test.elf
 ENABLE_HYP = 1
 ENABLE_VM = 1
 
-# QEMU virt: explicitly request RV64 + H extension support.
-QEMU_CPU = max
-
 # Spike: explicitly request RV64 + H extension + Zicntr + Zihpm.
 
 # Extension-specific object files

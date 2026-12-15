@@ -12,9 +12,6 @@ TARGET     = sha_test.elf
 ENABLE_VM  = 1
 ENABLE_HYP = 1
 
-# QEMU virt: RV64 + H extension + all translation modes.
-QEMU_CPU   = max
-
 # Spike: explicitly request RV64 + H extension support.
 # smcsrind_sscsrind needed for SHA-HCTL-05 (hstateen0 CSRIND gate test).
 

@@ -12,8 +12,6 @@ ENABLE_HYP = 1
 ENABLE_PMP = 1
 ENABLE_TWO_STAGE = 1
 
-QEMU_CPU   = max
-
 EXT_OBJS = \
     main.o \
     tests/test_register.o
