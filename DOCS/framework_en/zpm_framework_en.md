@@ -75,13 +75,17 @@ Provided APIs:
 | `pm_set_umode(pmm)` / `pm_get_umode()` | Control U-mode PM (write `senvcfg.PMM`) |
 | `pm_set_smode(pmm)` / `pm_get_smode()` | Control S-mode PM (write `menvcfg.PMM`) |
 | `pm_set_mmode(pmm)` / `pm_get_mmode()` | Control M-mode PM (write `mseccfg.PMM`) |
-| `detect_ssnpm()` | Detect whether Ssnpm is implemented |
-| `detect_smnpm()` | Detect whether Smnpm is implemented |
-| `detect_smmpm()` | Detect whether Smmpm is implemented |
 | `pmm_to_pmlen(pmm)` | Convert PMM encoding to PMLEN value (inline) |
-| `pm_detect_supported_pmlen(...)` | Probe supported PMLEN value combinations |
+| `pm_measure_ssnpm()` / `pm_measure_smnpm()` / `pm_measure_smmpm()` | Measure whether the corresponding PMM field is writable (**only as the subject of an assertion, never as a gate**) |
+| `pm_measure_supported_pmlen_mmode()` | Measure which PMLEN values `mseccfg.PMM` accepts (writes PMLEN7 only, avoiding sticky pollution) |
 
-**Detection Strategy**: Use `trap_expect_begin/end` protection, attempt to write PMM=0b11 and read back; a non-zero result indicates the extension is implemented.
+**Extension presence always comes from the platform config declaration**: gate on the
+compile-time `SSNPM_AVAILABLE` / `SMNPM_AVAILABLE` / `SMMPM_AVAILABLE` macros from
+`common/capabilities.h`, never on a PMM writability probe. A writability readback can
+neither distinguish "extension absent" from "read-only zero because a Smstateen gate is
+closed", nor avoid poisoning later cases through the sticky `mseccfg.PMM` field under
+Smepmp; it is therefore kept only for cases where the measured result IS the assertion
+under test.
 
 ---
 

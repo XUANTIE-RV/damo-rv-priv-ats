@@ -146,6 +146,10 @@ bool test_hzca_24_mtinst_interrupt_zero(void)
     if (!ZCA_AVAILABLE) TEST_SKIP("Zca not declared (ZCA_SUPPORTED)");
     REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
     REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+#if !MSWI_AVAILABLE
+    /* Stimulus is an MSI via the MSIP MMIO register; no MSWI device here. */
+    TEST_SKIP("no MSWI device (machine software interrupt) on this platform");
+#endif
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SUITE_VSATP_MODE, SUITE_HGATP_MODE);

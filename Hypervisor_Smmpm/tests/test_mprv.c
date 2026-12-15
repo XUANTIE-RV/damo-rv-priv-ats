@@ -29,14 +29,13 @@ bool test_hzpm_mprv_01(void) {
     if (!H_AVAILABLE) TEST_SKIP("H extension not available");
     REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
     REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
-    if (!detect_ssnpm_hyp())
-        TEST_SKIP("Ssnpm hyp controls not implemented");
+    if (!SSNPM_AVAILABLE) TEST_SKIP("Ssnpm hyp controls not declared by platform config");
     pm_set_vsmode(PMM_PMLEN7);
     if (pm_get_vsmode() != PMM_PMLEN7)
         TEST_SKIP("PMLEN=7 not supported for VS-mode");
 
     /* Isolate: M-mode's own PM must not be the one applied */
-    if (detect_smmpm())
+    if (SMMPM_AVAILABLE)
         pm_set_mmode(PMM_DISABLED);
 
     two_stage_ctx_t ctx;
@@ -66,13 +65,12 @@ bool test_hzpm_mprv_02(void) {
     if (!H_AVAILABLE) TEST_SKIP("H extension not available");
     REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
     REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
-    if (!detect_ssnpm())
-        TEST_SKIP("Ssnpm not implemented");
+    if (!SSNPM_AVAILABLE) TEST_SKIP("Ssnpm not declared by platform config");
     pm_set_umode(PMM_PMLEN7);
     if (pm_get_umode() != PMM_PMLEN7)
         TEST_SKIP("PMLEN=7 not supported for U/VU-mode");
 
-    if (detect_smmpm())
+    if (SMMPM_AVAILABLE)
         pm_set_mmode(PMM_DISABLED);
 
     /* U=1 mappings required for effective-VU access */
@@ -102,8 +100,7 @@ bool test_hzpm_mprv_03(void) {
     if (!SMMPM_AVAILABLE) TEST_SKIP("Smmpm (mseccfg.PMM) not implemented");
     REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
     REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
-    if (!detect_ssnpm_hyp())
-        TEST_SKIP("Ssnpm hyp controls not implemented");
+    if (!SSNPM_AVAILABLE) TEST_SKIP("Ssnpm hyp controls not declared by platform config");
     pm_set_mmode(PMM_PMLEN7);
     if (pm_get_mmode() != PMM_PMLEN7)
         TEST_SKIP("PMLEN=7 not supported for M-mode");
@@ -142,13 +139,12 @@ TEST_REGISTER(test_hzpm_mprv_04);
 bool test_hzpm_mprv_04(void) {
     TEST_BEGIN("HZPM-MPRV-04: MPRV MPV=0 MPP=S uses menvcfg.PMM");
     if (!H_AVAILABLE) TEST_SKIP("H extension not available");
-    if (!detect_smnpm())
-        TEST_SKIP("Smnpm (menvcfg.PMM) not implemented");
+    if (!SMNPM_AVAILABLE) TEST_SKIP("Smnpm (menvcfg.PMM) not declared by platform config");
     pm_set_smode(PMM_PMLEN7);
     if (pm_get_smode() != PMM_PMLEN7)
         TEST_SKIP("PMLEN=7 not supported for S/HS-mode");
 
-    if (detect_smmpm())
+    if (SMMPM_AVAILABLE)
         pm_set_mmode(PMM_DISABLED);
 
     /* satp=Bare: effective HS access uses a physical address ->
@@ -177,7 +173,7 @@ bool test_hzpm_mprv_05(void) {
         TEST_SKIP("PMLEN=7 not supported for M-mode");
 
     /* Ensure other modes' PM cannot be credited for the access */
-    if (detect_smnpm())
+    if (SMNPM_AVAILABLE)
         pm_set_smode(PMM_DISABLED);
 
     mprv_data = HZPM_MAGIC1;

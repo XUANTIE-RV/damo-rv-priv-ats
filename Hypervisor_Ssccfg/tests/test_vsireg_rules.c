@@ -26,19 +26,23 @@
 
 #ifdef ENABLE_HYP
 
-/* Preconditions: H extension + Smcdeleg/Ssccfg presence */
+/* Preconditions: H extension + Sscsrind + Smcdeleg/Ssccfg, all taken from the
+ * platform config declaration.  vsiselect is not trap-read to infer presence:
+ * this runs before stateen_allow_csrind() lifts the mstateen0.CSRIND gate, and
+ * a closed gate raises the same illegal-instruction as an absent CSR, so the
+ * probe would report "unavailable" on a part that does implement it. */
 static bool vsireg_preconditions(const char **skip_reason)
 {
     if (!H_AVAILABLE) {
         *skip_reason = "H extension not supported";
         return false;
     }
-    trap_expect_begin();
-    vsiselect_read();
-    bool trapped = trap_was_triggered();
-    trap_expect_end();
-    if (trapped) {
-        *skip_reason = "vsiselect inaccessible (Sscsrind/Ssccfg unavailable)";
+    if (!SSCSRIND_AVAILABLE) {
+        *skip_reason = "Sscsrind not declared by platform config";
+        return false;
+    }
+    if (!SMCDELEG_AVAILABLE) {
+        *skip_reason = "Smcdeleg/Ssccfg not declared by platform config";
         return false;
     }
     return true;
@@ -190,7 +194,6 @@ bool test_hcross_ssccfg_20_vs_sireg_cde0(void) {
     TEST_BEGIN("HCROSS-SSCCFG-20: VS sireg* access (CDE=0) illegal");
     const char *skip;
     if (!vsireg_preconditions(&skip)) TEST_SKIP(skip);
-    if (!cde_settable()) TEST_SKIP("menvcfg.CDE not writable");
 
     stateen_allow_csrind();
     uintptr_t orig_cde = tsbi_csr_read(CSR_MENVCFG);
@@ -212,7 +215,6 @@ bool test_hcross_ssccfg_21_vs_sireg_cde1(void) {
     TEST_BEGIN("HCROSS-SSCCFG-21: VS sireg* access (CDE=1) virtual-inst");
     const char *skip;
     if (!vsireg_preconditions(&skip)) TEST_SKIP(skip);
-    if (!cde_settable()) TEST_SKIP("menvcfg.CDE not writable");
 
     stateen_allow_csrind();
     uintptr_t orig_cde = tsbi_csr_read(CSR_MENVCFG);

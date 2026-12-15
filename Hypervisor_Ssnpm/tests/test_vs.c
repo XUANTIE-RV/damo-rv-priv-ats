@@ -211,13 +211,13 @@ bool test_hzpm_vs_07(void) {
 
 /* ----- HZPM-VS-08: VS PM independent of HS PM (menvcfg.PMM) ----- */
 
-/* menvcfg is an M-level CSR and detect_smnpm/pm_set_smode/pm_get_smode touch it
+/* menvcfg is an M-level CSR and pm_set_smode/pm_get_smode touch it
  * with raw CSRR/CSRW, so disable + read back S-mode PM inside an M-excursion.
  * menvcfg.PMM is a config field that persists after returning to S(HS)-mode. */
 static uintptr_t _hzpm_vs08_disable_smnpm(uintptr_t arg)
 {
     (void)arg;
-    if (detect_smnpm())
+    if (SMNPM_AVAILABLE)
         pm_set_smode(PMM_DISABLED);
     return (uintptr_t)pm_get_smode();
 }

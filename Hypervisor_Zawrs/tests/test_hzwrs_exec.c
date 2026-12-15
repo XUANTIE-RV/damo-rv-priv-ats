@@ -19,6 +19,13 @@
  * pending wake source would risk being taken as a real interrupt in
  * V=1 contexts. hyp_reset_state() leaves vsatp/hgatp Bare, so VS/VU
  * callbacks run on physical addresses.
+ *
+ * Every stimulus below builds its reservation set in place: the LR and
+ * the wrs share one asm block in the executing privilege mode
+ * (EXEC_RSRV_WRS_NTO/STO). machine.adoc norm:xret_clr_lr_resv permits
+ * xRET to clear the reservation, so an LR issued in HS-mode ahead of a
+ * run_in_vs/vu_mode() round-trip would leave stall condition (a) of
+ * norm:Zawrs_wrs-nto_stall_exec at the DUT's discretion.
  * =================================================================== */
 
 /* ---- HZWRS-01: HS-mode wrs.nto/wrs.sto normal ---- */
@@ -32,14 +39,20 @@ bool test_hzwrs_01(void)
 
     /* First case ONLY: the config declares Zawrs, so probe the DUT to
      * confirm it really implements the extension (aligned with the
-     * ZAWRS_SUPPORTED declaration). Execute wrs.sto in M-mode
-     * (trap-armed) with a locally enabled pending M-software wake so it
-     * cannot stall (norm:Zawrs_exec_resume_rules); an
+     * ZAWRS_SUPPORTED declaration). Execute wrs.sto in HS-mode
+     * (trap-armed) with a locally enabled pending software interrupt
+     * (SSIP delegated to S-level by hz_set_m_soft_pending, sstatus.SIE
+     * kept 0) so it cannot stall (norm:Zawrs_exec_resume_rules); an
      * illegal-instruction trap would mean the DUT does NOT implement
-     * Zawrs despite the config declaring it. No other case probes. */
+     * Zawrs despite the config declaring it. No other case probes.
+     *
+     * HS-mode, not M-mode: under the T-SBI S-mode-normal model
+     * reset_state() hands every case back to S-mode, which with
+     * ENABLE_HYP is HS-mode, and the probe only needs the encoding to
+     * decode - no M-mode semantics are involved. Running here also means
+     * mstatus.MDT (the M-mode double-trap guard) is void, so plain trap
+     * arming is used instead of the M_EXPECT_TRAP variants. */
     uintptr_t saved_mideleg = hz_set_m_soft_pending();
-    /* T-SBI S-mode-normal: probe runs in HS-mode where mstatus.MDT
-     * (M-mode double-trap guard) is void, so plain trap arming is used. */
     trap_expect_begin();
     EXEC_WRS_STO();
     bool probe_trapped = trap_was_triggered();
@@ -51,7 +64,6 @@ bool test_hzwrs_01(void)
 
     hstatus_set_vtw(false);
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
-    (void)hz_reserve();
 
     /* A pending locally enabled SSIP, delegated to S-level with
      * sstatus.SIE=0, stays pending while the hart executes in
@@ -66,10 +78,10 @@ bool test_hzwrs_01(void)
      * goto_priv(PRIV_S)/goto_priv(PRIV_M) M-native scaffolding is removed:
      * goto_priv(PRIV_S) is a no-op here and goto_priv(PRIV_M) would strand
      * execution in M (see the Hypervisor_Interrupts migration). */
-    PRIV_DO(EXEC_WRS_NTO());
+    PRIV_DO(EXEC_RSRV_WRS_NTO());
     CHECK_NO_TRAP("HS-mode wrs.nto");
 
-    PRIV_DO(EXEC_WRS_STO());
+    PRIV_DO(EXEC_RSRV_WRS_STO());
     /* Clear before the assertion: the framework's TEST_ASSERT only
      * records a failure (execution continues), but ordering the
      * cleanup ahead of the check keeps the wake source teardown on
@@ -91,7 +103,6 @@ bool test_hzwrs_02(void)
 
     hstatus_set_vtw(false);
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
-    (void)hz_reserve();
 
     /* A pending locally enabled VS-software interrupt (hvip.VSSIP
      * routed to VS-level with vsie.SSIE, vsstatus.SIE kept 0) stays
@@ -101,8 +112,8 @@ bool test_hzwrs_02(void)
     hz_suppress_globals();
     hz_set_vs_soft_pending();
 
-    hz_vs_expect(_vs_wrs_nto, false, 0);
-    hz_vs_expect(_vs_wrs_sto, false, 0);
+    hz_vs_expect("HZWRS-02 VS-mode wrs.nto", _vs_wrs_nto, false, 0);
+    hz_vs_expect("HZWRS-02 VS-mode wrs.sto", _vs_wrs_sto, false, 0);
 
     /* The clear runs on the unconditional path: hz_vs_expect()'s
      * TEST_ASSERT records failures without aborting the case, and
@@ -124,7 +135,6 @@ bool test_hzwrs_03(void)
 
     hstatus_set_vtw(false);
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
-    (void)hz_reserve();
 
     /* A pending locally enabled interrupt always targets VS or
      * above and is taken on VU-mode entry, so a pending-interrupt

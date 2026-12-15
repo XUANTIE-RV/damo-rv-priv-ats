@@ -420,7 +420,7 @@ void writel(uint32_t val, volatile void *addr);
 | `pm_set_umode(pmm)` / `pm_get_umode()` | 控制 U-mode PM（senvcfg.PMM） |
 | `pm_set_smode(pmm)` / `pm_get_smode()` | 控制 S-mode PM（menvcfg.PMM） |
 | `pm_set_mmode(pmm)` / `pm_get_mmode()` | 控制 M-mode PM（mseccfg.PMM） |
-| `detect_ssnpm()` / `detect_smnpm()` / `detect_smmpm()` | 检测扩展是否实现 |
+| `pm_measure_ssnpm()` / `pm_measure_smnpm()` / `pm_measure_smmpm()` | 实测对应 PMM 字段是否可写（仅作被测断言的目标，不得用于门控；扩展存在性用 `SSNPM_AVAILABLE` / `SMNPM_AVAILABLE` / `SMMPM_AVAILABLE` 编译期宏） |
 | `pmm_to_pmlen(pmm)` | 将 PMM 编码转换为 PMLEN 值 |
 
 PMM 值：`PMM_DISABLED`(0)、`PMM_RESERVED`(1)、`PMM_PMLEN7`(2)、`PMM_PMLEN16`(3)

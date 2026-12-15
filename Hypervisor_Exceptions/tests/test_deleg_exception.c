@@ -165,6 +165,7 @@ bool hedeleg_breakpoint_deleg(void)
 #ifdef SKIP_BREAKPOINT_TESTS
     TEST_SKIP("platform does not support breakpoint (SKIP_BREAKPOINT_TESTS)");
 #endif
+    if (!BREAKPOINT_DELEG_AVAILABLE) TEST_SKIP("breakpoint delegation not declared by platform config");
 
     setup_vs_exc_test(1UL << 3);
 

@@ -80,8 +80,7 @@ bool test_hzpm_hs_03(void) {
     if (!SMNPM_AVAILABLE) TEST_SKIP("Smnpm (menvcfg.PMM) not implemented");
     REQUIRE_SATP_MODE(SUITE_SATP_MODE);
     REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    if (!detect_ssnpm_hyp())
-        TEST_SKIP("Ssnpm hyp controls not implemented");
+    if (!SSNPM_AVAILABLE) TEST_SKIP("Ssnpm hyp controls not declared by platform config");
     if (!hzpm_try_set_vs_pmm(PMM_PMLEN7))
         TEST_SKIP("PMLEN=7 not supported for VS-mode");
 
@@ -130,8 +129,7 @@ bool test_hzpm_hs_04(void) {
     if (!H_AVAILABLE) TEST_SKIP("H extension not available");
     if (!SMNPM_AVAILABLE) TEST_SKIP("Smnpm (menvcfg.PMM) not implemented");
     REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    if (!detect_ssnpm_hyp())
-        TEST_SKIP("Ssnpm hyp controls not implemented");
+    if (!SSNPM_AVAILABLE) TEST_SKIP("Ssnpm hyp controls not declared by platform config");
     if (!hzpm_try_set_s_pmm(PMM_PMLEN7))
         TEST_SKIP("PMLEN=7 not supported for S/HS-mode");
 
@@ -167,8 +165,7 @@ bool test_hzpm_hs_05(void) {
     if (!H_AVAILABLE) TEST_SKIP("H extension not available");
     if (!SMNPM_AVAILABLE) TEST_SKIP("Smnpm (menvcfg.PMM) not implemented");
     REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    if (!detect_ssnpm())
-        TEST_SKIP("Ssnpm not implemented");
+    if (!SSNPM_AVAILABLE) TEST_SKIP("Ssnpm not declared by platform config");
     if (!hzpm_try_set_s_pmm(PMM_PMLEN7))
         TEST_SKIP("PMLEN=7 not supported for S/HS-mode");
 

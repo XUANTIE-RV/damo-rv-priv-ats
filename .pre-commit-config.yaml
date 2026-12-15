@@ -4,6 +4,6 @@ repos:
   hooks:
   - id: check-yaml
   - id: check-json
-    exclude: ^common/config/.*\.json$
+    exclude: ^config/[^/]+/whisper\.json$
   - id: end-of-file-fixer
   - id: trailing-whitespace

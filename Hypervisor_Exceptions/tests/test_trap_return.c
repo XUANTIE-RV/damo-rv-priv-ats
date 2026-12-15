@@ -745,6 +745,7 @@ bool tret_18_vu_trap_hs_sret_resume(void) {
 #ifdef SKIP_BREAKPOINT_TESTS
     TEST_SKIP("platform does not support breakpoint (SKIP_BREAKPOINT_TESTS)");
 #endif
+    if (!BREAKPOINT_DELEG_AVAILABLE) TEST_SKIP("breakpoint delegation not declared by platform config");
 
     /* Delegate ebreak M->HS only; the trap stays in HS-mode. */
     clear_all_deleg();
@@ -782,6 +783,7 @@ bool tret_19_vs_trap_vs_sret_resume(void) {
 #ifdef SKIP_BREAKPOINT_TESTS
     TEST_SKIP("platform does not support breakpoint (SKIP_BREAKPOINT_TESTS)");
 #endif
+    if (!BREAKPOINT_DELEG_AVAILABLE) TEST_SKIP("breakpoint delegation not declared by platform config");
 
     /* Delegate ebreak M->HS->VS so the trap is delivered to VS-mode. */
     clear_all_deleg();

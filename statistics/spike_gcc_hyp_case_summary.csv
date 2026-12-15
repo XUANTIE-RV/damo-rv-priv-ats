@@ -1,5 +1,5 @@
 CASE,TOTAL,PASS,FAIL,SKIP
-Hypervisor_CSR,129,117,1,11
+Hypervisor_CSR,129,120,0,9
 Hypervisor_Interrupts,41,38,0,3
 Hypervisor_Exceptions,129,125,0,4
 Sha,28,28,0,0
@@ -26,16 +26,16 @@ Hypervisor_Smcntrpmf,7,6,0,1
 Hypervisor_Smcsrind,11,11,0,0
 Hypervisor_Smmpm,5,5,0,0
 Hypervisor_Smnpm,6,6,0,0
-Hypervisor_Smstateen,14,9,0,5
+Hypervisor_Smstateen,14,10,0,4
 Hypervisor_PMP,8,8,0,0
-Hypervisor_Ssccfg,24,11,0,13
+Hypervisor_Ssccfg,24,19,5,0
 Hypervisor_Ssccptr,4,3,0,1
 Hypervisor_Sscofpmf,6,3,0,3
 Hypervisor_Sscsrind,33,30,0,3
 Hypervisor_Ssdbltrp,24,11,0,13
 Hypervisor_Ssnpm,48,47,0,1
 Hypervisor_Ssqosid,6,6,0,0
-Hypervisor_Ssstateen,50,40,0,10
+Hypervisor_Ssstateen,50,43,0,7
 Hypervisor_Sstc,15,15,0,0
 Hypervisor_Sstvala,8,8,0,0
 Hypervisor_Svadu,7,7,0,0
@@ -46,7 +46,7 @@ Hypervisor_Zicbom,40,38,0,2
 Hypervisor_Zicbop,8,8,0,0
 Hypervisor_Zicboz,15,14,0,1
 Hypervisor_Zicfilp,44,43,0,1
-Hypervisor_Zicfiss,75,74,0,1
+Hypervisor_Zicfiss,75,73,1,1
 Hypervisor_Zkr,18,18,0,0
 Hypervisor_Zihintntl,7,7,0,0
 Hypervisor_Zicntr,9,9,0,0
@@ -56,6 +56,6 @@ Hypervisor_Zalrsc,40,39,0,1
 Hypervisor_Zaamo,31,30,0,1
 Hypervisor_Zacas,36,35,0,1
 Hypervisor_Zabha,39,38,0,1
-Hypervisor_Zalasr,36,32,3,1
+Hypervisor_Zalasr,36,35,0,1
 Hypervisor_Zawrs,12,12,0,0
 Hypervisor_Zca,29,29,0,0

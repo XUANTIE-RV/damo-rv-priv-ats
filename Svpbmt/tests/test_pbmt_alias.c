@@ -139,6 +139,7 @@ bool test_pbmt_alias_pma_nc(void) {
 TEST_REGISTER(test_pbmt_alias_pma_nc_flush);
 bool test_pbmt_alias_pma_nc_flush(void) {
     TEST_BEGIN("ALIAS-04: PMA + NC alias with fence+cbo.flush+fence");
+    if (!ZICBOM_AVAILABLE) TEST_SKIP("requires Zicbom (cbo.flush) coherence sequence");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -163,10 +164,6 @@ bool test_pbmt_alias_pma_nc_flush(void) {
     alias_args_t args = { .va1 = va_pma, .va2 = va_nc };
     uintptr_t result = vm_run_in_smode(&ctx, test_smode_alias_flush_sequence,
                                         (uintptr_t)&args);
-
-    if (result == 0xFF) {
-        TEST_SKIP("cbo.flush not supported (Zicbom not available)");
-    }
 
     TEST_ASSERT("PMA+NC alias with flush sequence: data coherent",
                 result == 0);
@@ -217,6 +214,7 @@ bool test_pbmt_alias_pma_io(void) {
 TEST_REGISTER(test_pbmt_alias_pma_io_flush);
 bool test_pbmt_alias_pma_io_flush(void) {
     TEST_BEGIN("ALIAS-06: PMA + IO alias with fence+cbo.flush+fence");
+    if (!ZICBOM_AVAILABLE) TEST_SKIP("requires Zicbom (cbo.flush) coherence sequence");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -240,10 +238,6 @@ bool test_pbmt_alias_pma_io_flush(void) {
     alias_args_t args = { .va1 = va_pma, .va2 = va_io };
     uintptr_t result = vm_run_in_smode(&ctx, test_smode_alias_flush_sequence,
                                         (uintptr_t)&args);
-
-    if (result == 0xFF) {
-        TEST_SKIP("cbo.flush not supported (Zicbom not available)");
-    }
 
     TEST_ASSERT("PMA+IO alias with flush sequence: data coherent",
                 result == 0);

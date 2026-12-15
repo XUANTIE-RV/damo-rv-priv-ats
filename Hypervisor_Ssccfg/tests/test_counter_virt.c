@@ -27,16 +27,16 @@
 #ifdef ENABLE_HYP
 
 /* Common preconditions for the virtualization sub-groups:
- * H extension + Smcdeleg/Ssccfg with writable CDE. Returns false
- * (after recording the reason) when the test must be skipped. */
+ * H extension + Smcdeleg/Ssccfg declared by the platform config. Returns
+ * false (after recording the reason) when the test must be skipped. */
 static bool counter_virt_preconditions(const char **skip_reason)
 {
     if (!H_AVAILABLE) {
         *skip_reason = "H extension not supported";
         return false;
     }
-    if (!cde_settable()) {
-        *skip_reason = "menvcfg.CDE not writable (counter delegation unavailable)";
+    if (!SMCDELEG_AVAILABLE) {
+        *skip_reason = "Smcdeleg/Ssccfg not declared by platform config";
         return false;
     }
     return true;

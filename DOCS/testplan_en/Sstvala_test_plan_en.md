@@ -108,7 +108,7 @@ Access-faults are triggered via PMP restrictions:
 The specification explicitly excludes EBREAK/C.EBREAK caused breakpoints. The `stval` behavior for EBREAK is defined by the base privileged specification (typically 0 or PC) and is not within Sstvala test scope. Group 4 only tests breakpoint exceptions triggered by the trigger module (if implemented) or other mechanisms.
 
 > [!NOTE]
-> If the platform does not implement the trigger module (Sdtrig extension), Group 4 test cases will be `TEST_SKIP`-ed, without affecting the overall test conclusion.
+> Sdtrig presence is gated on the platform config declaration: Group 4 test cases are `TEST_SKIP`-ed when it is not declared, without affecting the overall test conclusion.
 
 ### 7. Virtual Instruction Exception Notes
 
@@ -209,15 +209,16 @@ If any platform violates the SPEC, the corresponding case remains FAIL, and impl
 
 **Preconditions**:
 - Platform must implement the Sdtrig extension (Debug Trigger module), providing `tselect`, `tdata1`, `tdata2` and related CSRs.
-- If the platform does not implement the trigger module, all test cases are `TEST_SKIP`-ed.
+- Sdtrig presence comes from the platform config declaration (not from a trap-read of `tselect`: an absent trigger module and a closed `mstateen0.TR` gate both raise illegal-instruction and cannot be told apart); all test cases are `TEST_SKIP`-ed when it is not declared.
+- Breakpoint-delegation prerequisite: the trigger breakpoints of TVAL-BKP-01/02 must be delivered to S-mode, requiring medeleg[3] to be writable. When Sdtrig reentrancy option 2 is implemented (tcontrol.mte/mpte present), the Sdtrig specification hard-wires medeleg[3] to 0, breakpoints can only trap to M-mode, and the S-mode stval scenario cannot be constructed; the case must gate on the platform config's breakpoint-delegation capability declaration and `TEST_SKIP` when it is not declared.
 
 > [!NOTE]
-> The Sdtrig extension is not available on all platforms. If the platform does not support triggers, all test cases in this group are automatically skipped without affecting the overall test conclusion. Breakpoints triggered by EBREAK/C.EBREAK are explicitly excluded by the specification and are not within the scope of this group.
+> The Sdtrig extension is not available on all platforms. All test cases in this group are automatically skipped when the platform config does not declare it, without affecting the overall test conclusion. Breakpoints triggered by EBREAK/C.EBREAK are explicitly excluded by the specification and are not within the scope of this group.
 
 | Test ID | Test Name | Test Description | Expected Result |
 |---------|-----------|------------------|-----------------|
-| TVAL-BKP-01 | trigger breakpoint: address match load | Configure trigger to fire a load breakpoint at a specific address (type=6 mcontrol6, load=1); M-mode executes a load to this address | cause == 3; tval == trigger_addr |
-| TVAL-BKP-02 | trigger breakpoint: address match instruction | Configure trigger to fire an execute breakpoint at a specific PC (execute=1); execute to that PC | cause == 3; tval == trigger_pc |
+| TVAL-BKP-01 | trigger breakpoint: address match load | Configure trigger to fire a load breakpoint at a specific address (type=6 mcontrol6, load=1, enabled for S-mode); S-mode executes a load to this address | cause == 3; tval == trigger_addr |
+| TVAL-BKP-02 | trigger breakpoint: address match instruction | Configure trigger to fire an execute breakpoint at a specific PC (execute=1, enabled for S-mode); S-mode executes to that PC | cause == 3; tval == trigger_pc |
 | TVAL-BKP-03 | EBREAK exclusion verification (negative test) | Execute the EBREAK instruction, verify that a breakpoint is triggered but **do not assert** stval to any specific value (Sstvala does not constrain EBREAK's stval) | cause == 3; stval value not asserted (logged only) |
 
 ---

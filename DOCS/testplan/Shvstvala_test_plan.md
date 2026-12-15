@@ -272,12 +272,13 @@ VS-mode 中执行非法指令（如未实现的 opcode、写只读 CSR）会触�
 **测试职责**：验证 VS-mode 触发地址匹配断点（非 EBREAK）时 vstval 被正确写入断点地址；验证 EBREAK/C.EBREAK 触发的 breakpoint 不属于 Shvstvala 的写入要求。
 
 **前置条件**：
-- Sdtrig（Debug Trigger）扩展必须实现，否则 VSTVAL-BRK-01 应 `TEST_SKIP`
+- Sdtrig（Debug Trigger）存在性取平台 config 声明（不用 trap 读 `tselect` 探测：trigger 模块缺失与 `mstateen0.TR` 门控关闭都报 illegal-instruction，二者不可区分），未声明时 VSTVAL-BRK-01 应 `TEST_SKIP`
 - `hedeleg` bit 3（breakpoint）已配置委托到 VS-mode
+- `medeleg` bit 3 必须可写（断点可委托的前提）：当 Sdtrig 采用重入选项 2（实现 tcontrol.mte/mpte）时，Sdtrig 规范将 medeleg[3] 硬连线为 0，断点无法委托到 VS-mode；VSTVAL-BRK-01/02 须按平台 config 的断点委托能力声明门控，未声明时 `TEST_SKIP`
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
-| VSTVAL-BRK-01 | 地址匹配断点写入 vstval | 配置 trigger type 6（mcontrol6）地址匹配断点指向 VS-mode 中特定地址；VS-mode 执行到该地址触发 breakpoint（cause=3） | `vstval == 断点地址`；若 Sdtrig 未实现则 `TEST_SKIP` |
+| VSTVAL-BRK-01 | 地址匹配断点写入 vstval | 配置 trigger type 6（mcontrol6）地址匹配断点指向 VS-mode 中特定地址；VS-mode 执行到该地址触发 breakpoint（cause=3） | `vstval == 断点地址`；若平台 config 未声明 Sdtrig 则 `TEST_SKIP` |
 | VSTVAL-BRK-02 | EBREAK 不要求写入故障地址 | VS-mode 执行 `EBREAK` 指令触发 breakpoint（cause=3），检查 vstval | vstval 的值不由 Shvstvala 约束（可为 0 或 EBREAK 的 PC，取决于实现）；仅验证 trap 正常发生且 cause==3 |
 
 > [!NOTE]

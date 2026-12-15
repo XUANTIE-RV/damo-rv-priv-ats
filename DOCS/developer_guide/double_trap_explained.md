@@ -201,6 +201,12 @@ trap 的现场互不干扰。
 - 复位后 `NMIE=0`（`norm:mnstatus_nmie_reset`）——给软件初始化 RNMI 处理结构的时间窗。
 - 软件可把 NMIE 置 1，但**清 0 无效**（`norm:mnstatus_nmie_set_clear`）；因此 RNMI 不支持
   直接嵌套，推荐 top-half/bottom-half 模型。
+- `NMIE=0` 期间在 M-mode 发生**异常**时，仍按普通 trap 投递：对 `mepc`/`mcause` 等的写入
+  行为与 `NMIE=1` 时相同，只是 `pc` 被设为**RNMI 异常 trap handler 地址**（实现定义）而非
+  `mtvec`（`norm:rnmi_exception_nmie0` / `norm:rnmi_exc_trap_addr`）。这是 Smrnmi **单独实现**
+  时的行为——同时实现 Smdbltrp 时该场景被重新定义为 unexpected trap，见 §4.4.4。
+- Smrnmi **不改变** `MRET`/`SRET` 的行为：它们不受 `NMIE` 影响，执行也不改变 `NMIE`
+  （`smrnmi.adoc` NOTE）。`mret`/`sret` 清 MDT/SDT 的附加效果来自 Smdbltrp/Ssdbltrp（见 §2.6）。
 
 ### 3.5 `mncause` 对 double trap 的专门编码
 
@@ -246,12 +252,95 @@ trap 的现场互不干扰。
 
 ### 4.3 组合行为矩阵
 
-| Smdbltrp | Smrnmi | `mnstatus.NMIE` | M-mode double trap 行为 |
+| Smdbltrp | Smrnmi | `mnstatus.NMIE` | M-mode 二次出错时的行为 |
 |:--------:|:------:|:---------------:|--------------------------|
-| 否 | 任意 | — | 无 MDT 概念；沿用基础架构（现场可能被覆盖） |
-| 是 | 否 | — | 直接进入 **critical-error 状态** + 断言信号 |
+| 否 | 否 | — | 无双重陷阱检测：二次 trap 静默覆盖 `mepc`/`mcause`；NMI 为 UNMI，同样覆盖现场（§4.4.1） |
+| 否 | 是 | — | 无 MDT/unexpected-trap 概念；RNMI 可恢复；`NMIE=0` 时 M-mode 异常改投 RNMI 异常 handler 地址（§4.4.2） |
+| 是 | 否 | — | unexpected trap 直接 **critical-error 状态** + 断言信号；无 RNMI 豁免，UNMI 也受 MDT 检查（§4.4.3） |
 | 是 | 是 | 1 | 转入 **RNMI handler**（分支 A，可恢复挽救） |
-| 是 | 是 | 0 | 进入 **critical-error 状态**（RNMI handler 内再出事） |
+| 是 | 是 | 0 | 进入 **critical-error 状态**（分支 B，RNMI handler 内再出事） |
+
+### 4.4 四种实现组合的行为逐条对照
+
+SPEC 未强制两个扩展搭配实现（`preface.adoc` 版本表独立列出，`smdbltrp.adoc`/`smrnmi.adoc`
+互不声明依赖），但同一故障场景在四种组合下的行为差异显著。
+
+#### 4.4.1 两者都未实现（基础架构）
+
+- **没有任何双重陷阱检测机制**：无 MDT、无 unexpected-trap 判定、无 critical-error 状态。
+  handler 临界区发生二次 trap 时，硬件直接用新 trap 的信息覆盖 `mepc`/`mcause`/`mtval`，
+  现场被静默破坏（`machine.adoc` trap 嵌套段的 NOTE 明确警告此风险：恢复数据丢失，甚至
+  无限 trap 循环）。
+- NMI 是 **UNMI**：无条件跳转到实现定义的 M-mode NMI vector，写 `mepc`、`mcause` 置为
+  实现定义值（`norm:nmi_op` / `norm:nmi_mcause_val2`）。SPEC 原文："The NMI can thus
+  overwrite state in an active machine-mode interrupt handler"；NMI 不复位处理器状态
+  （`norm:nmi_no_rst`）。
+- `mnepc`/`mncause`/`mnstatus`/`mnscratch` CSR 与 `MNRET` 指令不存在（仅由 Smrnmi 引入，
+  `norm:Smrnmi_csrs` / `norm:mnret_exist`）。
+
+#### 4.4.2 仅实现 Smrnmi（无 Smdbltrp）
+
+- RNMI **可恢复**：被中断现场保存在独立的 `mnepc`/`mncause`/`mnstatus`，**不覆盖**
+  `mepc`/`mcause`（`norm:rnmi_entry` 等）；`MNRET` 返回并置 `NMIE`（`norm:rnmi_resume`）。
+- **无 MDT、无 unexpected-trap/critical-error 概念**：`machine-double-trap` 段的判定规则
+  （含 `norm:trap_unexp_mnstatus_nmie_0`）随 Smdbltrp 生效，此组合下不适用。
+- **关键行为**：`NMIE=0`（即 RNMI handler 执行期间）在 M-mode 发生异常时，仍按普通 trap
+  投递，只是 `pc` 指向实现定义的 **RNMI 异常 trap handler 地址**
+  （`norm:rnmi_exception_nmie0` / `norm:rnmi_exc_trap_addr`）——即"RNMI handler 内再出事"
+  在此组合下**不致命**，仍有专用 handler 兜底。
+- `MNRET` 不涉及清 MDT：`norm:mstatus_mdt_clr_mnret` 显式以 "When the Smdbltrp extension
+  is implemented" 为前提。
+
+#### 4.4.3 仅实现 Smdbltrp（无 Smrnmi）
+
+- MDT 保护完整生效（复位=1、MDT/MIE 互斥、trap 入口置位）；unexpected trap **只有分支 B**：
+  进入 critical-error 状态，不更新任何架构状态（含 `pc`）、停止执行、屏蔽所有中断（含 NMI）、
+  向平台断言 `critical-error` 信号（`norm:trap_unexp_hndl_no_rnmi`）；平台动作平台相关
+  （`norm:critical_error`）。
+- `mn*` CSR 与 `MNRET` 不存在；NMI 仍是基础 **UNMI**。
+- **与"同时实现"的差异**：RNMI 豁免条款（`norm:trap_unexp_rnmi` /
+  `norm:mstatus_mdt_not_set_rnmi`）显式以 "When the Smrnmi extension is implemented" 为前提。
+  因此此组合下 UNMI 仍是进入 M-mode 的普通 trap，按 `norm:trap_exp` / `norm:trap_unexp_mdt_1`
+  的措辞（"When a trap is to be taken into M-mode"，未对 UNMI 豁免）受 MDT 检查——
+  `MDT=1` 期间到来的 UNMI 同样被判为 unexpected trap，进入 critical-error。
+- Debug `dcsr.cetrig` 集成仍生效（见 §2.7）：critical-error 可改为进入 Debug Mode 由调试器
+  接管，而非断言信号。
+
+#### 4.4.4 两者同时实现
+
+- unexpected trap + `NMIE=1` → **分支 A**：转入 RNMI handler，`mnepc`/`mncause` 写入本应
+  写入 `mepc`/`mcause` 的值，`mnstatus` 记录 M-mode、`NMIE` 清 0
+  （`norm:trap_unexp_hndl_rnmi`）；不提供 `mtval`/`mtval2` 信息（NOTE）。RNMI handler 可经
+  `mncause` 判定"这是一次 double trap"并拿到原始异常码（`norm:mncause_doubletrap`，
+  bit MXLEN-1=0）。
+- unexpected trap + `NMIE=0` → **分支 B**：critical-error（`norm:trap_unexp_hndl_no_rnmi`）。
+- **与"仅 Smrnmi"最关键的行为差异**：`NMIE=0` 时在 M-mode 发生的异常被
+  `norm:trap_unexp_mnstatus_nmie_0` 明确定义为 unexpected trap，而此刻 `NMIE=0`，故直接走
+  分支 B。即"RNMI handler 内再出事"从"普通投递到专用地址"（§4.4.2）升级为**致命的
+  critical-error**，`norm:rnmi_exception_nmie0` 的改投规则不再适用。`smdbltrp.adoc` 开篇
+  亦印证："if a double trap occurs during the RNMI handler's execution, this extension
+  helps transition the hart to a critical error state"。
+- RNMI 自身仍享豁免：RNMI 引起的 trap 不算 unexpected trap、不设 MDT
+  （`norm:trap_unexp_rnmi` / `norm:mstatus_mdt_not_set_rnmi`）。
+- **恢复路径细节**：分支 A 投递不清 MDT（MDT 本就为 1 才触发 double trap）；`MNRET` 仅在
+  返回目标为**非 M** 特权级时清 MDT（`norm:mstatus_mdt_clr_mnret`）。M-mode double trap 的
+  受害上下文本身就在 M-mode，故 RNMI handler 经 `MNRET` 返回 M-mode 时 MDT **不会自动清 0**，
+  恢复执行前须软件显式写清 MDT（并视需要重新置 MIE）。
+
+### 4.5 复位 / 启动阶段的组合差异
+
+两个扩展的控制位复位值都处于"保护/屏蔽"态，组合后直接决定启动阶段的脆弱程度：
+
+| 组合 | `mstatus.MDT` 复位 | `mnstatus.NMIE` 复位 | 复位后软件初始化前，首个进入 M-mode 的 trap |
+|------|:---:|:---:|------|
+| 都未实现 | 不存在 | 不存在 | 正常投递（基础行为） |
+| 仅 Smrnmi | 不存在 | 0（`norm:mnstatus_nmie_rst`） | 正常投递；M-mode 异常 `pc` 改指 RNMI 异常 handler 地址（`norm:rnmi_exception_nmie0`）；RNMI 被屏蔽直至软件置 NMIE（复位 NOTE 给出的初始化窗口） |
+| 仅 Smdbltrp | 1（`norm:mstatus_mdt_rst`） | 不存在 | **直接判为 unexpected trap → critical-error**（无 RNMI 兜底） |
+| 同时实现 | 1 | 0 | **直接判为 unexpected trap，且 NMIE=0 → critical-error**（分支 B） |
+
+因此实现 Smdbltrp 的平台，固件必须在启动最早期（任何可能 trap 的指令之前）显式清 MDT；
+同时实现 Smrnmi 时还须置 `NMIE=1` 以打开分支 A 挽救通道——否则启动阶段任何 trap 都是致命
+的。这也是本仓库框架在 `common/entry.S` 启动早期清 MDT 的原因（见 §8 末尾注）。
 
 ---
 
@@ -280,6 +369,18 @@ Ssdbltrp 是 Smdbltrp 的"姊妹扩展"，处理 **M 以下特权级**（S/HS/VS
 > Ssdbltrp 管 M 以下特权级的双重陷阱（终点是把 double-trap 异常上抛给 M-mode，由固件决定
 > 如何 invoke critical-error handler）。三者共享同一套"Disable-Trap 位 + unexpected trap"
 > 设计范式。
+
+**与 Smdbltrp/Smrnmi 的正交性**：Ssdbltrp 不依赖这两个扩展中的任何一个——
+
+- 未实现 Smdbltrp/Smrnmi 时，S/VS 双重陷阱仍照常向 M-mode 投递 `mcause=16` 异常
+  （`norm:sstatus_sdt_trap`），`medeleg[16]` 只读零（`norm:medeleg_16_no_rd0`）；处置完全由
+  M-mode 固件软件决定（此时不存在硬件 critical-error 状态）。
+- 同时实现 Smdbltrp 时注意级联效应：`mcause=16` 这个 trap 进入 M-mode 本身也受 MDT 检查
+  （`norm:trap_exp` / `norm:trap_unexp_mdt_1`）——若 M-mode handler 恰处临界区（`MDT=1`），
+  这次上抛自身成为 unexpected trap，进而走 RNMI/critical-error 路径。
+- `menvcfg.DTE` 提供**运行时**的"等效未实现"开关：`DTE=0` 时 `sstatus.SDT`/`vsstatus.SDT`/
+  `henvcfg.DTE` 均为只读零（`norm:menvcfg_dte_op`）。这与上述四种实现组合正交——硬件实现
+  了 Ssdbltrp，固件仍可按 hart 用 DTE 将其关闭。
 
 ### 5.2 Hypervisor 扩展（H，已发布）——虚拟化下的双重陷阱
 
@@ -402,3 +503,10 @@ RNMI 前的 `ELP`（`norm:mnstatus_mnpelp_op`）；取 RNMI 时 `MNPELP=ELP` 且
 > 复位后 `mstatus.MDT=1`，M-mode 中任何同步异常都会变成致命 double trap，因此框架在
 > 启动早期（任何可能 trap 的指令之前）显式清 MDT；在需要"主动触发 trap 做探测"的用例中，
 > 也必须先清 MDT，否则会误入 critical-error 而挂死。
+>
+> 对同时声明 Smrnmi 的平台，boot 还须**先置 `mnstatus.NMIE=1`、再清 MDT**（§4.5）：NMIE=0
+> 时 M-mode 异常会绕过 mtvec 改投 RNMI 异常 handler 地址（`norm:rnmi_exception_nmie0`）、
+> 且屏蔽全部中断。`common/entry.S` 在置 NMIE 前把复位 `mnstatus` 快照进 `.data` 段全局
+> `g_reset_mnstatus`（避开随后的 BSS 清零），供复位值用例（`norm:mnstatus_nmie_reset`）断言；
+> `reset_state()` 经 `enable_nmie()` 幂等恢复 NMIE=1。Spike 统一 `SPIKE_ISA` 串因此含 `_smrnmi`
+> 以与 config 声明对齐。

@@ -2,6 +2,20 @@
 # Runs hypervisor extension test suite on Spike/Whisper/Sail with GCC and Clang
 # toolchains.
 # The job FAILS if any statistics/*.csv file is modified after the test run.
+#
+# Runner OS: ubuntu-24.04, and BOTH jobs below must stay on the same image:
+#   - Whisper's pinned commit needs a modern libstdc++: whisper.cpp builds a
+#     std::string from a std::views::split subrange, which only compiles with
+#     the P2210R2 split_view that libstdc++ 12+ exposes in C++20 mode (upstream
+#     README states g++ >= 13). ubuntu-22.04's default g++ 11.4 fails on it
+#     with "no matching function for call to basic_string(_InnerIter,
+#     default_sentinel_t)", and ubuntu-24.04 ships g++ 13.3 + Boost 1.83.
+#   - Spike is built from source in setup-simulators and dynamically links the
+#     build runner's glibc/libstdc++/Boost, so a binary built on 24.04 will not
+#     load on a 22.04 runner (GLIBCXX_3.4.32 / GLIBC_2.36+ are missing there).
+#     hyp-test therefore follows setup-simulators.
+# The cache keys embed the runner label, so changing it invalidates every cache
+# exactly once; CACHE_VERSION does not need bumping for an image change.
 
 name: Priv Test CI
 
@@ -32,7 +46,7 @@ jobs:
   # --------------------------------------------------------------------
   setup-simulators:
     name: Build simulators (spike + sail + whisper)
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
 
     steps:
@@ -47,7 +61,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/.spike
-          key: spike-${{ env.CACHE_VERSION }}-ubuntu-22.04-${{ hashFiles('.github/scripts/install-spike.sh') }}
+          key: spike-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-spike.sh') }}
 
       - name: Build and install Spike
         if: steps.cache-spike.outputs.cache-hit != 'true'
@@ -58,7 +72,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ github.workspace }}/.spike
-          key: spike-${{ env.CACHE_VERSION }}-ubuntu-22.04-${{ hashFiles('.github/scripts/install-spike.sh') }}
+          key: spike-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-spike.sh') }}
 
       # ---- Sail (pre-built binary) ----
       - name: Restore Sail cache
@@ -66,7 +80,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/.sail
-          key: sail-${{ env.CACHE_VERSION }}-ubuntu-22.04-${{ hashFiles('.github/scripts/install-sail.sh') }}
+          key: sail-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-sail.sh') }}
 
       - name: Install Sail RISC-V model
         if: steps.cache-sail.outputs.cache-hit != 'true'
@@ -77,7 +91,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ github.workspace }}/.sail
-          key: sail-${{ env.CACHE_VERSION }}-ubuntu-22.04-${{ hashFiles('.github/scripts/install-sail.sh') }}
+          key: sail-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-sail.sh') }}
 
       # ---- Whisper (built from source) ----
       - name: Restore Whisper cache
@@ -85,7 +99,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/.whisper
-          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-22.04-${{ hashFiles('.github/scripts/install-whisper.sh') }}
+          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-whisper.sh') }}
 
       - name: Build and install Whisper
         if: steps.cache-whisper.outputs.cache-hit != 'true'
@@ -96,7 +110,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ github.workspace }}/.whisper
-          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-22.04-${{ hashFiles('.github/scripts/install-whisper.sh') }}
+          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-whisper.sh') }}
 
   # --------------------------------------------------------------------
   # Per-(simulator, toolchain) regression. Toolchain cache keys include
@@ -106,7 +120,7 @@ jobs:
   hyp-test:
     name: ${{ matrix.simulator }} + ${{ matrix.toolchain }}
     needs: setup-simulators
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 180
     strategy:
       fail-fast: false
@@ -127,7 +141,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/.toolchain
-          key: riscv-toolchain-${{ env.CACHE_VERSION }}-${{ matrix.toolchain }}-ubuntu-22.04-${{ hashFiles('.github/scripts/install-toolchain.sh') }}
+          key: riscv-toolchain-${{ env.CACHE_VERSION }}-${{ matrix.toolchain }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-toolchain.sh') }}
 
       - name: Download and install RISC-V toolchain (${{ matrix.toolchain }})
         if: steps.cache-toolchain.outputs.cache-hit != 'true'
@@ -138,7 +152,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ github.workspace }}/.toolchain
-          key: riscv-toolchain-${{ env.CACHE_VERSION }}-${{ matrix.toolchain }}-ubuntu-22.04-${{ hashFiles('.github/scripts/install-toolchain.sh') }}
+          key: riscv-toolchain-${{ env.CACHE_VERSION }}-${{ matrix.toolchain }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-toolchain.sh') }}
 
       - name: Add toolchain to PATH
         run: echo "${GITHUB_WORKSPACE}/.toolchain/bin" >> "$GITHUB_PATH"
@@ -149,20 +163,24 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/.spike
-          key: spike-${{ env.CACHE_VERSION }}-ubuntu-22.04-${{ hashFiles('.github/scripts/install-spike.sh') }}
+          key: spike-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-spike.sh') }}
           fail-on-cache-miss: true
 
       # Spike's RUNTIME dependencies. install-spike.sh installs them on the
       # setup-simulators runner, but spike actually executes on this fresh
       # runner, so they must be present here too:
-      #   - libboost_regex : spike dynamically links it (fails to load, exit 127)
+      #   - libboost_regex : spike dynamically links it (fails to load, exit 127).
+      #     Installed via the -dev metapackage rather than a versioned runtime
+      #     name (libboost-regex1.74.0 was jammy's): -dev pulls the library
+      #     matching the Boost ABI of this image, so the step survives both
+      #     runner bumps and the Boost version spike was compiled against.
       #   - device-tree-compiler (dtc) : spike shells out to it to compile the
       #     generated device tree ("Failed to run dtc: No such file or directory")
       - name: Install Spike runtime dependencies
         if: matrix.simulator == 'spike'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libboost-regex1.74.0 device-tree-compiler
+          sudo apt-get install -y libboost-regex-dev device-tree-compiler
 
       - name: Add Spike to PATH
         if: matrix.simulator == 'spike'
@@ -180,7 +198,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/.whisper
-          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-22.04-${{ hashFiles('.github/scripts/install-whisper.sh') }}
+          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-whisper.sh') }}
           fail-on-cache-miss: true
 
       - name: Add Whisper to PATH
@@ -199,7 +217,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/.sail
-          key: sail-${{ env.CACHE_VERSION }}-ubuntu-22.04-${{ hashFiles('.github/scripts/install-sail.sh') }}
+          key: sail-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-sail.sh') }}
           fail-on-cache-miss: true
 
       - name: Add Sail to PATH

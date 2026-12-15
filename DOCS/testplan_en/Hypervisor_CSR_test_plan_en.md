@@ -236,7 +236,7 @@ This section lists all specification points (norm IDs) referenced in Groups 1-9 
 | HENV-19 | STCE is read-only zero when not implemented | If Sstc is not implemented, read henvcfg.STCE | Read-only zero |
 | HENV-20 | CBIE=11 CBO.INVAL performs invalidate | henvcfg.CBIE=11, VS-mode executes CBO.INVAL | Performs invalidate operation |
 | HENV-21 | CBIE=10 reserved encoding WARL behavior | Write CBIE=10 (reserved value), read back | WARL: reserved encoding 10b is not preserved |
-| HENV-22 | PMM field read/write (Ssnpm) | Write PMM=00/10/11 and read back; write PMM=01 (reserved) | Legal values writable, reserved value WARL |
+| HENV-22 | PMM field read/write (Ssnpm) | Write PMM=00/10/11 and read back; then write PMM=01 (reserved) | PMM=00 writable; 10/11 are each WARL (`norm:pmlen_mode_depend` lets the supported PMLEN values depend on the effective privilege mode, and `norm:pmlen_illegal_warl` makes enabling an unsupported one an illegal write following WARL semantics), so neither may retain 01 and at least one enabling encoding must stick (`norm:henvcfg_pmm_op`: read-only zero only when Ssnpm is not implemented); PMM=01 must not be retained |
 | HENV-23 | LPE/SSE field read/write | Write LPE/SSE=1 and read back | Writable when implemented; read-only zero when not implemented |
 | HENV-24 | PMM is read-only zero when not implemented | If Ssnpm is not implemented, read henvcfg.PMM | Read-only zero |
 | HENV-25 | CBIE is read-only zero when not implemented | If Zicbom is not implemented, read henvcfg.CBIE | Read-only zero |
@@ -328,7 +328,7 @@ This section lists all specification points (norm IDs) referenced in Groups 1-9 
 | VSIE-18 | vsip.SSIP M-mode writable verification | hideleg[2]=1, M-mode writes vsip(0x244) SSIP=1, reads back | vsip.SSIP=1 |
 | VSIE-19 | vsip alias chain M-mode perspective verification (VSSI) | hideleg[2]=1, hvip.VSSIP=1, M-mode reads vsip | vsip.SSIP=1 |
 | VSIE-20 | vsip alias chain M-mode perspective verification (VSEI) | hideleg[10]=1, hvip.VSEIP=1, M-mode reads vsip | vsip.SEIP=1 (bit 9) |
-| VSIE-21 | hideleg[13] writability probe (Shlcofideleg) | Write hideleg[13]=1, read back to detect | Bit sticks, indicating extension implemented |
+| VSIE-21 | hideleg[13] writability (Shlcofideleg) | Write hideleg[13]=1 and read back, asserting per branch on whether the platform config declares Shlcofideleg | Declared: reads back 1 when set and 0 when cleared; not declared: reads back read-only zero |
 | VSIE-22 | vsip/vsie LCOFI read-only zero when hideleg[13]=0 | hideleg[13]=0, read vsip.LCOFIP and vsie.LCOFIE | Both are 0 |
 
 ---
@@ -419,6 +419,8 @@ The table below indicates which test cases cover each specification point listed
 | `norm:henvcfg_lpe_op` | HENV-23 |
 | `norm:henvcfg_pbmte_op` | HENV-04, HENV-05, HENV-18 |
 | `norm:henvcfg_pmm_op` | HENV-22, HENV-24 |
+| `norm:pmlen_mode_depend` | HENV-22 |
+| `norm:pmlen_illegal_warl` | HENV-22 |
 | `norm:henvcfg_sse_op` | HENV-23 |
 | `norm:henvcfg_stce` | HENV-08, HENV-09, HENV-19, VSTC-04 |
 | `norm:henvcfg_sz_acc_op` | HENV-01 |
@@ -475,4 +477,4 @@ The table below indicates which test cases cover each specification point listed
 | `norm:vsxl_ro` | HSTAT-25 |
 | `norm:vtw_virtinstr` | HSTAT-04 (the implementation-permitted always-trigger virtual-instruction behavior is accepted within HSTAT-04 expectations) |
 
-Notes on uncovered/untestable specification points: every specification point declared in this document has corresponding test cases. Among them, `norm:hstatus_vsxl_32`, `norm:vsstatus_uxl_change`, and `norm:vstimecmp_acc` are conditional specification points (depending on HSXLEN=32, the VSXLEN 32→64 switch, and the RV32 split-access scenario respectively); the corresponding branches are not triggered on RV64 platforms, and only WARL read-back verification is performed within the corresponding basic read/write cases. HENV-18/19 and HENV-24~29 are conditional cases (depending on the read-only-zero semantics when the corresponding extension is not implemented); VSIE-21/22 are conditional cases (depending on the Shlcofideleg probing result).
+Notes on uncovered/untestable specification points: every specification point declared in this document has corresponding test cases. Among them, `norm:hstatus_vsxl_32`, `norm:vsstatus_uxl_change`, and `norm:vstimecmp_acc` are conditional specification points (depending on HSXLEN=32, the VSXLEN 32→64 switch, and the RV32 split-access scenario respectively); the corresponding branches are not triggered on RV64 platforms, and only WARL read-back verification is performed within the corresponding basic read/write cases. HENV-18/19 and HENV-24~29 are conditional cases (depending on the read-only-zero semantics when the corresponding extension is not implemented); VSIE-21/22 are conditional cases (depending on whether the platform config declares Shlcofideleg).

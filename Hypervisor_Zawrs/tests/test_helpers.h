@@ -11,10 +11,12 @@
  * compilation unit.
  *
  * Spec: SPEC/riscv-isa-manual/src/unpriv/zawrs.adoc
- *       (norm:Zawrs_virtual_instr_excp, norm:Zawrs_exec_resume_rules,
+ *       (norm:Zawrs_wrs-nto_stall_exec, norm:Zawrs_virtual_instr_excp,
+ *        norm:Zawrs_exec_resume_rules,
  *        norm:Zawrs_priv_illegal_instr_excp) plus the WFI-rule
- *       bindings in machine.adoc (norm:mstatus_tw_always_illegal) and
- *       hypervisor.adoc (norm:hstatus_vtw_op / norm:vtw_virtinstr).
+ *       bindings in machine.adoc (norm:mstatus_tw_always_illegal,
+ *       norm:xret_clr_lr_resv) and hypervisor.adoc
+ *       (norm:hstatus_vtw_op / norm:vtw_virtinstr).
  */
 
 #ifndef HYPERVISOR_ZAWRS_TEST_HELPERS_H
@@ -42,13 +44,62 @@
 #define WRS_NTO_ENC     0x00D00073UL
 #define WRS_STO_ENC     0x01D00073UL
 
-#define EXEC_WRS_NTO() \
-    ({ asm volatile(".word 0x00D00073" ::: "memory"); })
+/* Bare executor WITHOUT a reservation set - availability probe only.
+ * HZWRS-01 uses it to check that the encoding decodes at all; a
+ * pending locally enabled wake source keeps it from stalling, so no
+ * reservation is needed. Every stall- or TW/VTW-dependent stimulus
+ * must use the EXEC_RSRV_WRS_* executors below instead: without a
+ * valid reservation set the stall condition (a) of
+ * norm:Zawrs_wrs-nto_stall_exec never holds and the bounded-time
+ * exceptions of norm:Zawrs_priv_illegal_instr_excp /
+ * norm:Zawrs_virtual_instr_excp can never fire. */
 #define EXEC_WRS_STO() \
     ({ asm volatile(".word 0x01D00073" ::: "memory"); })
 
 /* Shared reservation-set target for the wrs instructions. */
 static volatile uintptr_t hz_wrs_slot;
+
+/* ===================================================================
+ * In-place reservation-set executors
+ *
+ * The LR that establishes the reservation and the wrs that waits on it
+ * MUST run in the same privilege mode, adjacent inside one asm block,
+ * with no intervening xRET, trap round-trip or tsbi_csr_* proxy call:
+ *
+ *   - machine.adoc norm:xret_clr_lr_resv PERMITS (without requiring)
+ *     xRET to clear any outstanding LR reservation, so a reservation
+ *     built before a privilege switch may or may not survive it and
+ *     the test cannot know which.
+ *   - An invalid reservation removes stall condition (a) of
+ *     norm:Zawrs_wrs-nto_stall_exec; the implementation must then let
+ *     wrs.nto complete at once, so the bounded-time exceptions of
+ *     norm:Zawrs_priv_illegal_instr_excp and
+ *     norm:Zawrs_virtual_instr_excp can never fire. A spec-compliant
+ *     DUT would then fail the case for a defect the test created.
+ *
+ * Keeping both instructions in a single asm block means neither the
+ * compiler nor a privilege round-trip can separate them. The LR result
+ * lands in t0 (clobbered); the slot address arrives as a register
+ * input so the block stays position-independent.
+ *
+ * Executing the LR inside VS/VU-mode is unobstructed: common/entry.S
+ * and common/hyp/hyp_reset.c install a full-address-space NAPOT PMP
+ * entry with R/W/X for S/U/V, and hyp_reset_state() leaves vsatp/hgatp
+ * Bare so the callbacks address hz_wrs_slot physically.
+ * =================================================================== */
+
+#if __riscv_xlen == 64
+#define HZ_LR_INSN(slot)   "lr.d t0, (" slot ")"
+#else
+#define HZ_LR_INSN(slot)   "lr.w t0, (" slot ")"
+#endif
+
+#define EXEC_RSRV_WRS_NTO() \
+    ({ asm volatile(HZ_LR_INSN("%0") "\n\t.word 0x00D00073" \
+                    :: "r"(&hz_wrs_slot) : "t0", "memory"); })
+#define EXEC_RSRV_WRS_STO() \
+    ({ asm volatile(HZ_LR_INSN("%0") "\n\t.word 0x01D00073" \
+                    :: "r"(&hz_wrs_slot) : "t0", "memory"); })
 
 /* ===================================================================
  * Feature availability
@@ -58,25 +109,11 @@ static volatile uintptr_t hz_wrs_slot;
  * using the compile-time ZAWRS_AVAILABLE macro normalized in
  * common/capabilities.h from ZAWRS_SUPPORTED (rvtest_config.h). No
  * wrapper macro is provided. Only the first case (HZWRS-01)
- * additionally probes the DUT (trap-armed wrs.sto in M-mode) to verify
- * the runtime behavior is aligned with the config declaration; no
- * other case probes.
+ * additionally probes the DUT (trap-armed wrs.sto in HS-mode - the T-SBI
+ * S-mode-normal model starts every case in S-mode, which with
+ * ENABLE_HYP is HS-mode) to verify the runtime behavior is aligned with
+ * the config declaration; no other case probes.
  * =================================================================== */
-
-/* ===================================================================
- * Reservation set (Zawrs requires LR, from Zalrsc)
- * =================================================================== */
-
-static inline uintptr_t hz_reserve(void)
-{
-    uintptr_t v;
-#if __riscv_xlen == 64
-    asm volatile("lr.d %0, (%1)" : "=r"(v) : "r"(&hz_wrs_slot) : "memory");
-#else
-    asm volatile("lr.w %0, (%1)" : "=r"(v) : "r"(&hz_wrs_slot) : "memory");
-#endif
-    return v;
-}
 
 /* Write MTIMECMP safely across XLENs. On RV64 a single 64-bit store
  * is atomic. On RV32 a naive low-then-high halfword split can leave
@@ -238,7 +275,15 @@ static inline void hz_clear_vs_soft_pending(void)
  * the watchdog) well before it fires, and short enough to bound a
  * real stall far below any test timeout. The exact value is not
  * critical: any millisecond-order bound satisfies both edges. Kept
- * in sync with WRS_WATCHDOG_TICKS in Zawrs/tests/zawrs_helper.h. */
+ * in sync with WRS_WATCHDOG_TICKS in Zawrs/tests/zawrs_helper.h.
+ *
+ * Lower bound: the watchdog doubles as the hang guard for the TW/VTW
+ * bounded-time cases (hz_check_timeout_trap), where an armed M-timer
+ * is itself a locally enabled pending interrupt and would break stall
+ * condition (c) of norm:Zawrs_wrs-nto_stall_exec before the DUT's
+ * bounded time limit expires. The value must therefore stay well above
+ * any plausible TW/VTW limit (microsecond to millisecond order); do
+ * not lower it. */
 #define HZ_WATCHDOG_TICKS 200000UL
 
 /* Arm the M-timer watchdog. Returns the previous mie so the caller
@@ -273,6 +318,14 @@ static inline void hz_disarm_watchdog(uintptr_t saved_mie)
     hz_write_mtimecmp((uint64_t)-1);
 }
 
+/* True when a trap cause is the watchdog M-timer interrupt (the only
+ * asynchronous cause an armed window may legitimately record). */
+static inline bool hz_cause_is_watchdog(uintptr_t c)
+{
+    return (c & CAUSE_INTERRUPT_BIT) != 0 &&
+           (c & ~CAUSE_INTERRUPT_BIT) == IRQ_M_TIMER;
+}
+
 /* True when the armed trap record is either empty or holds only the
  * watchdog M-timer interrupt (asynchronous, no epc advance). Any
  * synchronous cause - or any asynchronous cause other than the
@@ -284,14 +337,77 @@ static inline bool hz_trap_is_watchdog_only(void)
     if (!trap_was_triggered())
         return true;
     uintptr_t c = trap_get_cause();
-    bool watchdog = (c & CAUSE_INTERRUPT_BIT) != 0 &&
-                    (c & ~CAUSE_INTERRUPT_BIT) == IRQ_M_TIMER;
+    bool watchdog = hz_cause_is_watchdog(c);
     if (!watchdog)
         LOG_E("NON-WATCHDOG TRAP: cause=0x%lx epc=0x%lx tval=0x%lx\n",
               (unsigned long)c,
               (unsigned long)trap_get_epc(),
               (unsigned long)trap_get_tval());
     return watchdog;
+}
+
+/* ===================================================================
+ * Three-state classification of a TW/VTW bounded-time expectation
+ *
+ * norm:Zawrs_priv_illegal_instr_excp and norm:Zawrs_virtual_instr_excp
+ * fire only when wrs.nto "does not complete within an
+ * implementation-specific bounded time limit": the exception is the
+ * product of a real stall, never a decode-time check. Now that the
+ * reservation set is established in place, stall condition (a) of
+ * norm:Zawrs_wrs-nto_stall_exec is guaranteed to hold, so a missing
+ * exception is unambiguous - but a DUT that never intercepts would then
+ * stall forever instead of failing. The run is therefore watchdog-
+ * guarded and the record splits three ways:
+ *
+ *   cause == expected           -> PASS: TW/VTW intercepted the stall.
+ *   watchdog M-timer interrupt  -> FAIL: the hart really stalled on a
+ *                                  valid reservation set, yet the
+ *                                  bounded time limit produced no
+ *                                  exception (TW/VTW path missing, or
+ *                                  a bounded limit longer than the
+ *                                  watchdog bound).
+ *   no trap at all              -> FAIL: wrs.nto completed at once
+ *                                  although the reservation was valid
+ *                                  and nothing was pending, i.e. the
+ *                                  stall semantics are absent.
+ *
+ * Neither failure branch is downgraded to a record: the norm point
+ * stays a hard assertion. HZ_WATCHDOG_TICKS must remain well above the
+ * DUT's bounded time limit, otherwise the watchdog itself becomes the
+ * locally enabled pending interrupt that breaks stall condition (c)
+ * and the exception can never be observed.
+ * =================================================================== */
+static inline void hz_check_timeout_trap(const char *what, uintptr_t expected)
+{
+    if (!trap_was_triggered()) {
+        LOG_E("%s: NO TRAP, NO STALL - wrs.nto completed at once although "
+              "the reservation set was established in place and no locally "
+              "enabled interrupt was pending, so the bounded time limit was "
+              "never reached (expected cause=0x%lx)\n",
+              what, (unsigned long)expected);
+        TEST_ASSERT("TW/VTW bounded-time exception reported", false);
+        return;
+    }
+
+    uintptr_t got = trap_get_cause();
+
+    if (hz_cause_is_watchdog(got)) {
+        LOG_E("%s: STALL NOT INTERCEPTED - the watchdog M-timer (cause=0x%lx) "
+              "broke a real wrs.nto stall on a valid reservation set, but the "
+              "bounded time limit produced no exception (expected "
+              "cause=0x%lx; watchdog bound is %lu ticks)\n",
+              what, (unsigned long)got, (unsigned long)expected,
+              (unsigned long)HZ_WATCHDOG_TICKS);
+        TEST_ASSERT("TW/VTW bounded-time exception reported", false);
+        return;
+    }
+
+    if (got != expected)
+        LOG_E("%s: UNEXPECTED TRAP: cause=0x%lx epc=0x%lx tval=0x%lx "
+              "(expected cause=0x%lx)\n",
+              what, (unsigned long)got, (unsigned long)trap_get_epc(),
+              (unsigned long)trap_get_tval(), (unsigned long)expected);
+    TEST_ASSERT_EQ("TW/VTW bounded-time exception cause", got, expected);
 }
 
 /* ===================================================================
@@ -306,78 +422,100 @@ static inline bool hz_trap_is_watchdog_only(void)
  * VS/VU-mode wrs callbacks (invoked via run_in_vs/vu_mode)
  *
  * hyp_reset_state() leaves vsatp/hgatp in Bare mode, so the callbacks
- * run on physical addresses with no translation. When the instruction
- * traps, the (delegated or M-mode) handler skips it and records the
- * cause; the callback then returns normally via the trampoline ecall.
+ * run on physical addresses with no translation. Every callback builds
+ * the reservation set in place: the LR and the wrs share one asm block
+ * in the target privilege mode, with no xRET between them (see
+ * EXEC_RSRV_WRS_NTO/STO). When the instruction traps, the (delegated
+ * or M-mode) handler skips it and records the cause; the callback then
+ * returns normally via the trampoline ecall.
  * =================================================================== */
 
 static uintptr_t _vs_wrs_nto(uintptr_t arg)
 {
     (void)arg;
-    EXEC_WRS_NTO();
+    EXEC_RSRV_WRS_NTO();
     return 0;
 }
 
 static uintptr_t _vs_wrs_sto(uintptr_t arg)
 {
     (void)arg;
-    EXEC_WRS_STO();
+    EXEC_RSRV_WRS_STO();
     return 0;
 }
 
 static uintptr_t _vu_wrs_nto(uintptr_t arg)
 {
     (void)arg;
-    EXEC_WRS_NTO();
+    EXEC_RSRV_WRS_NTO();
     return 0;
 }
 
 static uintptr_t _vu_wrs_sto(uintptr_t arg)
 {
     (void)arg;
-    EXEC_WRS_STO();
+    EXEC_RSRV_WRS_STO();
     return 0;
 }
 
-/* Run a wrs callback in VS/VU mode with trap arming and assert the
- * expected outcome (cause match, or no trap). */
-static void hz_vs_expect(uintptr_t (*fn)(uintptr_t),
+/* Run a wrs callback in VS/VU mode with the trap record armed and
+ * assert the expected outcome.
+ *
+ * what        - label carried by every diagnostic this run emits, so a
+ *               log line stays attributable without the surrounding
+ *               TEST_BEGIN banner.
+ * expect_trap - true when the case requires the TW/VTW bounded-time
+ *               exception: the run is watchdog-guarded and classified
+ *               by hz_check_timeout_trap(). false when the case only
+ *               requires normal completion, in which the caller must
+ *               already have arranged a deterministic wake source (a
+ *               pending locally enabled interrupt), so no watchdog is
+ *               armed and ANY recorded trap fails. */
+static void hz_vs_expect(const char *what, uintptr_t (*fn)(uintptr_t),
                          bool expect_trap, uintptr_t cause)
 {
+    if (expect_trap) {
+        uintptr_t saved_mie = hz_arm_watchdog();
+        trap_expect_begin();
+        (void)run_in_vs_mode(fn, 0);
+        trap_expect_end();
+        hz_disarm_watchdog(saved_mie);
+        hz_check_timeout_trap(what, cause);
+        return;
+    }
+
     trap_expect_begin();
     (void)run_in_vs_mode(fn, 0);
-    if (expect_trap) {
-        TEST_ASSERT("VS-mode trap triggered", trap_was_triggered());
-        if (trap_was_triggered())
-            TEST_ASSERT_EQ("VS-mode cause", trap_get_cause(), cause);
-    } else {
-        if (trap_was_triggered())
-            LOG_E("UNEXPECTED TRAP: cause=%lu epc=0x%lx tval=0x%lx\n",
-                  (unsigned long)trap_get_cause(),
-                  (unsigned long)trap_get_epc(),
-                  (unsigned long)trap_get_tval());
-        TEST_ASSERT("VS-mode no trap", !trap_was_triggered());
-    }
+    if (trap_was_triggered())
+        LOG_E("%s: UNEXPECTED TRAP: cause=0x%lx epc=0x%lx tval=0x%lx\n",
+              what, (unsigned long)trap_get_cause(),
+              (unsigned long)trap_get_epc(),
+              (unsigned long)trap_get_tval());
+    TEST_ASSERT("VS-mode no trap", !trap_was_triggered());
     trap_expect_end();
 }
 
-static void hz_vu_expect(uintptr_t (*fn)(uintptr_t),
+static void hz_vu_expect(const char *what, uintptr_t (*fn)(uintptr_t),
                          bool expect_trap, uintptr_t cause)
 {
+    if (expect_trap) {
+        uintptr_t saved_mie = hz_arm_watchdog();
+        trap_expect_begin();
+        (void)run_in_vu_mode(fn, 0);
+        trap_expect_end();
+        hz_disarm_watchdog(saved_mie);
+        hz_check_timeout_trap(what, cause);
+        return;
+    }
+
     trap_expect_begin();
     (void)run_in_vu_mode(fn, 0);
-    if (expect_trap) {
-        TEST_ASSERT("VU-mode trap triggered", trap_was_triggered());
-        if (trap_was_triggered())
-            TEST_ASSERT_EQ("VU-mode cause", trap_get_cause(), cause);
-    } else {
-        if (trap_was_triggered())
-            LOG_E("UNEXPECTED TRAP: cause=%lu epc=0x%lx tval=0x%lx\n",
-                  (unsigned long)trap_get_cause(),
-                  (unsigned long)trap_get_epc(),
-                  (unsigned long)trap_get_tval());
-        TEST_ASSERT("VU-mode no trap", !trap_was_triggered());
-    }
+    if (trap_was_triggered())
+        LOG_E("%s: UNEXPECTED TRAP: cause=0x%lx epc=0x%lx tval=0x%lx\n",
+              what, (unsigned long)trap_get_cause(),
+              (unsigned long)trap_get_epc(),
+              (unsigned long)trap_get_tval());
+    TEST_ASSERT("VU-mode no trap", !trap_was_triggered());
     trap_expect_end();
 }
 

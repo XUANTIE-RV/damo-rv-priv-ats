@@ -45,18 +45,23 @@ extern uint8_t __vm_test_region_end[];
  * `make HGATP_MODE=sv39|sv48|sv57` / `VSATP_MODE=...`. */
 
 /* ===================================================================
- * Runtime capability gate
+ * Capability gate
  *
  * The suite needs: H extension, at least 2 PMP entries, granularity
  * fine enough for a 4KB NAPOT region (G <= 10), and mseccfg.MML must
  * not be active (it redefines S/U PMP semantics and is sticky).
+ *
+ * The entry count comes from the platform config declaration
+ * (capabilities.h PLATFORM_PMP_ENTRIES, from UDB_NUM_PMP_ENTRIES), not
+ * from a pmpaddr WARL readback.  A config that omits the declaration
+ * yields PLATFORM_PMP_ENTRIES == 0, so the suite honestly SKIPs.
  * =================================================================== */
 #define REQUIRE_HYP_PMP() do { \
     if (!H_AVAILABLE) { \
         TEST_SKIP("H extension not available"); \
     } \
-    if (pmp_detect_entry_count() < 2) { \
-        TEST_SKIP("need at least 2 PMP entries"); \
+    if (PLATFORM_PMP_ENTRIES < 2) { \
+        TEST_SKIP("platform config declares fewer than 2 PMP entries"); \
     } \
     if (pmp_detect_granularity() > 10) { \
         TEST_SKIP("PMP granularity too coarse for 4KB NAPOT"); \

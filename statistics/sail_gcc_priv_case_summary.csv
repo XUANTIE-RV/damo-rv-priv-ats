@@ -24,7 +24,7 @@ Svade,33,33,0,0
 Svadu,30,30,0,0
 Svnapot,53,53,0,0
 Svinval,37,37,0,0
-Svpbmt,49,46,0,3
+Svpbmt,49,48,0,1
 Svrsw60t59b,25,21,0,4
 Svvptc,15,13,0,2
 Sm_CSR,224,180,0,44
@@ -37,7 +37,7 @@ Smctr,41,0,0,41
 Smdbltrp,38,5,7,26
 Smrnmi,30,0,0,30
 Smstateen,47,33,0,14
-zpm.Smmpm,21,19,2,0
+zpm.Smmpm,21,21,0,0
 zpm.Smnpm,25,25,0,0
 zpm.Ssnpm,24,24,0,0
 pmp,74,73,1,0

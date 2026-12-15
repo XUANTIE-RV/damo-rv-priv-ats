@@ -61,6 +61,10 @@ typedef struct {
  *   - Address encoding (>> 2 for pmpaddr)
  *   - NAPOT size encoding
  *   - pmpcfg byte packing (4 entries per CSR on RV32, 8 on RV64)
+ *
+ * A NAPOT entry whose base is not aligned to its size cannot be encoded
+ * (see pmp_encode_napot()). Such an entry is reported and left untouched,
+ * so a region other than the requested one is never armed.
  */
 void pmp_set_entry(unsigned int index, const pmp_entry_t *entry);
 
@@ -96,12 +100,22 @@ void pmp_set_entries(const pmp_entry_t *entries, unsigned int count,
  * Address Encoding Helpers
  * =================================================================== */
 
+/* Returned by pmp_encode_napot() when (base, size) cannot be encoded. */
+#define PMP_ENCODE_ERROR  ((uintptr_t)-1)
+
 /**
  * pmp_encode_napot - Encode (base, size) for NAPOT mode pmpaddr
  *
  * @base: Region base address (must be naturally aligned to size)
  * @size: Region size (must be power of 2, >= 8 bytes)
- * @return: Value to write to pmpaddr register
+ * @return: Value to write to pmpaddr register, or PMP_ENCODE_ERROR when
+ *          @base is not aligned to the encoded granularity.
+ *
+ * The alignment check is not pedantry: NAPOT records the size in the low
+ * bits of pmpaddr, overwriting the matching low bits of the base. An
+ * unaligned base is therefore not rejected by the encoding itself -- it
+ * silently rounds the window DOWN to the previous boundary, arming a
+ * region that covers neighbouring memory instead of the one requested.
  */
 uintptr_t pmp_encode_napot(uintptr_t base, uint64_t size);
 
@@ -122,11 +136,11 @@ uintptr_t pmp_encode_tor(uintptr_t addr);
 uintptr_t pmp_encode_na4(uintptr_t addr);
 
 /* ===================================================================
- * Hardware Capability Detection
+ * Hardware Capability Parameters
  * =================================================================== */
 
 /**
- * pmp_detect_granularity - Detect PMP granularity G value
+ * pmp_detect_granularity - Measure the PMP granularity G value
  *
  * @return: G value. Minimum region size = 2^(G+2) bytes.
  *          G=0 means 4-byte granularity (NA4 supported).
@@ -134,11 +148,30 @@ uintptr_t pmp_encode_na4(uintptr_t addr);
 unsigned int pmp_detect_granularity(void);
 
 /**
- * pmp_detect_entry_count - Detect number of implemented PMP entries
+ * pmp_detect_entry_count - Number of PMP entries the platform declares
+ *
+ * Returns the config-declared count (capabilities.h PLATFORM_PMP_ENTRIES,
+ * from UDB_NUM_PMP_ENTRIES); 0 when the config omits the declaration.  This
+ * is a compile-time constant, so it is safe to use as a gate and needs no
+ * M-excursion.  Do NOT replace it with a pmpaddr WARL readback: rule 6
+ * forbids capability discovery through a write-then-read-back.
+ *
+ * @return: declared entry count, or 0 when not declared
+ */
+unsigned int pmp_detect_entry_count(void);
+
+/**
+ * pmp_measure_entry_bucket - Measure the DUT's entry-count bucket
+ *
+ * Trap-armed pmpaddr0/pmpaddr16 write-then-read-back classifier.  Its only
+ * legitimate use is as the SUBJECT of an assertion in a case that
+ * cross-checks the DUT against the declaration (Ziccif ZCIF-07) or that
+ * verifies the PMP shape itself (the pmp suite's CAP group).  It must never
+ * feed a SKIP or a gate.
  *
  * @return: 0, 16, or 64
  */
-unsigned int pmp_detect_entry_count(void);
+unsigned int pmp_measure_entry_bucket(void);
 
 /* ===================================================================
  * Boot-time pmpcfg reset snapshot

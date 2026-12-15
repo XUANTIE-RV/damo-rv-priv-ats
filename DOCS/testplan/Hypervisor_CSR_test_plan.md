@@ -236,7 +236,7 @@
 | HENV-19 | STCE 未实现时只读零 | 若 Sstc 未实现，读 henvcfg.STCE | 只读零 |
 | HENV-20 | CBIE=11 CBO.INVAL 执行 invalidate | henvcfg.CBIE=11，VS-mode 执行 CBO.INVAL | 执行 invalidate 操作 |
 | HENV-21 | CBIE=10 保留编码 WARL 行为 | 写 CBIE=10（保留值），读回 | WARL：不保留保留编码 10b |
-| HENV-22 | PMM 字段读写（Ssnpm） | 写 PMM=00/10/11，读回；写 PMM=01（保留） | 合法值可写，保留值 WARL |
+| HENV-22 | PMM 字段读写（Ssnpm） | 写 PMM=00/10/11，读回；再写 PMM=01（保留） | PMM=00 可写；10/11 各自为 WARL（`norm:pmlen_mode_depend` 允许支持的 PMLEN 随特权模式而变，`norm:pmlen_illegal_warl` 使不支持的使能写入成为遵循 WARL 的非法写），故两者均不得保留 01、且至少一个使能编码必须粘滞（`norm:henvcfg_pmm_op`：仅在 Ssnpm 未实现时才只读零）；PMM=01 不得保留 |
 | HENV-23 | LPE/SSE 字段读写 | 写 LPE/SSE=1，读回 | 已实现时可写；未实现时只读零 |
 | HENV-24 | PMM 未实现时只读零 | 若 Ssnpm 未实现，读 henvcfg.PMM | 只读零 |
 | HENV-25 | CBIE 未实现时只读零 | 若 Zicbom 未实现，读 henvcfg.CBIE | 只读零 |
@@ -328,7 +328,7 @@
 | VSIE-18 | vsip.SSIP M-mode 可写验证 | hideleg[2]=1，M-mode 写 vsip(0x244) SSIP=1，读回 | vsip.SSIP=1 |
 | VSIE-19 | vsip alias 链 M-mode 视角验证（VSSI） | hideleg[2]=1, hvip.VSSIP=1，M-mode 读 vsip | vsip.SSIP=1 |
 | VSIE-20 | vsip alias 链 M-mode 视角验证（VSEI） | hideleg[10]=1, hvip.VSEIP=1，M-mode 读 vsip | vsip.SEIP=1（bit 9）|
-| VSIE-21 | hideleg[13] 可写性探测（Shlcofideleg） | 写 hideleg[13]=1，读回检测 | 位粘滞表示扩展已实现 |
+| VSIE-21 | hideleg[13] 可写性（Shlcofideleg） | 写 hideleg[13]=1 后读回，按平台配置是否声明 Shlcofideleg 分叉断言 | 已声明：置 1 读回为 1、清 0 读回为 0；未声明：读回只读零 |
 | VSIE-22 | hideleg[13]=0 时 vsip/vsie LCOFI 只读零 | hideleg[13]=0，读 vsip.LCOFIP 和 vsie.LCOFIE | 两者均为 0 |
 
 ---
@@ -419,6 +419,8 @@
 | `norm:henvcfg_lpe_op` | HENV-23 |
 | `norm:henvcfg_pbmte_op` | HENV-04、HENV-05、HENV-18 |
 | `norm:henvcfg_pmm_op` | HENV-22、HENV-24 |
+| `norm:pmlen_mode_depend` | HENV-22 |
+| `norm:pmlen_illegal_warl` | HENV-22 |
 | `norm:henvcfg_sse_op` | HENV-23 |
 | `norm:henvcfg_stce` | HENV-08、HENV-09、HENV-19、VSTC-04 |
 | `norm:henvcfg_sz_acc_op` | HENV-01 |
@@ -475,4 +477,4 @@
 | `norm:vsxl_ro` | HSTAT-25 |
 | `norm:vtw_virtinstr` | HSTAT-04（实现允许的始终触发 virtual-instruction 行为在 HSTAT-04 预期内接受） |
 
-未被覆盖/不可测规范点说明：本文档声明的规范点均有对应用例。其中 `norm:hstatus_vsxl_32`、`norm:vsstatus_uxl_change`、`norm:vstimecmp_acc` 为条件规范点（分别依赖 HSXLEN=32、VSXLEN 32→64 切换、RV32 分体访问场景），RV64 平台不触发对应分支，仅在对应基本读写用例中做 WARL 读回验证；HENV-18/19、HENV-24~29 为条件用例（依赖对应扩展未实现时的只读零语义）；VSIE-21/22 为条件用例（依赖 Shlcofideleg 探测结果）。
+未被覆盖/不可测规范点说明：本文档声明的规范点均有对应用例。其中 `norm:hstatus_vsxl_32`、`norm:vsstatus_uxl_change`、`norm:vstimecmp_acc` 为条件规范点（分别依赖 HSXLEN=32、VSXLEN 32→64 切换、RV32 分体访问场景），RV64 平台不触发对应分支，仅在对应基本读写用例中做 WARL 读回验证；HENV-18/19、HENV-24~29 为条件用例（依赖对应扩展未实现时的只读零语义）；VSIE-21/22 为条件用例（依赖平台配置是否声明 Shlcofideleg）。

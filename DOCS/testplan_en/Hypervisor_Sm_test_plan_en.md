@@ -17,10 +17,13 @@ This plan is based on the following official RISC-V specifications (local paths)
 - `SPEC/riscv-isa-manual/src/priv/smcntrpmf.adoc` — Smcntrpmf: VSINH/VUINH counting inhibition of mcyclecfg/minstretcfg
 - `SPEC/riscv-isa-manual/src/priv/smcdeleg.adoc` — Smcdeleg: when Smstateen and Smcdeleg/Ssccfg are both implemented, access control of `vsiselect`/`vsireg*` by `mstateen0` bit 60
 - `SPEC/riscv-isa-manual/src/priv/machine.adoc` — PMP (Physical Memory Protection): interaction of PMP with paging (pmp-vmem), PMP constraints on implicit page-table accesses, synchronization requirements after PMP modifications
+- `SPEC/riscv-smmtt/chapter3.adoc` — Smsd (Supervisor Domains): Extension to Behavior of Memory-Management Fences, the SDID augmentation semantics for ASID/VMID
+- `SPEC/riscv-smmtt/chapter4.adoc` — Smmpt (Machine-mode Memory Protection Table): MPT checking isomorphic to VS-stage/G-stage translation, permission determination for the implicit accesses that support two-stage translation, and MXR/HLVX not overriding MPTE permissions
 
-Official repository:
+Official repositories:
 
 - https://github.com/riscv/riscv-isa-manual (files at the above paths within the repository)
+- https://github.com/riscv/riscv-smmtt (Supervisor Domain Access Protection; local `SPEC/riscv-smmtt`, v0.9.0)
 
 ---
 
@@ -29,10 +32,12 @@ Official repository:
 ### Covered Extension Intersections
 
 - **Hypervisor × Smcsrind**: `mstateen0[60]` (CSRIND) control over S-mode (HS-mode) access to `vsiselect`/`vsireg*`; verification that M-mode access is not controlled by state-enable; including the same-source norm from the Smcdeleg perspective (official label `norm:sscsrind_csrs_access_control`, migrated in from `Smcdeleg_test_plan.md`)
-- **Hypervisor × Smctr**: `hstateen0.CTR` control over VS-mode CTR state access; `mstateen0.CTR=0` blocking of `vsctrctl`; MTE external trap recording behavior from VS/VU-mode to M-mode
+- **Hypervisor × Smctr**: `hstateen0.CTR` control over VS-mode CTR state access; `mstateen0.CTR=0` blocking of `vsctrctl`/`vsireg*` and VS-mode CTR access (including the V=1 branch and continued implicit updates); MTE external trap recording behavior from VS/VU-mode to M-mode
 - **Hypervisor × Smcntrpmf**: inhibition of VS/VU-mode cycle/instret counting by the VSINH/VUINH bits of `mcyclecfg`/`minstretcfg`; VSINH/VUINH read-only zero when the H extension is not implemented; orthogonality between `hcounteren` and counting inhibition
 - **Hypervisor × Smstateen**: `mstateen0` control over hstateen CSR access; mstateen0 zero bit propagation to hstateen; blocking of Hypervisor CSRs by the function bits (SE0/ENVCFG/CSRIND/IMSIC/CONTEXT/P1P13); VS/VU-mode virtual-instruction
 - **Hypervisor × PMP**: the final SPA after two-stage translation is still constrained by machine-level PMP (`norm:H_pmp`); PMP constraints on implicit page-table walks (`norm:pmp_with_paging`); synchronization of PMP modifications with G-stage/VS-stage translation caches (HFENCE.GVMA); PMP being the only protection mechanism when hgatp=Bare; HLVX cannot bypass PMP; htval/GVA/SPV reporting semantics on PMP violation traps
+- **Hypervisor × Smsd**: `mmpt.SDID` augmentation of the ASID/VMID operands of `HFENCE.VVMA`/`HFENCE.GVMA` (and the Svinval variants `HINVAL.VVMA`/`HINVAL.GVMA`) — effective VS-level ASID = SDID + VS ASID and effective VMID = SDID + VMID, so translation caches of different supervisor domains sharing the same ASID/VMID values do not invalidate each other; including the paired "switching SDID needs no fence to stop reusing the old domain's cache" and "a fence under the same SDID must invalidate" directions
+- **Hypervisor × Smmpt**: MPT permission checking isomorphic to VS-stage/G-stage translation (`norm:mpt_same_as_stage_trans`); the implicit accesses supporting two-stage translation are checked as an implicit load/store while the exception is reported for the **original access type** (`norm:mpt_implicit_stage_walk`); neither `vsstatus.MXR` nor `HLVX` may override MPTE permissions (`norm:mpt_mxr_hlvx_no_override`); an MPT violation yields an access fault, not a guest page fault
 
 ### Out of Scope for This Document
 
@@ -43,6 +48,10 @@ Official repository:
 - `mstateen0[60]` control over S-mode access to siselect/sireg\* (non-H-extension CSRs) — covered by `Smcsrind_test_plan.md` Group 4
 - Basic functionality of PMP/Smepmp/Spmp in non-Hypervisor scenarios — covered by `pmp_test_plan.md`, `Smepmp_test_plan.md`, `spmp_test_plan.md` respectively
 - The basic scenario of PMP fallback under dual Bare (GBARE-04) and the basic scenario of the SPA after two-stage translation being rejected by PMP (TS-PMP-01) — already covered by `Hypervisor_gstage_test_plan.md` and `Hypervisor_2_stage_test_plan.md`; Group 5 of this plan only supplements the incremental intersection points not covered by them
+- The `mmpt`/`msdcfg` CSR fields and their WARL behavior, SDID/SDIDLEN, MODE encodings, the `MFENCE.PA`/`MINVAL.PA` instructions themselves, and the non-H `SFENCE.VMA` SDID augmentation — covered by `smmtt_smsd_test_plan.md`
+- MPT walk flow, MPTE format and validity, XWR permission encodings, page sizes and NAPOT large pages, and the interaction with PMP — covered by `smmtt_smmpt_test_plan.md`
+- Smsdia (supervisor domain interrupt assignment) and Smsdqosid/CBQRI in H scenarios — covered by `smmtt_smsdia_test_plan.md` and `cbqri_test_plan.md` respectively; no case is created here
+- **Migration note**: FENCE-03/04/07/08 of `smmtt_smsd_test_plan.md` and XACT-02/05/06 of `smmtt_smmpt_test_plan.md` are skipped there as "requiring two-stage translation, owned by the Hypervisor suite"; their normative content is formally taken over by Group 6/Group 7 of this document. Until the `Hypervisor_Smsd`/`Hypervisor_Smmpt` suites exist, those specification points are in a "plan established, implementation pending" state and must not be reported as covered
 
 ---
 
@@ -65,6 +74,13 @@ The following table lists the specification points covered by this plan. Entries
 | `hlvx_pmp_override` | `hypervisor.adoc` | HLVX cannot override machine-level physical memory protection (PMP), so attempting to read memory that PMP designates as execute-only still results in an access-fault exception. |
 | `norm:hlsv_priv` | `hypervisor.adoc` | Each HLV/HLVX/HSV instruction performs an explicit memory access with an effective privilege mode of VS or VU: VU when hstatus.SPVP=0, VS when hstatus.SPVP=1. |
 | `norm:hstatus_spv_op` | `hypervisor.adoc` | The SPV bit is written by the implementation whenever a trap is taken into HS-mode, set to the value of virtualization mode V at the time of the trap. |
+| `norm:smsd_fence_scope` | `riscv-smmtt/chapter3.adoc` | The behavior of the `SFENCE.VMA`, `HFENCE.GVMA`, `HFENCE.VVMA`, `SINVAL.VMA`, `HINVAL.GVMA`, and `HINVAL.VVMA` instructions are affected when the `Smsd` extension is implemented. |
+| `norm:smsd_asid_vmid_augment` | `riscv-smmtt/chapter3.adoc` | The `ASID` and `VMID` arguments of these instructions correspond to the `ASID`s and `VMID`s that are active within the current supervisor domain, which is identified by the `SDID` field of the CSR `mmpt`. The `SDID` augments the `ASID` and `VMID` values to form the effective identifiers used by these instructions. |
+| `norm:smsd_eff_vs_asid` | `riscv-smmtt/chapter3.adoc` | An effective VS-level `ASID` can be considered to be the combination of the `SDID` with the VS-level `ASID`. |
+| `norm:smsd_eff_vmid` | `riscv-smmtt/chapter3.adoc` | An effective `VMID` can be considered to be the combination of the `SDID` with the `VMID`. |
+| `norm:mpt_same_as_stage_trans` | `riscv-smmtt/chapter4.adoc` | Access type permissions -- readable, writable, or executable -- are checked by MPT the same as for VS-stage and G-stage translation. |
+| `norm:mpt_implicit_stage_walk` | `riscv-smmtt/chapter4.adoc` | For a memory access made to support VS-stage or G-stage address translation (such as a read/write to a VS-stage page table or a G-stage page table), permissions are checked as though for an implicit load or store, not for the original access type. However, any exception is always reported for the original access type (instruction, load, or store/AMO). |
+| `norm:mpt_mxr_hlvx_no_override` | `riscv-smmtt/chapter4.adoc` | The MXR mechanisms or the use of HLVX instruction cannot be used to affect or override the interpretation of permissions encoded in memory-protection-table entries. |
 
 ---
 
@@ -153,12 +169,16 @@ Note: vsiselect/vsireg* are CSRs introduced by the H extension and are only avai
 - `norm:hstateen_ctr`: If the H extension is implemented and `mstateen0.CTR=1`, the `hstateen0.CTR` bit controls access to supervisor CTR state when V=1; when `mstateen0.CTR=0`, `hstateen0.CTR` is read-only zero
 - `norm:hstateen_vs`: When `hstateen0.CTR=0`, VS-mode access to CTR state and SCTRCLR raises a virtual-instruction exception
 - `norm:hstateen0_CTR0-V1_op`: When `hstateen0.CTR=0`, qualified control transfers during V=1 still implicitly update the entry registers and `sctrstatus`
-- `norm:mstateen_ctr0_except1`: `mstateen0.CTR=0` blocks access to `vsctrctl`
+- `norm:mstateen_ctr0_except1`: `mstateen0.CTR=0` blocks access to `vsctrctl` (including VS-mode access, which raises illegal-instruction rather than virtual-instruction)
+- `norm:mstateen_ctr0_except2`: `mstateen0.CTR=0` blocks access to `sireg*` (siselect 0x200..0x2FF) and `vsireg*` (vsiselect 0x200..0x2FF)
+- `norm:mstateen_ctr0_except3`: `mstateen0.CTR=0` blocks execution of SCTRCLR (including VS-mode)
+- `norm:mstateen_ctr0_qualified_transfer`: when `mstateen0.CTR=0`, qualified control transfers executed in privilege modes less privileged than M-mode (including V=1) still implicitly update the entry registers and `sctrstatus`
 - `norm:exttrap_vsm`: External traps from VS-mode to M-mode require MTE + STE
 - `norm:exttrap_vum`: External traps from VU-mode to M-mode require MTE + STE + vsctrctl.STE
 - `norm:exttrap_implreq`: If the H extension is implemented, `vsctrctl.STE` must be implemented
+- `norm:exttrap_ctrtarget0`: In records for external traps, `ctrtarget.PC` is 0
 
-**Test Scope**: Verify the behavior of the Smctr extension under Hypervisor scenarios, including `hstateen0.CTR` control over VS-mode CTR state access, `mstateen0.CTR=0` blocking of `vsctrctl`, and MTE external trap recording behavior from VS/VU-mode to M-mode.
+**Test Scope**: Verify the behavior of the Smctr extension under Hypervisor scenarios, including `hstateen0.CTR` control over VS-mode CTR state access, `mstateen0.CTR=0` blocking of `vsctrctl`/`vsireg*` and VS-mode CTR access/SCTRCLR (the V=1 branch) with continued implicit updates, and MTE external trap recording behavior from VS/VU-mode to M-mode.
 
 > **Note**: The tests in this group are extracted from `Smctr_test_plan.md` Groups 2/3 and specifically target cases that depend on the H extension. The H extension and the Smctr extension must both be available.
 
@@ -178,16 +198,25 @@ Note: vsiselect/vsireg* are CSRs introduced by the H extension and are only avai
 | SMCTR-MODE-07 | HCROSS-SMCTR-10 | MTE external trap recording (VS→M) |
 | SMCTR-MODE-08 | HCROSS-SMCTR-11 | MTE external trap recording (VU→M, requires MTE+STE+vsSTE) |
 | SMCTR-MODE-09 | HCROSS-SMCTR-12 | External trap VU→M not recorded without vsSTE |
+| — (new) | HCROSS-SMCTR-13 | mstateen0.CTR=0 blocks VS-mode access to sctrctl |
+| — (new) | HCROSS-SMCTR-14 | mstateen0.CTR=0 blocks HS-mode access to vsireg* |
+| — (new) | HCROSS-SMCTR-15 | mstateen0.CTR=0 blocks VS-mode access to sireg* |
+| — (new) | HCROSS-SMCTR-16 | mstateen0.CTR=0 blocks VS-mode execution of SCTRCLR |
+| — (new) | HCROSS-SMCTR-17 | Implicit updates continue with mstateen0.CTR=0 and V=1 |
 
 ### Test Case List
 
 #### 2.1 mstateen0.CTR Control over Hypervisor CSRs
 
-**Spec Reference**: `norm:mstateen_ctr0_except1`
+**Spec Reference**: `norm:mstateen_ctr0_except1`, `norm:mstateen_ctr0_except2`, `norm:mstateen_ctr0_except3`
 
 | Test ID | Test Name | Test Description | Expected Result | Spec Reference |
 |---------|-----------|------------------|-----------------|----------------|
 | HCROSS-SMCTR-01 | mstateen0.CTR=0 blocks S-mode access to vsctrctl | mstateen0.CTR=0, HS-mode attempts to read vsctrctl | illegal-instruction exception raised (cause=2) | `norm:mstateen_ctr0_except1` |
+| HCROSS-SMCTR-13 | mstateen0.CTR=0 blocks VS-mode access to sctrctl | mstateen0.CTR=0, VS-mode attempts to read sctrctl (actually vsctrctl) | illegal-instruction exception raised (cause=2): mstateen gating takes precedence over the V=1 virtual-instruction rule | `norm:mstateen_ctr0_except1` |
+| HCROSS-SMCTR-14 | mstateen0.CTR=0 blocks HS-mode access to vsireg* | mstateen0.CTR=0, HS-mode sets vsiselect=0x200 then reads vsireg | illegal-instruction exception raised (cause=2) | `norm:mstateen_ctr0_except2` |
+| HCROSS-SMCTR-15 | mstateen0.CTR=0 blocks VS-mode access to sireg* | mstateen0.CTR=0, VS-mode sets siselect=0x200 then reads sireg (actually vsireg) | illegal-instruction exception raised (cause=2) | `norm:mstateen_ctr0_except2` |
+| HCROSS-SMCTR-16 | mstateen0.CTR=0 blocks VS-mode execution of SCTRCLR | mstateen0.CTR=0, VS-mode executes SCTRCLR | illegal-instruction exception raised (cause=2) | `norm:mstateen_ctr0_except3` |
 
 #### 2.2 hstateen0.CTR Access Control
 
@@ -210,16 +239,26 @@ Note: vsiselect/vsireg* are CSRs introduced by the H extension and are only avai
 
 | Test ID | Test Name | Test Description | Expected Result | Spec Reference |
 |---------|-----------|------------------|-----------------|----------------|
-| HCROSS-SMCTR-10 | MTE external trap recording (VS→M) | mctrctl.M=0, MTE=1, sctrctl.STE=1, VS-mode raises a trap to M-mode | the external trap is recorded (requires MTE and STE) | `norm:exttrap_vsm` |
-| HCROSS-SMCTR-11 | MTE external trap recording (VU→M, requires MTE+STE+vsSTE) | mctrctl.M=0, MTE=1, sctrctl.STE=1, vsctrctl.STE=1, VU-mode raises a trap to M-mode | the external trap is recorded (requires all three TE bits set) | `norm:exttrap_vum` |
+| HCROSS-SMCTR-10 | MTE external trap recording (VS→M) | mctrctl.M=0, MTE=1, sctrctl.STE=1, VS-mode raises a trap to M-mode | the external trap is recorded (requires MTE and STE), and ctrtarget.PC=0 in the record | `norm:exttrap_vsm`, `norm:exttrap_ctrtarget0` |
+| HCROSS-SMCTR-11 | MTE external trap recording (VU→M, requires MTE+STE+vsSTE) | mctrctl.M=0, MTE=1, sctrctl.STE=1, vsctrctl.STE=1, VU-mode raises a trap to M-mode | the external trap is recorded (requires all three TE bits set), and ctrtarget.PC=0 in the record | `norm:exttrap_vum`, `norm:exttrap_ctrtarget0` |
 | HCROSS-SMCTR-12 | External trap VU→M not recorded without vsSTE | mctrctl.M=0, MTE=1, STE=1, vsctrctl.STE=0, VU-mode raises a trap to M-mode | the external trap is not recorded (vsctrctl.STE not set) | `norm:exttrap_vum` |
 
+#### 2.4 Implicit Updates with mstateen0.CTR=0 (V=1)
+
+**Spec Reference**: `norm:mstateen_ctr0_qualified_transfer`
+
+| Test ID | Test Name | Test Description | Expected Result | Spec Reference |
+|---------|-----------|------------------|-----------------|----------------|
+| HCROSS-SMCTR-17 | Implicit updates continue with mstateen0.CTR=0 and V=1 | mstateen0.CTR=0, M-mode directly writes vsctrctl.S=1 (M-mode access is not subject to state-enable control), VS-mode performs control transfers, M-mode checks the entry registers | the entry registers and sctrstatus are still implicitly updated (access gating does not affect recording) | `norm:mstateen_ctr0_qualified_transfer` |
+
 > [!NOTE]
-> - The tests in this group verify the behavior of the Smctr extension under Hypervisor scenarios. All tests must detect the availability of the H extension at runtime via `HAS_H_EXT()`; if unavailable, TEST_SKIP.
+> - The tests in this group verify the behavior of the Smctr extension under Hypervisor scenarios. Extension availability is determined by compile-time config capability macros: `H_AVAILABLE` for the H extension and `SMCTR_AVAILABLE` for Smctr (normalized from `H_SUPPORTED`/`SMCTR_SUPPORTED` in `config/<platform>/rvtest_config.h` via `common/capabilities.h`); TEST_SKIP when not declared, with no runtime probing.
 > - HCROSS-SMCTR-01 is migrated from `Smctr_test_plan.md` Group 2 and verifies the blocking of `vsctrctl` (a CSR introduced by the H extension) by `mstateen0.CTR=0`. The exception raised is illegal-instruction (cause=2), because this is M-mode's control over S-mode.
+> - HCROSS-SMCTR-13~16 verify the V=1 branch of `mstateen0.CTR=0` gating: `norm:mstateen_ctr0_except1/2/3` applies to all privilege modes less privileged than M-mode (including VS/VU), raising illegal-instruction (cause=2) rather than virtual-instruction (cause=22) — mstateen gating takes precedence over the V=1 rule. VU-mode follows the same rule as VS-mode; this group verifies VS-mode as the representative. Case 14 completes the `vsireg*` part of `norm:mstateen_ctr0_except2` (HS-mode perspective).
+> - HCROSS-SMCTR-17 complements HCROSS-SMCTR-09: case 09 verifies continued implicit updates during V=1 with `hstateen0.CTR=0` (mstateen granted), while case 17 verifies that implicit updates likewise continue during V=1 with `mstateen0.CTR=0` (`norm:mstateen_ctr0_qualified_transfer`). Both gating levels only block explicit access and do not affect hardware recording. In case 17, vsctrctl.S is written directly by M-mode (M-mode is not subject to state-enable control).
 > - HCROSS-SMCTR-02~09 are migrated from `Smctr_test_plan.md` Group 2 and verify the `hstateen0.CTR` control over VS-mode CTR state access. Core rule: with `hstateen0.CTR=0`, VS-mode access to CTR state raises virtual-instruction (cause=22), not illegal-instruction. This differs from the illegal-instruction raised with `mstateen0.CTR=0` — because M-mode has already granted access (mstateen0=1), but HS-mode chooses not to grant it (hstateen0=0).
 > - HCROSS-SMCTR-09 verifies the key semantics: even when `hstateen0.CTR=0` blocks VS-mode's **explicit access** to CTR CSRs, qualified control transfers executed during V=1 still **implicitly update** the entry registers and `sctrstatus`. This prevents the hypervisor from interfering with the guest's transfer recording by disabling CTR.
-> - HCROSS-SMCTR-10~12 are migrated from `Smctr_test_plan.md` Group 3 and verify MTE external trap recording under Hypervisor scenarios. VS→M requires MTE+STE; VU→M requires MTE+STE+vsctrctl.STE (all three TE bits). This reflects the dependency of external trap recording on the TE bits of intermediate modes.
+> - HCROSS-SMCTR-10~12 are migrated from `Smctr_test_plan.md` Group 3 and verify MTE external trap recording under Hypervisor scenarios. VS→M requires MTE+STE; VU→M requires MTE+STE+vsctrctl.STE (all three TE bits). This reflects the dependency of external trap recording on the TE bits of intermediate modes. The recorded branches (10/11) additionally assert `ctrtarget.PC=0` in the record (`norm:exttrap_ctrtarget0`); "not recorded" assertions must be judged by the entry signature (whether a record with ctrtarget.PC==0 exists), not by the global WRPTR delta (ordinary control transfers legally advance WRPTR while source-mode recording is enabled).
 > - Difference from Group 4 (HCROSS-SMSTA): Group 4 verifies the function bits of `hstateen0` such as SE0/ENVCFG/CSRIND, while this group verifies the `hstateen0.CTR` bit's control over CTR state.
 
 ---
@@ -401,6 +440,127 @@ The tests in this group verify the behavior of the Smstateen extension under Hyp
 
 ---
 
+## Group 6. Hypervisor × Smsd Cross Tests
+
+**Spec basis**:
+- `norm:smsd_fence_scope`: the behavior of `SFENCE.VMA`, `HFENCE.GVMA`, `HFENCE.VVMA`, `SINVAL.VMA`, `HINVAL.GVMA` and `HINVAL.VVMA` is affected when the `Smsd` extension is implemented.
+- `norm:smsd_asid_vmid_augment`: the ASID and VMID arguments of these instructions correspond to the ASIDs and VMIDs active within the current supervisor domain, which is identified by the `SDID` field of `mmpt`; SDID augments the ASID and VMID values to form the effective identifiers used by these instructions.
+- `norm:smsd_eff_vs_asid`: an effective VS-level ASID can be considered to be the combination of the SDID with the VS-level ASID.
+- `norm:smsd_eff_vmid`: an effective VMID can be considered to be the combination of the SDID with the VMID.
+
+**Test responsibility**: verify SDID augmentation on the **two-stage translation identifiers** (VS-level ASID, VMID). The non-H S/HS-level ASID augmentation is covered by FENCE-01/02/05/06 of Group 7 in `smmtt_smsd_test_plan.md`; this group takes over FENCE-03/04/07/08, which that plan skips as "requiring two-stage translation".
+
+> **Assertability premise (design constraint for this group, must read)**
+>
+> After a PTE modification with no fence executed in the owning domain, an implementation may **either** keep using the old cached translation **or** use the new one (the same reasoning as the NOTE of HCROSS-PMP-07 in Group 5.3). Therefore:
+> - **Assertable (must hold)**: after executing the corresponding fence in the SDID=n context, the PTE change must become visible in that domain; the fence instructions themselves must remain legal and their privilege requirements must be unchanged by Smsd.
+> - **Not assertable (diagnostic only)**: after executing a fence under SDID=1 and returning to SDID=0, "still observing the old translation" is **not** a spec requirement — an implementation that flushes globally conforms equally. Cross-SDID "did not flush" may only be recorded as diagnostic information and explained in the report; it must **never** be written as an ASSERT, otherwise a conforming implementation would be reported as failing.
+>
+> This constraint directly determines the shape of the cases in this group: the assertions are carried by "the forward synchronization must take effect", while "cross-domain isolation" is a diagnostic observation. Should hard verification of tag isolation ever be required, it would need an implementation-specific observable interface into the translation cache (not defined by this SPEC) and is out of scope for this plan.
+
+> **Prerequisites**:
+> - Compile-time capability gating: `H_AVAILABLE && SMSD_AVAILABLE` (project rule 6, no runtime probing).
+> - At least two usable SDID values (0 and 1) are needed, i.e. SDIDLEN >= 1. **SDIDLEN must come from the platform config declaration** (e.g. `SMSD_SDIDLEN` in `platform_config.h`) and be derived through `capabilities.h`; the WARL runtime probe `smsd_probe_sdidlen()` must not be used for gating.
+> - The SDID context is established the same way as the existing FENCE-06: `MMPT_WRITE(MMPT_MAKE(MMPT_MODE_BARE, sdid, 0))` — with MODE=Bare no MPT is active, but the SDID still tags the current supervisor domain and takes part in the fence identifier augmentation; each case must restore the original `mmpt` on exit.
+> - Two-stage translation is built through `common/vm` (both `vsatp` and `hgatp` non-Bare), reusing the mapping infrastructure of `Hypervisor_2_stage_test_plan.md`.
+> - `.insn` encoding macros for `HINVAL.VVMA`/`HINVAL.GVMA` must be added (the existing `test_helpers.h` only provides `SINVAL_VMA`/`SFENCE_W_INVAL`/`SFENCE_INVAL_IR` and `HFENCE_VVMA`/`HFENCE_GVMA`).
+
+### Test Case List
+
+#### Group 6.1: HFENCE.VVMA and the Effective VS-level ASID
+
+| Test ID | Test Name | Test Description | Expected Result | Spec Reference |
+|---------|-----------|------------------|-----------------|----------------|
+| HCROSS-SMSD-01 | HFENCE.VVMA(VS ASID) synchronizes under a non-zero SDID | SDID=1 context, two-stage translation ready; the VS-stage PTE is first set R-only so a VS-mode store raises a guest page fault; it is then upgraded to RW and `HFENCE.VVMA x0, vs_asid` is executed, followed by another VS-mode store | The first store reports a guest page fault (cause=23); after the fence the store succeeds (returns 0) | `norm:smsd_asid_vmid_augment`, `norm:smsd_eff_vs_asid` |
+| HCROSS-SMSD-02 | HFENCE.VVMA(x0,x0) flushes every VS ASID under a non-zero SDID | Same as 01 but using `HFENCE.VVMA x0, x0` (no VS ASID qualifier), with one pending upgrade established under each of two different VS ASIDs | Both VS ASID upgrades become visible after the fence | `norm:smsd_asid_vmid_augment` |
+| HCROSS-SMSD-03 | Cross-SDID isolation observation (diagnostic, not asserted) | Establish and cache a VS-stage translation under SDID=0 (R-only, store faults), upgrade it to RW, switch to SDID=1 and execute `HFENCE.VVMA x0, vs_asid`, then switch back to SDID=0 (executing no fence) and issue a VS-mode store | Record whether the store succeeds or faults; **both outcomes conform**. The report must state that whether the implementation tags translation caches by SDID cannot be decided by this case | `norm:smsd_eff_vs_asid` (diagnostic) |
+
+#### Group 6.2: HFENCE.GVMA and the Effective VMID
+
+| Test ID | Test Name | Test Description | Expected Result | Spec Reference |
+|---------|-----------|------------------|-----------------|----------------|
+| HCROSS-SMSD-04 | HFENCE.GVMA(VMID) synchronizes under a non-zero SDID | SDID=1 context with `hgatp` active; the G-stage PTE is first R-only so a VS-mode store raises a guest page fault (cause=23); it is then upgraded to RW and `HFENCE.GVMA x0, vmid` is executed, followed by another VS-mode store | The first attempt reports cause=23; after the fence the store succeeds | `norm:smsd_asid_vmid_augment`, `norm:smsd_eff_vmid` |
+| HCROSS-SMSD-05 | HFENCE.GVMA(x0,x0) flushes every VMID under a non-zero SDID | Same as 04 but using `HFENCE.GVMA x0, x0`, with one pending upgrade established under each of two different VMIDs | Both VMID upgrades become visible after the fence | `norm:smsd_eff_vmid` |
+| HCROSS-SMSD-06 | Cross-SDID same-VMID isolation observation (diagnostic, not asserted) | Under SDID=0 establish and cache a G-stage translation with VMID=m, modify the G-stage PTE, switch to SDID=1 (still VMID=m) and execute `HFENCE.GVMA x0, m`, then switch back to SDID=0 and access | Record the outcome; both conform. The report states that the tagging behavior of effective VMID = SDID + VMID cannot be decided here | `norm:smsd_eff_vmid` (diagnostic) |
+
+#### Group 6.3: Svinval Variants and Instruction Legality
+
+| Test ID | Test Name | Test Description | Expected Result | Spec Reference |
+|---------|-----------|------------------|-----------------|----------------|
+| HCROSS-SMSD-07 | HINVAL.VVMA/HINVAL.GVMA batched sequence under a non-zero SDID | SDID=1 context, with one pending VS-stage upgrade and one pending G-stage upgrade; execute the batched sequence `SFENCE.W.INVAL` then `HINVAL.VVMA`/`HINVAL.GVMA` then `SFENCE.INVAL.IR`, and access afterwards | Both upgrades are visible once the sequence completes; no assertion is made on intermediate states (Svinval permits batched deferral) | `norm:smsd_fence_scope` |
+| HCROSS-SMSD-08 | Smsd does not change the privilege requirements of HFENCE.*/HINVAL.* | Under an SDID=1 context, execute `HFENCE.VVMA`, `HFENCE.GVMA`, `HINVAL.VVMA` and `HINVAL.GVMA` from HS-mode, VS-mode and VU-mode respectively | HS-mode execution raises no exception; VS/VU-mode execution reports virtual-instruction (cause=22) or illegal-instruction (cause=2) per the H extension rules, identical to the SDID=0 verdict | `norm:smsd_fence_scope`, `norm:smsd_asid_vmid_augment` |
+
+> [!NOTE]
+> - The assertion direction of HCROSS-SMSD-01/02/04/05/07 is "after the fence the change **must** become visible", which the specification mandates; the converse ("without a fence the change must not become visible") must not be asserted.
+> - HCROSS-SMSD-03/06 are the only isolation-direction cases in this group and are diagnostic-only per the assertability premise above. An implementation that flushes globally must not be reported as FAIL.
+> - HCROSS-SMSD-08 rules out one class of implementation error: misreading SDID augmentation as a change to the instruction encoding or to its privilege requirements. Its cause assertions must be compared against an SDID=0 baseline taken within the same binary, so that differences in the H extension's own delegation setup are not mistaken for an Smsd problem.
+> - The distinction between guest page faults and page faults follows the Group 5 convention: VS-stage/G-stage translation failures report 20/21/23, and the `hstatus.SPV`/`mstatus.MPV` assertion is chosen according to the delivery privilege level.
+> - Each case must restore `mmpt` (including SDID), `vsatp`, `hgatp` and `hstatus` on exit, and execute `HFENCE.GVMA x0,x0` to clean the test environment's own translation caches so later cases are not polluted.
+> - Suggested implementation: a standalone suite `Hypervisor_Smsd` with `ENABLE_HYP=1`, `ENABLE_VM=1` and `ENABLE_SMMTT=1` in its Makefile, reusing `common/vm` and `common/smmtt`; test file `tests/test_hyp_smsd_fence.c`.
+
+---
+
+## Group 7. Hypervisor × Smmpt Cross Tests
+
+**Spec basis**:
+- `norm:mpt_same_as_stage_trans`: access type permissions — readable, writable, executable — are checked by the MPT the same as for VS-stage and G-stage translation.
+- `norm:mpt_implicit_stage_walk`: for a memory access made to support VS-stage or G-stage address translation (such as a read/write to a VS-stage or G-stage page table), permissions are checked as though for an implicit load or store, not for the original access type; however, any exception is always reported for the original access type (instruction, load, or store/AMO).
+- `norm:mpt_mxr_hlvx_no_override`: the MXR mechanisms or the use of the HLVX instruction cannot be used to affect or override the interpretation of permissions encoded in memory-protection-table entries.
+- Prerequisites: `norm:mpt_lkup_active` (from `smmtt_smmpt_test_plan.md`) — the lookup happens only when the effective privilege mode is not M-mode, so VS/VU-mode accesses are necessarily MPT-checked; `norm:mpt_lkup_step7` — when the requested access is not allowed, an access-fault is raised for the original access type.
+
+**Test responsibility**: verify MPT behavior in two-stage translation scenarios. This group takes over XACT-02 (HLVX), XACT-05 (VS-stage walk is MPT-checked) and XACT-06 (G-stage walk is MPT-checked) from `smmtt_smmpt_test_plan.md`, which skips them as "requiring an ENABLE_HYP + ENABLE_VM build", and extends XACT-01 (MXR) from the S-mode to the `vsstatus.MXR` VS-mode context.
+
+> **Prerequisites**:
+> - Compile-time capability gating: `H_AVAILABLE && SMMPT_AVAILABLE` (project rule 6).
+> - The MPT must map the 32 MiB block containing the firmware and stacks (a level-1 RWX leaf, see `smmpt_begin()` in `smmtt.Smmpt/tests/test_helpers.h`); otherwise VS/VU-mode cannot even fetch the stimulus code. This defect did occur in practice in the Smsd suite.
+> - The MPT test-target region must live in a **different pn[1] slot** from the firmware baseline (32 MiB alignment, see `.mpt_test_region` in `smmtt.Smmpt/kernel.ld`); otherwise the baseline leaf would grant the target too and the permission-tightening cases could observe nothing.
+> - The physical pages carrying the VS-stage/G-stage page tables must be tightenable by the MPT individually, i.e. the page-table pool must also lie outside the baseline slot.
+> - PMP must be fully granted (`PMP_ENTRY_FULL(PMP_RWX)`) so that the MPT is the only possible rejection source; `pmp_encode_napot()` now rejects a base that is not aligned to its size, so any NAPOT region constructed here must have a naturally aligned base.
+> - Every MPT modification must be followed by `MFENCE.PA` (or a `MINVAL.PA` sequence) before the checked access is triggered. The `MFENCE.PA`/`MINVAL.PA` funct7 values are DUT-measured (see `common/smmtt/smmtt_insn.h`), not official SPEC numbers, and the report must say so.
+
+### Test Case List
+
+#### Group 7.1: MPT Constraints on the Final SPA after Two-Stage Translation (Explicit Accesses)
+
+| Test ID | Test Name | Test Description | Expected Result | Spec Reference |
+|---------|-----------|------------------|-----------------|----------------|
+| HCROSS-SMMPT-01 | VS-mode load rejected by the MPT | Both translation stages grant access; the final SPA of the target has XWR=000 (or R=0) in the MPT; VS-mode load | Load access fault (cause=5), and not in {13, 21} (not a page fault / guest page fault) | `norm:mpt_same_as_stage_trans` |
+| HCROSS-SMMPT-02 | VS-mode store rejected by the MPT | Same as above with the target MPTE R-only; VS-mode store | Store access fault (cause=7), and not in {15, 23} | `norm:mpt_same_as_stage_trans` |
+| HCROSS-SMMPT-03 | VS-mode fetch rejected by the MPT | The final SPA of the target code page has X=0 in the MPT; VS-mode jumps there to execute | Instruction access fault (cause=1), and not in {12, 20}; when undelegated the trap is delivered to M-mode reporting `mstatus.MPV==1` | `norm:mpt_same_as_stage_trans` |
+| HCROSS-SMMPT-04 | VU-mode access rejected by the MPT | Same configuration as 01, `hstatus.SPVP=0`, VU-mode load | Load access fault (cause=5); if that cause is delegated to HS (`hedeleg`), the trap is delivered to HS-mode with `hstatus.SPV==1` | `norm:mpt_same_as_stage_trans`, `norm:mpt_lkup_active` |
+
+#### Group 7.2: MPT Constraints on Implicit Page-Table Walks
+
+| Test ID | Test Name | Test Description | Expected Result | Spec Reference |
+|---------|-----------|------------------|-----------------|----------------|
+| HCROSS-SMMPT-05 | VS-stage page-table walk is MPT-checked and the exception follows the original access type | All page-table permissions in both stages are granted; the final SPA carrying the VS-stage page table is set R=0 in the MPT; the same walk is then triggered once by a VS-mode **load** and once by a VS-mode **fetch** | The load-triggered attempt reports cause=5 and the fetch-triggered attempt reports cause=1, i.e. the exception follows the **original access type**, not the implicit load type; neither is a guest page fault | `norm:mpt_implicit_stage_walk` |
+| HCROSS-SMMPT-06 | G-stage page-table walk is MPT-checked | The SPA carrying the G-stage page table (the `hgatp` root or a mid level) is set R=0 in the MPT, and a G-stage walk is triggered with an HLV load from HS-mode (`hgatp` active, V=0) | Load access fault (cause=5). HLV is used instead of an explicit VS-mode access for the same reason as HCROSS-PMP-06: it avoids the trampoline fetch faulting on entry to VS with no way to recover | `norm:mpt_implicit_stage_walk`, `norm:mpt_same_as_stage_trans` |
+| HCROSS-SMMPT-07 | Implicit walks are permission-checked as an implicit load (an R-only page-table page still supports a fetch-type access) | The SPA carrying the VS-stage page table is set **R-only** (W=0, X=0) in the MPT, and a VS-mode fetch of a VA mapped through that page table is executed | The fetch succeeds (the page-table page needs only R for the implicit read), and does not fail because that page has X=0; as a control, setting the same page to X-only (R=0) must make the identical fetch report cause=1 | `norm:mpt_implicit_stage_walk` |
+
+#### Group 7.3: MXR and HLVX Cannot Override the MPT
+
+| Test ID | Test Name | Test Description | Expected Result | Spec Reference |
+|---------|-----------|------------------|-----------------|----------------|
+| HCROSS-SMMPT-08 | vsstatus.MXR=1 cannot override the MPT | The target page has X=1, R=0 in both translation stages and likewise R=0/X=1 in the MPT; a VS-mode load is first attempted with `vsstatus.MXR=0` and then with `vsstatus.MXR=1` | With MXR=0 the load reports a translation-level load page fault (cause=13); with MXR=1 the translation permits reading an execute-only page, so the only remaining rejection is the MPTE and the load reports a load access fault (cause=5) | `norm:mpt_mxr_hlvx_no_override` |
+| HCROSS-SMMPT-09 | HLVX cannot override the MPT | The target page has X=1, R=0, U=1 in both translation stages and R=0/X=1 in the MPT; with `hstatus.SPVP=0` (VU effective privilege) HS-mode executes HLVX on that page | Load access fault (cause=5). Verify first that HLVX succeeds while the MPT grants R (sanity), then that it fails with R withdrawn, then that it succeeds again after R is restored — the same three-step attribution isolation as HCROSS-PMP-08 | `norm:mpt_mxr_hlvx_no_override`, `norm:hlsv_priv` |
+
+#### Group 7.4: Exception Reporting and the Virtualized Context
+
+| Test ID | Test Name | Test Description | Expected Result | Spec Reference |
+|---------|-----------|------------------|-----------------|----------------|
+| HCROSS-SMMPT-10 | An MPT access fault is not converted into a guest page fault, and the virtualized origin is reported correctly | Reuse the rejection configuration of 01~04 and trigger it under both an "undelegated" and an "`hedeleg`/`medeleg` delegated to HS" configuration | Undelegated: delivered to M-mode with cause in {1,5,7} and `mstatus.MPV==1`. Delegated: delivered to HS-mode with the same cause and `hstatus.SPV==1`. In no case does the cause fall in {20,21,23}, since the page-fault to guest-page-fault conversion of `norm:H_vm_gpatrans` does not cover access faults | `norm:mpt_same_as_stage_trans`, `norm:hstatus_spv_op` |
+
+> [!NOTE]
+> - The key assertion of this group is structurally identical to Group 5 (PMP): an MPT violation yields an **access fault** (1/5/7), not a page fault (12/13/15) or a guest page fault (20/21/23), because two-stage translation already succeeded and the failure occurs in the physical-address permission check that follows it.
+> - HCROSS-SMMPT-05 is the highest-resolution case in the group: `norm:mpt_implicit_stage_walk` explicitly requires the permission check to be an implicit load/store while the exception is reported for the original access type, so the very same denied walk must yield **different causes** (5 and 1) depending on whether a load or a fetch triggered it. An implementation reporting one cause for both does not conform to the SPEC; the case must stay FAIL and be reported, never relaxed.
+> - The positive/negative pair of HCROSS-SMMPT-07 (R-only lets a fetch-type walk through, X-only rejects it) rules out the common implementation error of checking the implicit access against the original access type. Note that W-only cannot serve as the negative side because XWR=010 is a reserved encoding (`norm:mpte_xwr_enc`), so X-only (100) is used instead.
+> - When tightening an MPT entry for a page-table page, confirm that the page does not carry any mapping the test environment itself needs (trampoline, stack, MPT tables); otherwise the failure mode seen in the Smsd suite reappears, where the stimulus faults on its own instruction fetch outside the assertion window and aborts the whole run. The construction order must be: build and verify all mappings first, then tighten the target page, then trigger the checked access.
+> - `MFENCE.PA` is required after any MPT modification; if two-stage page tables were modified as well, `SFENCE.VMA`/`HFENCE.GVMA` are additionally required to synchronize translation caches. The two kinds of synchronization are not interchangeable.
+> - No runtime probing of hardware capability (rule 6): the presence of H, Smmpt and Svinval is taken from compile-time macros, and the MPT mode (Smmpt43/52/64) from the config declaration; a WARL readback may serve only as a case's own verification assertion.
+> - Suggested implementation: a standalone suite `Hypervisor_Smmpt` with `ENABLE_HYP=1`, `ENABLE_VM=1`, `ENABLE_SMMTT=1` and `ENABLE_PMP=1`; its `kernel.ld` must provide both a 32 MiB-aligned MPT test region and a separate page-table pool.
+
+---
+
 ## Test Priorities
 
 | Priority | Test Group | Covered Test IDs | Rationale |
@@ -408,10 +568,16 @@ The tests in this group verify the behavior of the Smstateen extension under Hyp
 | P1 (Important) | Group 4 (Smstateen) | HCROSS-SMSTA-01~14 | hstateen control and VS/VU-mode exception behavior are key guarantees of Hypervisor state isolation |
 | P1 (Important) | Group 1 (Smcsrind) | HCROSS-SMCSRIND-01~08 | mstateen0[60] access control over virtualization CSRs (vsiselect/vsireg*) is a key guarantee of security isolation |
 | P1 (Important) | Group 2.2 (hstateen0.CTR) | HCROSS-SMCTR-02~09 | hstateen0.CTR control over VS-mode CTR access is a guarantee of virtualization state isolation |
+| P1 (Important) | Group 2.1/2.4 (mstateen0.CTR V=1) | HCROSS-SMCTR-13~17 | the V=1 gating branch of mstateen0.CTR=0 and continued implicit updates are key guarantees of M-level isolation |
 | P2 (Recommended) | Group 2.1 (mstateen0.CTR Hyp) | HCROSS-SMCTR-01 | mstateen0.CTR blocking of vsctrctl |
 | P2 (Recommended) | Group 2.3 (MTE Hyp) | HCROSS-SMCTR-10~12 | MTE external trap recording behavior in VS/VU-mode |
 | P1 (Important) | Group 5.1/5.2 (PMP intersection) | HCROSS-PMP-01~06 | `norm:H_pmp` and `norm:pmp_with_paging` are the last line of defense of guest memory isolation; the exception type distinction between explicit accesses and implicit page-table walks is a frequent implementation error point |
 | P2 (Recommended) | Group 5.3/5.4 (PMP synchronization and HLVX) | HCROSS-PMP-07~08 | translation cache PMP attribute synchronization and HLVX boundary behavior; dependent on implementation cache structures and relatively platform-specific |
+| P1 (Important) | Group 7.1/7.2 (MPT intersection) | HCROSS-SMMPT-01~07 | `norm:mpt_same_as_stage_trans` and `norm:mpt_implicit_stage_walk` are the last layer of guest physical memory isolation; "an implicit walk reports the exception for the original access type" is a frequent implementation error point |
+| P1 (Important) | Group 6.1/6.2 (SDID fence synchronization) | HCROSS-SMSD-01/02/04/05 | effective VS ASID / VMID = SDID + ASID/VMID is the base semantics of translation isolation across supervisor domains, and currently has no coverage anywhere in the tree |
+| P2 (Recommended) | Group 7.3/7.4 (MXR/HLVX and exception reporting) | HCROSS-SMMPT-08~10 | boundary behavior and virtualized-context marking; depends on the two-stage translation infrastructure |
+| P2 (Recommended) | Group 6.3 (Svinval variants and fence legality) | HCROSS-SMSD-07/08 | depends on Svinval; the legality case rules out "SDID augmentation misimplemented as a change to the encoding or privilege requirements" |
+| P3 (Diagnostic only) | Group 6 isolation observations | HCROSS-SMSD-03/06 | the outcome is not a conformance verdict; it only documents the implementation's translation-cache tagging behavior in the report |
 
 > Note: For the test cases of Smcntrpmf (Group 3) (PMF-CSR-05, PMF-CYC-08/09, PMF-INS-06/07, PMF-CTR-04, HCROSS-PMF-01), it is recommended to follow the priorities in `Smcntrpmf_test_plan.md`.
 
@@ -419,7 +585,7 @@ The tests in this group verify the behavior of the Smstateen extension under Hyp
 
 ## Key Considerations
 
-1. **Extension detection**: All tests must detect the availability of the required extensions (H, Smcsrind, Smctr, Smcntrpmf, Smstateen, etc.) at runtime; if unavailable, TEST_SKIP.
+1. **Extension detection**: All tests must detect the availability of the required extensions (H, Smcsrind, Smctr, Smcntrpmf, Smstateen, etc.); if unavailable, TEST_SKIP. Group 2 (Smctr) in particular is gated by compile-time capability macros (`H_AVAILABLE`/`SMCTR_AVAILABLE`) with no runtime probing; see that group's NOTE.
 
 2. **state-enable hierarchy control**: `mstateen` controls HS-mode and below's access to extension state (raising illegal-instruction), while `hstateen` controls VS/VU-mode access (raising virtual-instruction). The two operate independently; when M-mode grants access (mstateen=1) but HS-mode does not (hstateen=0), VS/VU-mode raises virtual-instruction (cause=22).
 
@@ -428,6 +594,12 @@ The tests in this group verify the behavior of the Smstateen extension under Hyp
 4. **Distinguishing virtual-instruction from illegal-instruction**: Test assertions must use accurate cause constants.
 
 5. **Exception type distinction of the PMP intersection**: regardless of explicit accesses or implicit page-table walks, PMP violations report access faults (1/5/7); guest page faults (20/21/23) arise only from translation failures themselves (invalid page-table entries/insufficient permissions), and the page fault→guest page fault conversion of `norm:H_vm_gpatrans` does not cover access faults. After modifying PMP, synchronization fences (SFENCE.VMA and HFENCE.GVMA) must be executed per the specification.
+
+6. **SDID fence cases may only assert the forward synchronization**: after a PTE modification with no fence executed in the owning domain, an implementation may use either the old cached translation or the new one, and both conform. Group 6 therefore always asserts "after the fence the change must become visible", while the cross-SDID "was not invalidated" direction is recorded as a diagnostic only (HCROSS-SMSD-03/06) and must never be written as an ASSERT. This constraint shares its origin with the NOTE of HCROSS-PMP-07 in Group 5.3.
+
+7. **Attribution isolation between the MPT and PMP intersections**: violations of both yield access faults and cannot be told apart by cause. The Group 7 prerequisites require PMP to be fully granted (`PMP_ENTRY_FULL(PMP_RWX)`) so the MPT is the only possible rejection source; Group 5 requires the converse, i.e. the MPT fully granted. When constructing a NAPOT region the base must be naturally aligned to its size — `pmp_encode_napot()` now reports an error and refuses to program the entry when the base is misaligned, after an incident where a 32 KiB-aligned base requesting a 256 KiB NAPOT shifted the window downwards and swept the top of the M-mode stack into a locked deny entry.
+
+8. **The MPT baseline must be established before any tightening**: once a non-Bare `mmpt` is active, every VS/VU/S/U-mode access (including the stimulus code's own instruction fetches and stack accesses) goes through an MPT walk. Any Group 6/Group 7 case that activates an MPT must therefore first install a level-1 RWX leaf covering the 32 MiB block holding the firmware and stacks, and place the test-target region in a different pn[1] slot; otherwise the stimulus faults on its own instruction fetch outside the assertion window and aborts the entire run, which is what actually happened in the Smsd suite.
 
 ---
 
@@ -440,6 +612,8 @@ The tests in this group verify the behavior of the Smstateen extension under Hyp
 - `smcntrpmf.adoc` — Smcntrpmf (Cycle and Instret Privilege Mode Filtering) Extension
 - `smcdeleg.adoc` — Smcdeleg and Ssccfg Counter Delegation Extensions
 - `machine.adoc` — Machine-Level ISA (including the PMP chapter and pmp-vmem: interaction of PMP with paging)
+- `SPEC/riscv-smmtt/chapter3.adoc` — Smsd: Supervisor Domains (including the "Extension to Behavior of Memory-Management Fences" section, SDID augmentation of ASID/VMID)
+- `SPEC/riscv-smmtt/chapter4.adoc` — Smmpt: Machine-mode Memory Protection Table (including MPT checking isomorphic to VS/G-stage translation, permission determination for implicit accesses, and MXR/HLVX not overriding MPTE permissions)
 - PMP chapter (within `machine.adoc`) — Physical Memory Protection
 - `DOCS/testplan/Smcsrind_test_plan.md` — Smcsrind Machine Mode test plan
 - `DOCS/testplan/Smctr_test_plan.md` — Smctr Machine Mode test plan
@@ -453,6 +627,8 @@ The tests in this group verify the behavior of the Smstateen extension under Hyp
 - `DOCS/testplan/Hypervisor_Exceptions_test_plan.md` — Hypervisor exceptions and trap subset test plan
 - `DOCS/testplan/Hypervisor_2_stage_test_plan.md` — Two-stage translation test plan
 - `DOCS/testplan/Hypervisor_gstage_test_plan.md` — G-stage standalone test plan
+- `DOCS/testplan/smmtt_smsd_test_plan.md` — Smsd standalone test plan (non-Hypervisor scenarios; its FENCE-03/04/07/08 are taken over by Group 6 of this plan)
+- `DOCS/testplan/smmtt_smmpt_test_plan.md` — Smmpt standalone test plan (non-Hypervisor scenarios; its XACT-02/05/06 are taken over by Group 7 of this plan, and the VS-mode variant of XACT-01 is HCROSS-SMMPT-08)
 - `ideas/hypervisor_gap.md` — Hypervisor test gap analysis
 
 ---
@@ -476,13 +652,17 @@ The following table indicates which test cases cover each specification point in
 | `norm:stateen_illegal_state_access` | HCROSS-SMSTA-13, HCROSS-SMSTA-14 |
 | `norm:sscsrind_csrs_access_control` | HCROSS-SMCSRIND-01~08 (see the Sscsrind Group of `Hypervisor_Ss_test_plan.md` for the same-source verification from the VS-mode perspective; the same rule is also stated in `smcdeleg.adoc`, migrated in from `Smcdeleg_test_plan.md`) |
 | `norm:hypervisor_impl_csrs_access_control` | HCROSS-SMCSRIND-09~11 (see the Sscsrind Group of `Hypervisor_Ss_test_plan.md` for the same-source verification from the VS-mode perspective) |
-| `norm:mstateen_ctr0_except1` | HCROSS-SMCTR-01 |
+| `norm:mstateen_ctr0_except1` | HCROSS-SMCTR-01, HCROSS-SMCTR-13 |
+| `norm:mstateen_ctr0_except2` | HCROSS-SMCTR-14, HCROSS-SMCTR-15 |
+| `norm:mstateen_ctr0_except3` | HCROSS-SMCTR-16 |
+| `norm:mstateen_ctr0_qualified_transfer` | HCROSS-SMCTR-17 |
 | `norm:hstateen_ctr` | HCROSS-SMCTR-02, HCROSS-SMCTR-03, HCROSS-SMCTR-04~09 |
 | `norm:hstateen_vs` | HCROSS-SMCTR-04~08 (see the Ssctr Group of `Hypervisor_Ss_test_plan.md` for the same-source verification from the VS-mode perspective) |
 | `norm:hstateen0_CTR0-V1_op` | HCROSS-SMCTR-09 |
 | `norm:exttrap_vsm` | HCROSS-SMCTR-10 |
 | `norm:exttrap_vum` | HCROSS-SMCTR-11, HCROSS-SMCTR-12 |
 | `norm:exttrap_implreq` | HCROSS-SMCTR-10~12 (vsctrctl.STE implementation prerequisite) |
+| `norm:exttrap_ctrtarget0` | HCROSS-SMCTR-10, HCROSS-SMCTR-11 (ctrtarget.PC=0 in external trap records) |
 | `norm:unimplemented_mode_bits` | PMF-CSR-05 |
 | `norm:counter_inhibited_behavior` | PMF-CYC-08, PMF-CYC-09, PMF-INS-06, PMF-INS-07, HCROSS-PMF-01 |
 | `hcounteren_vs_vu_control` | PMF-CTR-04, HCROSS-PMF-01 |
@@ -492,5 +672,12 @@ The following table indicates which test cases cover each specification point in
 | `hyp_hfence_gvma_pmp_sync` | HCROSS-PMP-07 |
 | `norm:hgatp_mode_bare` | — (the basic scenarios are covered by GBARE-04/05 of `Hypervisor_gstage_test_plan.md`; this plan does not create duplicate cases) |
 | `hlvx_pmp_override` | HCROSS-PMP-08 |
-| `norm:hlsv_priv` | HCROSS-PMP-08 (VU effective privilege premise) |
-| `norm:hstatus_spv_op` | the SPV/MPV assertion premise of all PMP violation cases in Group 5.1/5.2 |
+| `norm:hlsv_priv` | HCROSS-PMP-08 (VU effective privilege premise), HCROSS-SMMPT-09 |
+| `norm:hstatus_spv_op` | the SPV/MPV assertion premise of all PMP violation cases in Group 5.1/5.2; HCROSS-SMMPT-10 |
+| `norm:smsd_fence_scope` | HCROSS-SMSD-07, HCROSS-SMSD-08 |
+| `norm:smsd_asid_vmid_augment` | HCROSS-SMSD-01, HCROSS-SMSD-02, HCROSS-SMSD-04, HCROSS-SMSD-08 |
+| `norm:smsd_eff_vs_asid` | HCROSS-SMSD-01, HCROSS-SMSD-03 (diagnostic) |
+| `norm:smsd_eff_vmid` | HCROSS-SMSD-04, HCROSS-SMSD-05, HCROSS-SMSD-06 (diagnostic) |
+| `norm:mpt_same_as_stage_trans` | HCROSS-SMMPT-01~04, HCROSS-SMMPT-06, HCROSS-SMMPT-10 |
+| `norm:mpt_implicit_stage_walk` | HCROSS-SMMPT-05, HCROSS-SMMPT-06, HCROSS-SMMPT-07 |
+| `norm:mpt_mxr_hlvx_no_override` | HCROSS-SMMPT-08, HCROSS-SMMPT-09 |

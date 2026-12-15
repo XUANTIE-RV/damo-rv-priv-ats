@@ -675,6 +675,7 @@ The following table lists the core specification points covered by this plan. En
 - `norm:exttrap_vshs`: VS→HS external traps require `sctrctl.STE`
 - `norm:exttrap_vuhs`: VU→HS external traps require `sctrctl.STE + vsctrctl.STE`
 - `norm:exttrap_vuvs`: VU→VS external traps require `vsctrctl.STE`
+- `norm:exttrap_ctrtarget0`: In records for external traps, `ctrtarget.PC` is 0
 - `norm:ctr_freeze_vs`: VS-mode freeze behavior is determined by LCOFIFRZ/BPFRZ in `vsctrctl`
 - `norm:sctrdepth_mode`: VS-mode/VU-mode access to `sctrdepth` raises virtual-instruction
 - `norm:sctrclr_exceptions`: VU-mode execution of SCTRCLR raises virtual-instruction
@@ -721,6 +722,8 @@ The following table lists the core specification points covered by this plan. En
 | SSCTR-SEA-02 | HCROSS-SSCTR-30 | VS-mode detects CTR accessibility |
 | SSCTR-SEA-06 | HCROSS-SSCTR-31 | VS-mode sctrstatus access with hstateen0.CTR=0 |
 | SSCTR-SEA-07 | HCROSS-SSCTR-32 | VS-mode SCTRCLR execution with hstateen0.CTR=0 |
+| — (new) | HCROSS-SSCTR-33 | sctrdepth not governed by hstateen0.CTR (VS-mode) |
+| — (new) | HCROSS-SSCTR-34 | sctrdepth not governed by hstateen0.CTR (VU-mode) |
 
 ### Test Case List
 
@@ -751,18 +754,20 @@ The following table lists the core specification points covered by this plan. En
 | HCROSS-SSCTR-12 | VU-mode access to sctrdepth raises an exception | VU-mode attempts to access sctrdepth | virtual-instruction exception raised (cause=22) | `norm:sctrdepth_mode` |
 | HCROSS-SSCTR-13 | vsireg* and sireg* access the same state | HS-mode sets vsiselect=0x200 and writes a value via vsireg; then sets siselect=0x200 and reads via sireg | reads the same value (shared entry register state) | `norm:vsiselect_op` |
 | HCROSS-SSCTR-14 | VU-mode execution of SCTRCLR raises an exception | VU-mode executes SCTRCLR | virtual-instruction exception raised (cause=22) | `norm:sctrclr_exceptions` |
+| HCROSS-SSCTR-33 | sctrdepth not governed by hstateen0.CTR (VS-mode) | mstateen0.CTR=1, hstateen0.CTR=0, VS-mode accesses sctrdepth | virtual-instruction exception still raised (cause=22): sctrdepth is not in the list of supervisor CTR state governed by hstateen0.CTR; its VS/VU trapping is independent of the hstateen0.CTR value | `norm:sctrdepth_mode` |
+| HCROSS-SSCTR-34 | sctrdepth not governed by hstateen0.CTR (VU-mode) | mstateen0.CTR=1, hstateen0.CTR=0, VU-mode accesses sctrdepth | virtual-instruction exception still raised (cause=22) | `norm:sctrdepth_mode` |
 
 #### 8.3 VS/VU-mode External Trap Recording
 
-**Spec Reference**: `norm:exttrap_vshs`, `norm:exttrap_vuhs`, `norm:exttrap_vuvs`
+**Spec Reference**: `norm:exttrap_vshs`, `norm:exttrap_vuhs`, `norm:exttrap_vuvs`, `norm:exttrap_ctrtarget0`
 
 | Test ID | Test Name | Test Description | Expected Result | Spec Reference |
 |---------|-----------|------------------|-----------------|----------------|
-| HCROSS-SSCTR-15 | VS→HS external trap requires STE | sctrctl.S=0, vsctrctl.S=1, sctrctl.STE=1, VS-mode raises a trap to HS-mode | the external trap is recorded | `norm:exttrap_vshs` |
+| HCROSS-SSCTR-15 | VS→HS external trap requires STE | sctrctl.S=0, vsctrctl.S=1, sctrctl.STE=1, VS-mode raises a trap to HS-mode | the external trap is recorded, and ctrtarget.PC=0 in the record | `norm:exttrap_vshs`, `norm:exttrap_ctrtarget0` |
 | HCROSS-SSCTR-16 | VS→HS external trap not recorded with STE=0 | sctrctl.S=0, vsctrctl.S=1, sctrctl.STE=0, VS-mode raises a trap to HS-mode | the external trap is not recorded | `norm:exttrap_vshs` |
-| HCROSS-SSCTR-17 | VU→VS external trap requires vsctrctl.STE | vsctrctl.S=0, vsctrctl.U=1, vsctrctl.STE=1, VU-mode raises a trap to VS-mode | the external trap is recorded | `norm:exttrap_vuvs` |
+| HCROSS-SSCTR-17 | VU→VS external trap requires vsctrctl.STE | vsctrctl.S=0, vsctrctl.U=1, vsctrctl.STE=1, VU-mode raises a trap to VS-mode | the external trap is recorded, and ctrtarget.PC=0 in the record | `norm:exttrap_vuvs`, `norm:exttrap_ctrtarget0` |
 | HCROSS-SSCTR-18 | VU→VS external trap not recorded with vsSTE=0 | vsctrctl.S=0, vsctrctl.U=1, vsctrctl.STE=0, VU-mode raises a trap to VS-mode | the external trap is not recorded | `norm:exttrap_vuvs` |
-| HCROSS-SSCTR-19 | VU→HS external trap requires STE + vsSTE | sctrctl.S=0, sctrctl.STE=1, vsctrctl.U=1, vsctrctl.STE=1, VU-mode raises a trap to HS-mode | the external trap is recorded | `norm:exttrap_vuhs` |
+| HCROSS-SSCTR-19 | VU→HS external trap requires STE + vsSTE | sctrctl.S=0, sctrctl.STE=1, vsctrctl.U=1, vsctrctl.STE=1, VU-mode raises a trap to HS-mode | the external trap is recorded, and ctrtarget.PC=0 in the record | `norm:exttrap_vuhs`, `norm:exttrap_ctrtarget0` |
 | HCROSS-SSCTR-20 | VU→HS not recorded without vsSTE | sctrctl.S=0, sctrctl.STE=1, vsctrctl.U=1, vsctrctl.STE=0, VU-mode raises a trap to HS-mode | the external trap is not recorded | `norm:exttrap_vuhs` |
 
 #### 8.4 VS-mode Freeze Behavior (vsctrctl Control)
@@ -799,14 +804,17 @@ The following table lists the core specification points covered by this plan. En
 | HCROSS-SSCTR-32 | VS-mode SCTRCLR execution with hstateen0.CTR=0 | hstateen0.CTR=0, VS-mode executes SCTRCLR | virtual-instruction raised | `norm:hstateen_vs` |
 
 > [!NOTE]
-> - The tests in this group verify the behavior of the Ssctr extension under Hypervisor scenarios. All tests must detect the availability of the H extension at runtime via `HAS_H_EXT()`; if unavailable, TEST_SKIP.
+> - The tests in this group verify the behavior of the Ssctr extension under Hypervisor scenarios. Extension availability is determined by compile-time config capability macros: `H_AVAILABLE` for the H extension and `SSCTR_AVAILABLE` for Ssctr (normalized from `H_SUPPORTED`/`SSCTR_SUPPORTED` in `config/<platform>/rvtest_config.h` via `common/capabilities.h`); TEST_SKIP when not declared, with no runtime probing.
 > - HCROSS-SSCTR-01~10 are migrated from `Ssctr_test_plan.md` Group 2, verifying the basic functionality of the `vsctrctl` CSR. `vsctrctl` is a CSR introduced by the H extension; it replaces `sctrctl` when V=1, and does not affect behavior when V=0.
 > - HCROSS-SSCTR-11~14 are migrated from `Ssctr_test_plan.md` Groups 3/5, verifying VS/VU-mode access restrictions on CTR CSRs. VS/VU-mode access to `sctrdepth` and execution of SCTRCLR raise virtual-instruction (cause=22). HCROSS-SSCTR-13 verifies that `vsireg*` and `sireg*` share the same set of CTR entry register state (there is no separate entry register set when V=1).
-> - HCROSS-SSCTR-15~20 are migrated from `Ssctr_test_plan.md` Group 8, verifying VS/VU-mode external trap recording. External trap recording depends on the TE bits of intermediate modes: VS→HS requires sctrctl.STE; VU→VS requires vsctrctl.STE; VU→HS requires sctrctl.STE + vsctrctl.STE (both TE bits must be set).
+> - HCROSS-SSCTR-33~34 verify that `sctrdepth` is not in the list of supervisor CTR state governed by `hstateen0.CTR`: even with `hstateen0.CTR=0`, VS/VU-mode access to `sctrdepth` still raises virtual-instruction per `norm:sctrdepth_mode`, independent of the `hstateen0.CTR` value (the SPEC states this explicitly in the NOTE of the State Enable Access Control section).
+> - **Breakpoint-delegation precondition**: HCROSS-SSCTR-17/18/21/22/28/29 use a breakpoint exception delegated to S/VS as the stimulus, which requires medeleg[3] to be writable. Breakpoint delegatability is implementation-defined (Sdtrig reentrancy option 2 hard-wires medeleg[3] to 0; norm:medeleg_mideleg_warl allows implementations to subset the delegatable traps), so it is taken from the platform declaration `BREAKPOINT_DELEG_SUPPORTED` (normalized to `BREAKPOINT_DELEG_AVAILABLE` via `common/capabilities.h`); these cases TEST_SKIP when it is not declared.
+> - **LCOFI preconditions**: HCROSS-SSCTR-23 (real HPM-overflow LCOFI trapping to VS) additionally depends on Shlcofideleg (mideleg[13]/hideleg[13] writable, explicitly optional per the smcdeleg NOTE) and on the platform counting-event declaration, gated at compile time by `SHLCOFIDELEG_AVAILABLE` and `SSCOFPMF_COUNTING_AVAILABLE` respectively; TEST_SKIP when not declared. HCROSS-SSCTR-24 (virtual LCOFI) delivers via the hvien/hvip path of AIA VSLevel "Virtual interrupts for VS level": with hideleg[13]=0 and hvien[13]=1, vsip[13] aliases hvip[13]; the LCOFI bits of hvien/hvip must be implemented and writable when Smcdeleg/Ssccfg + Sscofpmf + Smaia/Ssaia + H are all declared (norm:ssccfg_lcofi_hvip_hvien), and mstateen0.AIA must be opened before accessing them.
+> - HCROSS-SSCTR-15~20 are migrated from `Ssctr_test_plan.md` Group 8, verifying VS/VU-mode external trap recording. External trap recording depends on the TE bits of intermediate modes: VS→HS requires sctrctl.STE; VU→VS requires vsctrctl.STE; VU→HS requires sctrctl.STE + vsctrctl.STE (both TE bits must be set). The recorded branches (15/17/19) additionally assert `ctrtarget.PC=0` in the record (`norm:exttrap_ctrtarget0`); "not recorded" assertions must be judged by the entry signature (whether a record with ctrtarget.PC==0 exists), not by the global WRPTR delta (ordinary control transfers legally advance WRPTR while source-mode recording is enabled).
 > - HCROSS-SSCTR-21~24 are migrated from `Ssctr_test_plan.md` Group 12, verifying that VS-mode Freeze behavior is controlled by BPFRZ/LCOFIFRZ in `vsctrctl` (not `sctrctl`). Note: when trapping to HS-mode, freeze is determined by `sctrctl.BPFRZ` (HCROSS-SSCTR-28).
 > - HCROSS-SSCTR-25~29 are migrated from `Ssctr_test_plan.md` Group 13, verifying the configuration source selection on virtualized mode transitions. Core rules: source-mode enable is determined by the xctrctl corresponding to that mode (VS-mode uses vsctrctl, HS-mode uses sctrctl); freeze is determined by the xctrctl of the trap destination mode (trapping to VS-mode uses vsctrctl, trapping to HS-mode uses sctrctl).
 > - HCROSS-SSCTR-30~32 are migrated from `Ssctr_test_plan.md` Group 14, verifying the `hstateen0.CTR` control over VS-mode CTR access. With `hstateen0.CTR=0`, VS-mode access to CTR state raises virtual-instruction (cause=22), not illegal-instruction.
-> - Difference from Smctr Group 2 (HCROSS-SMCTR) in `Hypervisor_Sm_test_plan.md`: the Smctr group verifies, from the M-mode perspective, the control of `mstateen0.CTR` and `hstateen0.CTR` over lower privilege levels, and MTE external trap recording to M-mode; this group verifies, from the S-mode/VS-mode perspective, `vsctrctl` functionality and VS/VU-mode CTR behavior.
+> - Difference from Smctr Group 2 (HCROSS-SMCTR) in `Hypervisor_Sm_test_plan.md`: the Smctr group verifies, from the M-mode perspective, the control of `mstateen0.CTR` and `hstateen0.CTR` over lower privilege levels (including the V=1 branch of mstateen0.CTR=0, HCROSS-SMCTR-13~17), and MTE external trap recording to M-mode; this group verifies, from the S-mode/VS-mode perspective, `vsctrctl` functionality and VS/VU-mode CTR behavior.
 
 ---
 
@@ -913,6 +921,7 @@ The tests in this group verify the behavior of the Ssqosid extension under Hyper
 - `norm:ssccfg_virtual_scountovf_vs_vu`: for implementations supporting Smcdeleg/Ssccfg, Sscofpmf, and the H extension, when `menvcfg.CDE=1`, VS/VU-mode reads of `scountovf` raise a virtual-instruction exception
 - `norm:ssccfg_illegal_scountinhibit_vs_vu`: when counter delegation is enabled (CDE=1), VS/VU-mode access to `scountinhibit` raises a virtual-instruction exception
 - `norm:ssccfg_lcofi_hvip_hvien`: for implementations supporting Smcdeleg/Ssccfg, Sscofpmf, Smaia/Ssaia, and the H extension, the LCOFI bit (bit 13) of `hvip` and `hvien` is implemented and writable; this implies that `vsie`/`vsip` bit 13 is also implemented
+- `norm:vsip_vsie_lcofi`: `hideleg` bit 13 is writable exactly when Shlcofideleg is implemented, and is read-only zero otherwise; with `hideleg[13]=0` both `vsip`.LCOFIP and `vsie`.LCOFIE are read-only zeros, and with `hideleg[13]=1` they alias `sip`.LCOFIP and `sie`.LCOFIE respectively
 - `norm:ssccfg_hyp_vs_or_vu_access_vsireg_illegal`: when the H extension is implemented, direct VS/VU-mode access to `vsiselect`/`vsireg*`, or VU-mode access to `siselect`/`sireg*`, raises virtual-instruction
 - `norm:ssccfg_hyp_m_s_vsireg_illegal`: when `vsiselect` is in the 0x40-0x5F range, M or S mode access to any `vsireg*` raises illegal-instruction
 - `norm:ssccfg_hyp_vs_access_sireg_conditional`: when VS-mode accesses `sireg*` (actually `vsireg*`), `menvcfg.CDE=0` raises illegal-instruction and CDE=1 raises virtual-instruction
@@ -977,7 +986,7 @@ The tests in this group verify the behavior of the Ssqosid extension under Hyper
 
 #### 11.3 LCOFI Virtualization: hvip/hvien bit 13 (Migrated from Ssccfg Group 5)
 
-**Spec Reference**: `norm:ssccfg_lcofi_hvip_hvien`
+**Spec Reference**: `norm:ssccfg_lcofi_hvip_hvien`, `norm:vsip_vsie_lcofi`
 
 | Test ID | Test Name | Test Description | Expected Result | Spec Reference |
 |---------|-----------|------------------|-----------------|----------------|
@@ -985,7 +994,7 @@ The tests in this group verify the behavior of the Ssqosid extension under Hyper
 | HCROSS-SSCCFG-08 | hvien bit 13 (LCOFI) writability | HS-mode writes hvien bit 13 = 1 then reads back, then writes 0 and reads back | bit 13 is writable and reads back consistently | `norm:ssccfg_lcofi_hvip_hvien` |
 | HCROSS-SSCCFG-09 | hvip.LCOFI independent verification | Write all 1s to hvip then read back, check bit 13 | bit 13 reads back as 1 | `norm:ssccfg_lcofi_hvip_hvien` |
 | HCROSS-SSCCFG-10 | hvien.LCOFI independent verification | Write all 1s to hvien then read back, check bit 13 | bit 13 reads back as 1 | `norm:ssccfg_lcofi_hvip_hvien` |
-| HCROSS-SSCCFG-11 | vsie/vsip LCOFI bits implicitly implemented | Verify the presence of vsie bit 13 and vsip bit 13 (read/write raises no exception) | vsie/vsip bit 13 exist (the implementation of hvip.LCOFI implies the implementation of these bits) | `norm:ssccfg_lcofi_hvip_hvien` |
+| HCROSS-SSCCFG-11 | vsie/vsip LCOFI bits implicitly implemented | Verify the presence of vsie bit 13 and vsip bit 13 (read/write raises no exception), then determine the value semantics of bit 13 against `hideleg[13]` | vsie/vsip bit 13 exist (the implementation of hvip.LCOFI implies the implementation of these bits); vsie bit 13 is writable when `hideleg[13]=1` and read-only zero when `hideleg[13]=0` (`hideleg[13]` writability is equivalent to implementing Shlcofideleg, gated at compile time by `SHLCOFIDELEG_AVAILABLE`, and requires `mideleg[13]` to be set first) | `norm:ssccfg_lcofi_hvip_hvien`, `norm:vsip_vsie_lcofi` |
 
 #### 11.4 vsiselect/vsireg* Multi-Privilege Access Rules (Migrated from Ssccfg Group 6)
 
@@ -1015,7 +1024,7 @@ The tests in this group verify the behavior of the Ssqosid extension under Hyper
 | HCROSS-SSCCFG-24 | hstateen0 bit 60=1 allows VS-mode access | mstateen0 bit 60=1, hstateen0 bit 60=1, VS-mode accesses siselect/sireg* | access is not blocked by hstateen0 (when CDE=1 a virtual-instruction may still be raised, covered by HCROSS-SSCCFG-21) | `norm:hstateen0_csrind_op` |
 
 > [!NOTE]
-> - All cases of this group must detect the H extension at runtime via `HAS_H_EXT()` and probe Smcdeleg/Ssccfg (`menvcfg.CDE` writability + `siselect` presence, depending on Sscsrind); if either is unavailable, the whole group TEST_SKIP.
+> - The preconditions of every case in this group come from the platform config declaration: the H extension, Smcdeleg/Ssccfg and Sscsrind (the extension `vsiselect` belongs to) are all decided by the compile-time macros in `common/capabilities.h`, and the whole group TEST_SKIPs when any of them is not declared. Neither `menvcfg.CDE` writability nor whether `vsiselect` traps may be used as a probe: a closed Smstateen gate and an absent CSR both raise illegal-instruction and cannot be told apart, so such a probe reports a false negative on a part that does implement the extension.
 > - 11.1/11.2 additionally require Sscofpmf to be implemented (`scountovf` present); 11.3 additionally requires Sscofpmf + Smaia/Ssaia (`hvien` present); if missing, the corresponding sub-group TEST_SKIP.
 > - The key distinction between HCROSS-SSCCFG-01~02 and Group 10 (HCROSS-SSCOFPMF-01~03) is `menvcfg.CDE`: with CDE=0, VS-mode reads of `scountovf` read zero per mcounteren+hcounteren gating; with CDE=1, they are virtualized and read access directly raises virtual-instruction, with the hypervisor intervening. The CDE state must be explicitly set before implementing the cases.
 > - HCROSS-SSCCFG-05~06 supplement the gap of no corresponding case for `norm:ssccfg_illegal_scountinhibit_vs_vu` in `Ssccfg_test_plan.md`: the illegal access (illegal-instruction) of `scountinhibit` with CDE=0 is covered by SSCFG-SINH-12/13 of the original plan, and this group covers the VS/VU virtualization branch with CDE=1.
@@ -1046,7 +1055,7 @@ The tests in this group verify the behavior of the Ssqosid extension under Hyper
 | P2 (Recommended) | Group 5 (Sstc) | HCROSS-SSTC-01~15 | vstimecmp and VS-mode timers are the core facility of Hypervisor virtualization timers |
 | P2 (Recommended) | Group 6.4 (Hyp cross) | HCROSS-SSCSRIND-28~33 | transparent remapping and alias behavior depend on the H extension |
 | P2 (Recommended) | Group 7.4 (menvcfg.DTE Hyp) | HCROSS-SSDBLTRP-17~18 | global control of Hypervisor CSRs by menvcfg.DTE |
-| P2 (Recommended) | Group 8.2 (VS/VU access) | HCROSS-SSCTR-11~14 | VS/VU-mode access restrictions on CTR CSRs |
+| P2 (Recommended) | Group 8.2 (VS/VU access) | HCROSS-SSCTR-11~14, HCROSS-SSCTR-33~34 | VS/VU-mode access restrictions on CTR CSRs; sctrdepth not governed by hstateen0.CTR |
 | P2 (Recommended) | Group 8.4 (VS Freeze) | HCROSS-SSCTR-21~24 | VS-mode Freeze behavior controlled by vsctrctl |
 | P2 (Recommended) | Group 8.6 (hstateen VS) | HCROSS-SSCTR-30~32 | hstateen0.CTR control over VS-mode CTR access |
 | P2 (Recommended) | Group 10 (Sscofpmf) | HCROSS-SSCOFPMF-01~06 | VS-mode scountovf dual gating and VSINH/VUINH counting inhibition are the guarantee of performance monitoring isolation |
@@ -1059,7 +1068,7 @@ The tests in this group verify the behavior of the Ssqosid extension under Hyper
 
 ## Key Considerations
 
-1. **Extension detection**: All tests must detect the availability of the required extensions (H, Sstvala, Ssccptr, Sscounterenw, Ssstateen, Sstc, Sscsrind, Ssdbltrp, Ssctr, Ssqosid, Sscofpmf, Smcdeleg/Ssccfg, etc.) at runtime; if unavailable, TEST_SKIP.
+1. **Extension detection**: All tests must detect the availability of the required extensions (H, Sstvala, Ssccptr, Sscounterenw, Ssstateen, Sstc, Sscsrind, Ssdbltrp, Ssctr, Ssqosid, Sscofpmf, Smcdeleg/Ssccfg, etc.); if unavailable, TEST_SKIP. Group 8 (Ssctr) in particular is gated by compile-time capability macros (`H_AVAILABLE`/`SSCTR_AVAILABLE`) with no runtime probing; see that group's NOTE.
 
 2. **Sstvala precision requirements**: The Sstvala extension mandates that `stval` be written with the faulting address, not 0. Test assertions must use `TEST_ASSERT_EQ` for precise comparison; fuzzy verification with `TEST_ASSERT(stval != 0)` is not allowed.
 
@@ -1171,9 +1180,10 @@ The following table indicates which test cases cover each specification point in
 | `norm:exttrap_vshs` | HCROSS-SSCTR-15, HCROSS-SSCTR-16 |
 | `norm:exttrap_vuhs` | HCROSS-SSCTR-19, HCROSS-SSCTR-20 |
 | `norm:exttrap_vuvs` | HCROSS-SSCTR-17, HCROSS-SSCTR-18 |
+| `norm:exttrap_ctrtarget0` | HCROSS-SSCTR-15, HCROSS-SSCTR-17, HCROSS-SSCTR-19 (ctrtarget.PC=0 in external trap records) |
 | `norm:ctr_freeze_vs` | HCROSS-SSCTR-21~24, HCROSS-SSCTR-29 |
 | `norm:ctr_freeze_bp` | HCROSS-SSCTR-28 |
-| `norm:sctrdepth_mode` | HCROSS-SSCTR-11, HCROSS-SSCTR-12 |
+| `norm:sctrdepth_mode` | HCROSS-SSCTR-11, HCROSS-SSCTR-12, HCROSS-SSCTR-33, HCROSS-SSCTR-34 |
 | `norm:sctrclr_exceptions` | HCROSS-SSCTR-14 |
 | `norm:vsiselect_op` | HCROSS-SSCTR-13 |
 | `norm:hstateen_ctr` | HCROSS-SSCTR-30~32 |
@@ -1184,6 +1194,7 @@ The following table indicates which test cases cover each specification point in
 | `norm:ssccfg_virtual_scountovf_vs_vu` | HCROSS-SSCCFG-01~04 |
 | `norm:ssccfg_illegal_scountinhibit_vs_vu` | HCROSS-SSCCFG-05, HCROSS-SSCCFG-06 (CDE=1 virtualization branch; the CDE=0 branch is covered by SSCFG-SINH-12/13 of `Ssccfg_test_plan.md`) |
 | `norm:ssccfg_lcofi_hvip_hvien` | HCROSS-SSCCFG-07~11 |
+| `norm:vsip_vsie_lcofi` | HCROSS-SSCCFG-11 (the writable / read-only-zero branches of vsie.LCOFIE under the hideleg[13] gate; see also `Shlcofideleg_test_plan_en.md`) |
 | `norm:ssccfg_hyp_vs_or_vu_access_vsireg_illegal` | HCROSS-SSCCFG-12~17 |
 | `norm:ssccfg_hyp_m_s_vsireg_illegal` | HCROSS-SSCCFG-18, HCROSS-SSCCFG-19 |
 | `norm:ssccfg_hyp_vs_access_sireg_conditional` | HCROSS-SSCCFG-20, HCROSS-SSCCFG-21 |

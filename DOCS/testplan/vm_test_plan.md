@@ -553,7 +553,7 @@ bool test_walk_too_deep(void) {
 - A 和 D 位永远不会被实现清除
 - 建议软件始终设置 A=1, D=1 以提高性能
 
-**测试职责**：验证 A/D 位在不同状态下的行为。在 QEMU 上默认实现 Svade 语义（A=0 或 D=0 时触发 page-fault）。
+**测试职责**：验证 A/D 位在不同状态下的行为。AD-01~AD-03 与 AD-06 断言的是 Svade 语义（A=0 或 D=0 时触发 page-fault 而非硬件更新）。
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
@@ -564,7 +564,7 @@ bool test_walk_too_deep(void) {
 | AD-05 | A=1,D=1 正常读写 | 映射页面 A=1,D=1，S-mode 执行 load/store | 读写成功 |
 | AD-06 | A=0 instruction fetch | 映射页面 A=0，S-mode 执行 instruction fetch | instruction page-fault（Svade） |
 
-> **注意**：A/D 位行为取决于是否实现 Svade 扩展。QEMU virt 平台默认实现 Svade（A=0 或 D=0 时触发 page-fault 而非硬件更新）。如果平台支持硬件 A/D 更新（Svadu），则 AD-01~AD-03 和 AD-06 的预期结果应为硬件自动设置 A/D 位而非触发 fault。
+> **注意**：Svade 存在性取平台 config 声明（`SVADE_AVAILABLE`），未声明时 AD-01~AD-03 `TEST_SKIP`；不用“A=0 页 + load 是否报 page-fault”去探测，因为那种探测无法区分“未实现 Svade”与“`menvcfg.ADUE` 恰好为 1”。同一平台可以同时声明 Svade 与 Svadu，此时由 `menvcfg.ADUE` 选用哪套语义而其复位值属实现自定，因此 `main()` 会先清 `menvcfg.ADUE`（并按规范补一次 `SFENCE.VMA`），把全部平台固定到 AD 用例所针对的 Svade 路径上；AD-04/AD-05 与 A/D 语义无关，不受该门控影响。
 
 ```c
 /* AD-01 示例：A=0 load 触发 page-fault */

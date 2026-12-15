@@ -15,8 +15,10 @@
  *   TVAL-BKP-02: trigger breakpoint via execute address match
  *   TVAL-BKP-03: EBREAK exclusion (reverse check, no stval assertion)
  *
- * NOTE: Requires Sdtrig extension (Debug Trigger module). If the
- * platform does not implement triggers, all tests are skipped.
+ * NOTE: Requires Sdtrig (Debug Trigger module). Presence is taken from the
+ * platform config declaration (SDTRIG_AVAILABLE), never probed at runtime:
+ * an absent trigger module and a closed mstateen0.TR gate both raise
+ * illegal-instruction, so a trap-read of tselect cannot tell them apart.
  */
 
 /*
@@ -39,35 +41,12 @@
 #define MCONTROL6_MATCH_EQ (0UL << 7)
 
 /* ===================================================================
- * Helper: detect if trigger module is available
- * =================================================================== */
-static bool trigger_available = false;
-static bool trigger_detection_done = false;
-
-/* tselect/tdata1/tdata2 are M-level debug CSRs (0x7Ax).  Under the
- * S-mode-normal model every access must run inside an M-excursion: a bare
- * csrr/csrw in S-mode always traps, which would make the detection probe a
- * false negative ("no trigger module") and the configuration a fault. */
-static uintptr_t _detect_trigger_m(uintptr_t a) {
-    (void)a;
-    trap_expect_begin();
-    asm volatile ("csrr zero, " CSR_STR(CSR_TSELECT) ::: "memory");  /* read tselect */
-    uintptr_t ok = trap_was_triggered() ? 0 : 1;
-    trap_expect_end();
-    return ok;
-}
-
-static bool detect_trigger_module(void) {
-    if (trigger_detection_done)
-        return trigger_available;
-
-    trigger_available = run_in_priv(PRIV_M, _detect_trigger_m, 0) != 0;
-    trigger_detection_done = true;
-    return trigger_available;
-}
-
-/* ===================================================================
  * Helper: clean up trigger entry 0
+ *
+ * tselect/tdata1/tdata2 are M-level debug CSRs (0x7Ax).  Under the
+ * S-mode-normal model every access must run inside an M-excursion: a bare
+ * csrr/csrw in S-mode always traps, which would turn the trigger
+ * configuration into a fault.
  * =================================================================== */
 static uintptr_t _trigger_cleanup_m(uintptr_t a) {
     (void)a;
@@ -105,9 +84,8 @@ bool test_sstvala_bkp_01(void) {
 #ifdef SKIP_BREAKPOINT_TESTS
     TEST_SKIP("platform does not support breakpoint (SKIP_BREAKPOINT_TESTS)");
 #endif
-
-    if (!detect_trigger_module())
-        TEST_SKIP("platform does not implement trigger module");
+    if (!BREAKPOINT_DELEG_AVAILABLE) TEST_SKIP("breakpoint delegation not declared by platform config");
+    if (!SDTRIG_AVAILABLE) TEST_SKIP("Sdtrig not declared by platform config");
 
     static volatile uint64_t trigger_target = 0xCAFEBABEULL;
     uintptr_t trigger_addr = (uintptr_t)&trigger_target;
@@ -148,9 +126,8 @@ bool test_sstvala_bkp_02(void) {
 #ifdef SKIP_BREAKPOINT_TESTS
     TEST_SKIP("platform does not support breakpoint (SKIP_BREAKPOINT_TESTS)");
 #endif
-
-    if (!detect_trigger_module())
-        TEST_SKIP("platform does not implement trigger module");
+    if (!BREAKPOINT_DELEG_AVAILABLE) TEST_SKIP("breakpoint delegation not declared by platform config");
+    if (!SDTRIG_AVAILABLE) TEST_SKIP("Sdtrig not declared by platform config");
 
     /* Use test_exec_page as the trigger target (fill with nop;ret) */
     init_exec_page();

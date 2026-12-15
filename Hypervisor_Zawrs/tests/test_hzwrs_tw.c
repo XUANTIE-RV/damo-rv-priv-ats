@@ -19,6 +19,14 @@
  *     - the VTW clause names wrs.nto only; wrs.sto is bounded by its
  *       own short timeout and is never VTW-gated.
  *     - VTW only applies when V=1, so HS-mode is unaffected.
+ *
+ * The illegal-instruction exception is the product of a stall that
+ * outlives the bounded time limit, so every case here builds its
+ * reservation set in place (EXEC_RSRV_WRS_NTO/STO: the LR and the wrs
+ * share one asm block in the executing privilege mode). The
+ * bounded-time cases are watchdog-guarded and classified three ways by
+ * hz_check_timeout_trap(), so a DUT that never intercepts fails
+ * instead of hanging.
  * =================================================================== */
 
 /* ---- HZWRS-08: VTW=1 + TW=1 VS-mode -> illegal-instruction ---- */
@@ -33,9 +41,9 @@ bool test_hzwrs_08(void)
     uintptr_t saved_mie = hz_quiet_interrupts();
     hstatus_set_vtw(true);
     tsbi_csr_set(CSR_MSTATUS, MSTATUS_TW_BIT);
-    (void)hz_reserve();
 
-    hz_vs_expect(_vs_wrs_nto, true, CAUSE_ILLEGAL_INST);
+    hz_vs_expect("HZWRS-08 VS-mode VTW=1/TW=1 wrs.nto", _vs_wrs_nto, true,
+                 CAUSE_ILLEGAL_INST);
 
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
     hstatus_set_vtw(false);
@@ -56,9 +64,9 @@ bool test_hzwrs_09(void)
     uintptr_t saved_mie = hz_quiet_interrupts();
     hstatus_set_vtw(true);
     tsbi_csr_set(CSR_MSTATUS, MSTATUS_TW_BIT);
-    (void)hz_reserve();
 
-    hz_vu_expect(_vu_wrs_nto, true, CAUSE_ILLEGAL_INST);
+    hz_vu_expect("HZWRS-09 VU-mode VTW=1/TW=1 wrs.nto", _vu_wrs_nto, true,
+                 CAUSE_ILLEGAL_INST);
 
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
     hstatus_set_vtw(false);
@@ -77,18 +85,29 @@ bool test_hzwrs_10(void)
     if (!ZAWRS_AVAILABLE) TEST_SKIP("Zawrs not implemented");
 
     /* The VTW clause names wrs.nto only. wrs.sto is bounded by its
-     * short timeout and must not raise virtual-instruction. No wake
-     * source: the reference simulators complete wrs.sto without
-     * stalling, and a pending interrupt risks being taken mid-test. */
+     * implementation-defined short timeout and must not raise
+     * virtual-instruction. No pending wake source is used (a pending
+     * interrupt risks being taken mid-test), so now that the
+     * reservation set is established in place the stall condition may
+     * genuinely hold and wrs.sto may run to its short timeout: arm the
+     * watchdog as the hang guard, mirroring WRS-11 in the Zawrs
+     * suite. A recorded M-timer interrupt is therefore a legitimate
+     * completion path here; a synchronous cause means wrs.sto trapped. */
     uintptr_t saved_mie = hz_quiet_interrupts();
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
     hstatus_set_vtw(true);
-    (void)hz_reserve();
 
-    hz_vs_expect(_vs_wrs_sto, false, 0);
+    uintptr_t wd_mie = hz_arm_watchdog();
+    trap_expect_begin();
+    (void)run_in_vs_mode(_vs_wrs_sto, 0);
+    trap_expect_end();
+    hz_disarm_watchdog(wd_mie);
 
     hstatus_set_vtw(false);
     tsbi_csr_write(CSR_MIE, saved_mie);
+
+    TEST_ASSERT("VS-mode wrs.sto completed without exception",
+                hz_trap_is_watchdog_only());
 
     HYP_TEST_END();
 }
@@ -105,13 +124,12 @@ bool test_hzwrs_11(void)
     /* VTW gates only V=1 execution; HS-mode (V=0) is unaffected. */
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
     hstatus_set_vtw(true);
-    (void)hz_reserve();
     hz_suppress_globals();
     uintptr_t saved_mideleg = hz_set_m_soft_pending();
 
     /* S-mode-normal: run natively in HS-mode (the M-native goto_priv
      * scaffolding is removed -- see the Hypervisor_Interrupts migration). */
-    PRIV_DO(EXEC_WRS_NTO());
+    PRIV_DO(EXEC_RSRV_WRS_NTO());
     /* Clear before the assertion so the wake-source teardown stays on
      * the unconditional path regardless of the record content. */
     hz_clear_m_soft_pending(saved_mideleg);
@@ -136,9 +154,9 @@ bool test_hzwrs_12(void)
     uintptr_t saved_mie = hz_quiet_interrupts();
     hstatus_set_vtw(false);
     tsbi_csr_set(CSR_MSTATUS, MSTATUS_TW_BIT);
-    (void)hz_reserve();
 
-    hz_vs_expect(_vs_wrs_nto, true, CAUSE_ILLEGAL_INST);
+    hz_vs_expect("HZWRS-12 VS-mode TW=1/VTW=0 wrs.nto", _vs_wrs_nto, true,
+                 CAUSE_ILLEGAL_INST);
 
     tsbi_csr_clear(CSR_MSTATUS, MSTATUS_TW_BIT);
     tsbi_csr_write(CSR_MIE, saved_mie);

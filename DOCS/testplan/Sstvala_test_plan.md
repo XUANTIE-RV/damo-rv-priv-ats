@@ -108,7 +108,7 @@ Access-fault 通过 PMP 限制触发：
 规范明确排除 EBREAK/C.EBREAK 导致的 breakpoint。EBREAK 的 `stval` 行为由基础特权级规范定义（通常为 0 或 PC），不属于 Sstvala 测试范围。Group 4 仅测试由 trigger 模块（如果实现）或其他机制触发的 breakpoint 异常。
 
 > [!NOTE]
-> 若平台未实现 trigger 模块（Sdtrig 扩展），Group 4 的用例将被 `TEST_SKIP` 跳过，不影响整体测试结论。
+> Sdtrig 存在性按平台 config 声明门控：未声明时 Group 4 的用例 `TEST_SKIP`，不影响整体测试结论。
 
 ### 7. Virtual Instruction 异常说明
 
@@ -209,15 +209,16 @@ Virtual-instruction 异常（cause=22）需要 H 扩展（Hypervisor）支持，
 
 **前置条件**：
 - 平台必须实现 Sdtrig 扩展（Debug Trigger 模块），提供 `tselect`、`tdata1`、`tdata2` 等 CSR
-- 若平台未实现 trigger 模块，所有用例 `TEST_SKIP`
+- Sdtrig 存在性取平台 config 声明（不用 trap 读 `tselect` 探测：trigger 模块缺失与 `mstateen0.TR` 门控关闭都报 illegal-instruction，二者不可区分），未声明时所有用例 `TEST_SKIP`
+- 断点委托前提：TVAL-BKP-01/02 的触发器断点需递送到 S-mode，要求 medeleg[3] 可写。当 Sdtrig 采用重入选项 2（实现 tcontrol.mte/mpte）时，Sdtrig 规范将 medeleg[3] 硬连线为 0，断点只能陷入 M-mode，S-mode stval 场景不可构造；用例须按平台 config 的断点委托能力声明门控，未声明时 `TEST_SKIP`
 
 > [!NOTE]
-> Sdtrig 扩展不在所有平台上可用。若平台不支持，本组所有用例自动跳过，不影响整体测试结论。EBREAK/C.EBREAK 触发的 breakpoint 被规范明确排除，不在本组测试范围内。
+> Sdtrig 扩展不在所有平台上可用。平台 config 未声明时本组所有用例自动跳过，不影响整体测试结论。EBREAK/C.EBREAK 触发的 breakpoint 被规范明确排除，不在本组测试范围内。
 
 | 测试 ID | 测试名称 | 测试描述 | 预期结果 |
 |---------|----------|----------|----------|
-| TVAL-BKP-01 | trigger breakpoint：地址匹配 load | 配置 trigger 在特定地址触发 load breakpoint（type=6 mcontrol6，load=1），M-mode 执行 load 到该地址 | cause == 3；tval == trigger 地址 |
-| TVAL-BKP-02 | trigger breakpoint：地址匹配 instruction | 配置 trigger 在特定 PC 触发 execute breakpoint（execute=1），执行到该 PC | cause == 3；tval == trigger PC |
+| TVAL-BKP-01 | trigger breakpoint：地址匹配 load | 配置 trigger 在特定地址触发 load breakpoint（type=6 mcontrol6，load=1，S-mode 使能），S-mode 执行 load 到该地址 | cause == 3；tval == trigger 地址 |
+| TVAL-BKP-02 | trigger breakpoint：地址匹配 instruction | 配置 trigger 在特定 PC 触发 execute breakpoint（execute=1，S-mode 使能），S-mode 执行到该 PC | cause == 3；tval == trigger PC |
 | TVAL-BKP-03 | EBREAK 排除验证（反向） | 执行 EBREAK 指令，验证 breakpoint 被触发但**不断言** stval 为特定值（Sstvala 不约束 EBREAK 的 stval） | cause == 3；stval 值不做断言（仅记录） |
 
 ---

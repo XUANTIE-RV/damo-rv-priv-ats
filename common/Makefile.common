@@ -517,8 +517,12 @@ _MULTI_REG_DIR := $(dir $(_MULTI_REG_SRC))
 # The leading `.*#` also matches the `/* Group N */ #include "x.c"` form
 # used by the Sv*x4 suites; `awk '!seen'` de-duplicates a file that
 # appears in several #if branches of the same register file.
+# NOTE: the `#` in the sed script is escaped as `\#` for GNU make < 4.3,
+# where a bare # inside a function invocation still starts a comment and
+# would truncate this assignment. make >= 4.3 passes `\#` through to the
+# shell and GNU sed reads it as a literal `#`, so both versions agree.
 _MULTI_TEST_SRCS := $(if $(_MULTI_REG_SRC),$(shell sed -n \
-    's/.*#[[:space:]]*include[[:space:]]*"\([^"]*\.c\)".*/\1/p' \
+    's/.*\#[[:space:]]*include[[:space:]]*"\([^"]*\.c\)".*/\1/p' \
     $(_MULTI_REG_SRC) 2>/dev/null | awk '!seen[$$0]++'))
 
 # An image is named after its test source with the redundant `test_`
@@ -703,6 +707,13 @@ endif
 # --- Sail ---
 SAIL ?= sail_riscv_sim
 
+# Per-suite extra Sail command-line options. Empty by default, so suites
+# that do not set it are unaffected. A suite assigns it before including
+# this file (the ?= below then preserves the value); Zibi uses it for
+# --enable-experimental-extensions, without which Sail 0.16 rejects the
+# beqi/bnei encodings even though its config declares Zibi supported.
+SAIL_EXTRA_OPTS ?=
+
 .PHONY: sail
 
 ifdef TARGETS
@@ -710,12 +721,12 @@ sail:
 	$(MAKE) CONFIG=sail-rv64-max
 	@for elf in $(TARGETS); do \
 		echo "========== Sail: $$elf =========="; \
-		$(SAIL) $$elf || exit 1; \
+		$(SAIL) $(SAIL_EXTRA_OPTS) $$elf || exit 1; \
 	done
 else
 sail:
 	$(MAKE) CONFIG=sail-rv64-max
-	$(SAIL) $(TARGET)
+	$(SAIL) $(SAIL_EXTRA_OPTS) $(TARGET)
 endif
 
 # --- Trace ---
@@ -733,7 +744,7 @@ trace:
 else
 trace:
 	$(MAKE) CONFIG=sail-rv64-max
-	$(SAIL) --trace --trace-output $(basename $(TARGET)).trace $(TARGET)
+	$(SAIL) $(SAIL_EXTRA_OPTS) --trace --trace-output $(basename $(TARGET)).trace $(TARGET)
 	$(SCRIPTS_DIR)/sail_to_rvvi.py $(basename $(TARGET)).trace
 endif
 
@@ -756,10 +767,13 @@ SPIKE ?= spike
 #     so they cannot live in this string. Those two suites override SPIKE_ISA
 #     with their own no-'d' string before including this file (SPIKE_ISA uses
 #     ?= here so a suite-level override is preserved).
-#   - Smrnmi is deliberately excluded: enabling RNMI globally changes the
-#     reset/trap behaviour of unrelated suites (e.g. Zicsr hangs at reset).
-#     Only the Smrnmi suite overrides SPIKE_ISA to add _smrnmi.
-SPIKE_ISA ?= rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_ziccid_zifencei_zihintntl_zihintpause_zihpm_zimop_zcmop_zabha_zacas_zawrs_zalasr_zama16b_zfa_zfbfmin_zfh_zfhmin_zcb_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_svvptc_smstateen_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_smepmp
+#   - Smrnmi is included: common/entry.S now enables mnstatus.NMIE during
+#     boot (before clearing MDT), so the old reset hang (NMIE=0 vectors
+#     M-mode exceptions away from mtvec, norm:rnmi_exception_nmie0) no
+#     longer occurs. The string must match the config SMRNMI_SUPPORTED
+#     declaration; the Smrnmi suite keeps a minimal override only to
+#     exercise RNMI in isolation.
+SPIKE_ISA ?= rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_ziccid_zifencei_zihintntl_zihintpause_zihpm_zimop_zcmop_zabha_zacas_zawrs_zalasr_zama16b_zfa_zfbfmin_zfh_zfhmin_zcb_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_svvptc_smstateen_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_smrnmi_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_smepmp
 
 .PHONY: spike
 

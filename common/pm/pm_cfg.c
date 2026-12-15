@@ -100,19 +100,29 @@ unsigned pm_get_hupmm(void) {
 }
 
 /* ===================================================================
- * Extension detection
+ * PMM field measurement -- NEVER a capability gate
  *
- * Strategy: probe PMM field by trying PMLEN7 (PMM=0b10) first,
- * then PMLEN16 (PMM=0b11).  Either acceptance proves the PMM
- * field is writable and the extension is implemented.  This
- * ordering handles WARL implementations that may accept only
- * one PMM encoding (e.g., PMLEN7 but not PMLEN16).
+ * Whether Smmpm / Smnpm / Ssnpm is present comes from the platform config
+ * declaration (common/capabilities.h SMMPM_AVAILABLE / SMNPM_AVAILABLE /
+ * SSNPM_AVAILABLE).  The functions below do NOT answer that question and
+ * must not be used to: a PMM writability readback cannot distinguish an
+ * absent extension from a field a closed Smstateen gate makes read-only
+ * zero, and mseccfg.PMM is sticky under Smepmp (new_val |= old_val), so
+ * once PMM=3 is written PMM=2 can never be achieved again and a non-zero
+ * PMM can never be cleared -- every probe risks poisoning the state the
+ * rest of the suite depends on.
  *
- * Uses trap_expect to handle the case where the CSR itself does
- * not exist (would cause illegal instruction exception).
+ * They survive only for cases whose SUBJECT is that writability (the zpm
+ * suites' ZPM-CAP-01/02/03, which assert the DUT matches the declaration).
+ *
+ * Measurement strategy: try PMLEN7 (PMM=0b10) first, then PMLEN16
+ * (PMM=0b11).  Either acceptance shows the PMM field is writable; the
+ * ordering matters for mseccfg, where writing 0b10 first is safe (0|2=2)
+ * and can still be upgraded to 0b11, while writing 0b11 first would be
+ * irreversible.  trap_expect covers a missing CSR.
  * =================================================================== */
 
-bool detect_ssnpm(void) {
+bool pm_measure_ssnpm(void) {
     trap_expect_begin();
     unsigned saved = pm_get_umode();
     if (trap_was_triggered()) {
@@ -121,9 +131,9 @@ bool detect_ssnpm(void) {
     }
 
     /*
-     * Probe PMM field by trying PMLEN7 (PMM=0b10) first, then PMLEN16
-     * (PMM=0b11).  A WARL implementation may accept only one of these
-     * encodings; either acceptance proves the extension is present.
+     * Try PMLEN7 (PMM=0b10) first, then PMLEN16 (PMM=0b11).  A WARL
+     * implementation may accept only one of these encodings; either
+     * acceptance shows the field is writable.
      */
     pm_set_umode(PMM_PMLEN7);
     bool pmlen7 = (pm_get_umode() == PMM_PMLEN7);
@@ -137,7 +147,7 @@ bool detect_ssnpm(void) {
     return pmlen7 || pmlen16;
 }
 
-bool detect_smnpm(void) {
+bool pm_measure_smnpm(void) {
     trap_expect_begin();
     unsigned saved = pm_get_smode();
     if (trap_was_triggered()) {
@@ -146,9 +156,9 @@ bool detect_smnpm(void) {
     }
 
     /*
-     * Probe PMM field by trying PMLEN7 (PMM=0b10) first, then PMLEN16
-     * (PMM=0b11).  A WARL implementation may accept only one of these
-     * encodings; either acceptance proves the extension is present.
+     * Try PMLEN7 (PMM=0b10) first, then PMLEN16 (PMM=0b11).  A WARL
+     * implementation may accept only one of these encodings; either
+     * acceptance shows the field is writable.
      */
     pm_set_smode(PMM_PMLEN7);
     bool pmlen7 = (pm_get_smode() == PMM_PMLEN7);
@@ -162,7 +172,7 @@ bool detect_smnpm(void) {
     return pmlen7 || pmlen16;
 }
 
-bool detect_smmpm(void) {
+bool pm_measure_smmpm(void) {
     trap_expect_begin();
     unsigned saved = pm_get_mmode();
     if (trap_was_triggered()) {
@@ -171,15 +181,15 @@ bool detect_smmpm(void) {
     }
 
     /*
-     * Probe PMM field by trying PMLEN7 (PMM=0b10) first, then PMLEN16
-     * (PMM=0b11).  Either acceptance proves the extension is present.
+     * Try PMLEN7 (PMM=0b10) first, then PMLEN16 (PMM=0b11).  Either
+     * acceptance shows the field is writable.
      *
-     * We prefer PMLEN7 first because mseccfg.PMM is sticky when
-     * ext_smepmp is enabled (new |= old): once 0b11 is written, the
-     * field can never return to 0b10 (3|2=3), poisoning later PMLEN7
-     * tests.  Writing 0b10 first is safe because 0|2=2 and we can
-     * still upgrade to 0b11 later.  The PMLEN16 fallback is needed
-     * for implementations that only support PMLEN=16.
+     * PMLEN7 goes first because mseccfg.PMM is sticky when ext_smepmp is
+     * enabled (new |= old): once 0b11 is written, the field can never
+     * return to 0b10 (3|2=3), poisoning later PMLEN7 tests.  Writing 0b10
+     * first is safe because 0|2=2 and the field can still be upgraded to
+     * 0b11.  The PMLEN16 fallback covers implementations that only support
+     * PMLEN=16.
      */
     pm_set_mmode(PMM_PMLEN7);
     bool pmlen7 = (pm_get_mmode() == PMM_PMLEN7);
@@ -195,112 +205,30 @@ bool detect_smmpm(void) {
     return pmlen7 || pmlen16;
 }
 
-/*
- * Detect Ssnpm hypervisor-side controls: henvcfg.PMM (VS-mode PM)
- * and hstatus.HUPMM (PM for HLV/HSV in U-mode as VU).  Both fields
- * exist iff Ssnpm is implemented (read-only zero otherwise, and
- * read-only zero on RV32).
- *
- * Returns true if BOTH fields are writable.  Uses trap_expect to
- * survive missing CSRs (no H extension -> illegal instruction).
- */
-bool detect_ssnpm_hyp(void) {
-    trap_expect_begin();
-
-    unsigned saved_pmm   = pm_get_vsmode();
-    unsigned saved_hupmm = pm_get_hupmm();
-    if (trap_was_triggered()) {
-        trap_expect_end();
-        return false;
-    }
-
-    pm_set_vsmode(PMM_PMLEN7);
-    bool pmm7 = (pm_get_vsmode() == PMM_PMLEN7);
-    pm_set_vsmode(PMM_PMLEN16);
-    bool pmm16 = (pm_get_vsmode() == PMM_PMLEN16);
-
-    pm_set_hupmm(PMM_PMLEN7);
-    bool hu7 = (pm_get_hupmm() == PMM_PMLEN7);
-    pm_set_hupmm(PMM_PMLEN16);
-    bool hu16 = (pm_get_hupmm() == PMM_PMLEN16);
-
-    pm_set_vsmode(saved_pmm);
-    pm_set_hupmm(saved_hupmm);
-    trap_expect_end();
-
-    return (pmm7 || pmm16) && (hu7 || hu16);
-}
-
 /* ===================================================================
- * Supported PMLEN detection
+ * Supported PMLEN measurement
  *
- * Tests which PMLEN values (7 and/or 16) are supported by trying
- * to write each PMM encoding and reading back.
+ * Which PMLEN values (7 and/or 16) mseccfg.PMM accepts, measured by
+ * writing each encoding and reading it back.  Measurement only -- see the
+ * block above for why this must never gate a case.
  *
  * IMPORTANT: mseccfg.PMM is sticky when ext_smepmp is enabled
  * (new_val = new_val | old_val). This means:
  *   - Once PMM=3 is written, PMM=2 can never be achieved (3|2=3)
  *   - Once any non-zero PMM is written, it cannot be cleared (N|0=N)
  *
- * For mseccfg (M-mode), we ONLY test PMLEN7 (PMM=0b10) during
- * detection to avoid permanently poisoning the PMM field. PMLEN16
- * support is inferred: if the PMM field is writable at all, PMLEN16
- * (PMM=0b11) is always supported (it's the OR of all bits).
- *
- * For menvcfg/senvcfg (S-mode/U-mode), PMM is NOT sticky, so both
- * values can be tested safely.
+ * So only PMLEN7 (PMM=0b10) is written here, to avoid permanently
+ * poisoning the field.  PMLEN16 support is inferred: if the PMM field is
+ * writable at all, PMLEN16 (PMM=0b11) is always reachable (it is the OR of
+ * all bits).
  *
  * Returns a bitmask:
- *   bit 0 = PMLEN=7  supported (PMM=0b10)
- *   bit 1 = PMLEN=16 supported (PMM=0b11)
+ *   bit 0 = PMLEN=7  accepted (PMM=0b10)
+ *   bit 1 = PMLEN=16 accepted (PMM=0b11)
  * =================================================================== */
 
-unsigned pm_detect_supported_pmlen(bool (*detect_fn)(void),
-                                   void (*set_fn)(unsigned),
-                                   unsigned (*get_fn)(void)) {
-    unsigned supported = 0;
-
-    if (!detect_fn())
-        return 0;
-
-    /* Save current PMM */
-    unsigned saved = get_fn();
-
-    /*
-     * Test PMLEN=7 (PMM=0b10) FIRST.
-     * For mseccfg with sticky bits, this is safe because 0|2=2.
-     */
-    set_fn(PMM_PMLEN7);
-    if (get_fn() == PMM_PMLEN7)
-        supported |= (1U << 0);
-
-    /*
-     * Test PMLEN=16 (PMM=0b11).
-     * WARNING: For mseccfg with sticky bits, once we write 3 here,
-     * PMM can never go back to 2 (3|2=3). Only do this if the caller
-     * can tolerate the side effect, or if PMM is not sticky.
-     *
-     * We test PMLEN16 by writing it; if PMM is sticky (already at 2),
-     * writing 3 will succeed (2|3=3). If not sticky, it also works.
-     */
-    set_fn(PMM_PMLEN16);
-    if (get_fn() == PMM_PMLEN16)
-        supported |= (1U << 1);
-
-    /* Try to restore (may fail for mseccfg due to sticky bits) */
-    set_fn(saved);
-
-    return supported;
-}
-
-/*
- * Non-destructive PMLEN detection for M-mode (mseccfg).
- * Only tests PMLEN7 to avoid poisoning the sticky PMM field.
- * Infers PMLEN16 support from PMLEN7: if PMLEN7 works, PMLEN16
- * also works (since 2|3=3 is always achievable from state 2).
- */
-unsigned pm_detect_supported_pmlen_mmode(void) {
-    if (!detect_smmpm())
+unsigned pm_measure_supported_pmlen_mmode(void) {
+    if (!SMMPM_AVAILABLE)
         return 0;
 
     unsigned saved = pm_get_mmode();

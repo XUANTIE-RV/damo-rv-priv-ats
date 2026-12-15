@@ -190,6 +190,7 @@ bool test_hzpm_trap_03(void) {
 #ifdef SKIP_BREAKPOINT_TESTS
     TEST_SKIP("platform does not support breakpoint (SKIP_BREAKPOINT_TESTS)");
 #endif
+    if (!BREAKPOINT_DELEG_AVAILABLE) TEST_SKIP("breakpoint delegation not declared by platform config");
     if (!H_AVAILABLE) TEST_SKIP("H extension not available");
     if (!SSNPM_AVAILABLE) TEST_SKIP("Ssnpm hyp controls (henvcfg.PMM/hstatus.HUPMM) not implemented");
     if (!hzpm_try_set_vs_pmm(PMM_PMLEN7))
@@ -225,6 +226,7 @@ bool test_hzpm_trap_04(void) {
 #ifdef SKIP_BREAKPOINT_TESTS
     TEST_SKIP("platform does not support breakpoint (SKIP_BREAKPOINT_TESTS)");
 #endif
+    if (!BREAKPOINT_DELEG_AVAILABLE) TEST_SKIP("breakpoint delegation not declared by platform config");
     if (!H_AVAILABLE) TEST_SKIP("H extension not available");
     if (!SSNPM_AVAILABLE) TEST_SKIP("Ssnpm hyp controls (henvcfg.PMM/hstatus.HUPMM) not implemented");
     REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);

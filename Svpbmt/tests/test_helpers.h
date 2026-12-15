@@ -21,6 +21,7 @@
 #include "vm/vm.h"
 #include "test_utils.h"
 #include "mem_ops.h"
+#include "cmo/cmo.h"
 
 /* SUITE_SATP_MODE (this suite's S-stage paging mode) is set by the suite
  * Makefile: `SUITE_SATP_MODE ?= PLATFORM_SATP_MODE`, overridable with
@@ -229,22 +230,17 @@ static uintptr_t test_smode_alias_flush_sequence(uintptr_t arg) {
     /* fence iorw, iorw */
     asm volatile("fence iorw, iorw" ::: "memory");
 
-    /* cbo.flush VA1 - Zicbom extension
-     * Encoding: cbo.flush (rs1) = 0000000 00010 rs1 010 00000 0001111
-     * For rs1=a0(x10): 0000000 00010 01010 010 00000 0001111 = 0x0025200F
-     * We use .4byte encoding in case the assembler doesn't know cbo.flush.
-     * We must ensure the address is in a0 by using a register variable. */
-    register uintptr_t _cbo_addr asm("a0") = args->va1;
+    /* cbo.flush VA1 (common CBO helper). Zicbom is declared by the
+     * platform (compile-time gated at the call site), so this must not
+     * fault; the trap window only turns a broken cbo.flush into a clean
+     * assertion failure rather than an unexpected trap. */
     trap_expect_begin();
-    asm volatile(
-        ".4byte 0x0025200F\n\t"  /* cbo.flush (a0) */
-        :: "r"(_cbo_addr) : "memory"
-    );
+    CBO_FLUSH(args->va1);
     trap_expect_end();
 
-    /* If cbo.flush faulted (Zicbom not supported), skip the test */
+    /* cbo.flush faulted: declared Zicbom is broken -> caller's assertion fails */
     if (trap_was_triggered())
-        return 0xFF;  /* Signal to caller: cbo.flush not supported */
+        return 0xFF;
 
     /* fence iorw, iorw */
     asm volatile("fence iorw, iorw" ::: "memory");
@@ -351,6 +347,17 @@ static uintptr_t smode_modify_pte_and_sfence_addr(uintptr_t test_va) {
 /**
  * fill_exec_page - Fill a page with nop;ret instruction sequence
  * @addr: Page base address (must be 4KB aligned)
+ *
+ * The stores here use the cacheable PMA attribute (MODE=Bare, no PBMT
+ * override). A later PBMT=NC/IO instruction fetch bypasses the cache, so
+ * the dirty D-cache line must be written back for that alias to see the
+ * payload.
+ * Per norm:Svpbmt_cacheable_aliasing_may_cause_coherence_loss a plain
+ * fence + fence.i is NOT sufficient; the SPEC remedy
+ * (norm:Svpbmt_cacheable_aliasing_fence_flush_fence_required) is
+ * fence iorw,iorw + cbo.flush + fence iorw,iorw. fence.i then synchronizes
+ * the instruction stream. Without Zicbom only fence + fence.i is available
+ * (coherence across the cacheability alias is not guaranteed).
  */
 static void fill_exec_page(uintptr_t addr) {
     volatile uint32_t *p = (volatile uint32_t *)addr;
@@ -359,8 +366,12 @@ static void fill_exec_page(uintptr_t addr) {
     /* ret = 0x00008067 (jalr x0, ra, 0) */
     p[1] = 0x00008067;
 
-    /* Ensure stores are visible to instruction fetch */
-    asm volatile("fence" ::: "memory");
+    /* SPEC cacheable->non-cacheable coherence sequence */
+    asm volatile("fence iorw, iorw" ::: "memory");
+#if ZICBOM_AVAILABLE
+    CBO_FLUSH(addr);
+#endif
+    asm volatile("fence iorw, iorw" ::: "memory");
     asm volatile("fence.i" ::: "memory");
 }
 

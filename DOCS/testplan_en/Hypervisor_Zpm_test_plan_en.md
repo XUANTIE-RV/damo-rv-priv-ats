@@ -126,11 +126,11 @@ Smmpm definition (`norm:smmpm_definition`): `mseccfg.PMM` only controls PM for M
 > [!IMPORTANT]
 > There are 8 test groups in total. VS/VU-mode tests run through the framework's VS/VU-mode execution mechanism; two-stage scenarios run through the framework's two-stage translation execution mechanism; HLV/HSV are executed via the framework-wrapped HLV/HSV instructions. PM configuration and tagged address construction reuse the framework's existing PM helper capabilities.
 >
-> Before executing all test cases, extension implementation must be probed (Ssnpm/Smnpm/Smmpm + H extension availability). If not implemented, TEST_SKIP; do not lower SPEC requirements to pass tests.
+> Before executing all test cases, extension availability is decided from the platform config declaration (Ssnpm/Smnpm/Smmpm + H extension). If not declared, TEST_SKIP; do not lower SPEC requirements to pass tests. Extension presence is never probed through a PMM writability readback: a readback cannot distinguish "extension not implemented" from "read-only zero because a Smstateen gate is closed".
 
 ---
 
-## Group 1: Capability Detection and H-Level PM CSR Field Control
+## Group 1: PMM/HUPMM Field Writability and H-Level PM CSR Field Control
 
 **Spec Reference**:
 - `norm:henvcfg_pmm_op`: `henvcfg.PMM` controls VS-mode PM; read-only zero when Ssnpm not implemented
@@ -142,15 +142,15 @@ Smmpm definition (`norm:smmpm_definition`): `mseccfg.PMM` only controls PM for M
 
 | Test ID | Test Name | Test Description | Expected Result |
 |---------|-----------|-------------------|-----------------|
-| HZPM-CAP-01 | Probe henvcfg.PMM implementation | HS-mode writes henvcfg.PMM=0b11, reads back | Non-zero readback when Ssnpm implemented; read-only zero when not implemented (record for subsequent SKIP) |
-| HZPM-CAP-02 | Probe hstatus.HUPMM implementation | HS-mode writes hstatus.HUPMM=0b11, reads back | Non-zero readback when Ssnpm implemented; read-only zero when not implemented |
+| HZPM-CAP-01 | henvcfg.PMM writability | HS-mode writes henvcfg.PMM=0b11/0b10 and reads back, asserting per branch on whether the platform config declares Ssnpm | Non-zero readback when declared; read-only zero when not declared |
+| HZPM-CAP-02 | hstatus.HUPMM writability | HS-mode writes hstatus.HUPMM=0b11/0b10 and reads back, asserting per branch on whether the platform config declares Ssnpm | Non-zero readback when declared; read-only zero when not declared |
 | HZPM-CAP-03 | henvcfg.PMM supported PMLEN | Write 0b10/0b11 to henvcfg.PMM respectively, read back | Record PMLEN=7/16 support, at least one must be supported |
 | HZPM-CAP-04 | hstatus.HUPMM supported PMLEN | Write 0b10/0b11 to hstatus.HUPMM respectively, read back | Record PMLEN=7/16 support |
 | HZPM-CAP-05 | henvcfg.PMM reserved encoding | Write PMM=0b01 (reserved), read back | PMM retains original value (WARL ignores illegal write) |
 | HZPM-CAP-06 | hstatus.HUPMM reserved encoding | Write HUPMM=0b01, read back | HUPMM retains original value |
 | HZPM-CAP-07 | henvcfg.PMM field isolation | Read FIOM/CBIE/CBCFE/CBZE/PBMTE/ADUE/STCE before and after toggling PMM | Other field values unchanged |
 | HZPM-CAP-08 | hstatus.HUPMM field isolation | Read VSBE/GVA/SPV/SPVP/HU/VGEIN/VTVM/VTW/VTSR/VSXL before and after toggling HUPMM | Other field values unchanged |
-| HZPM-CAP-09 | Read-only zero when Ssnpm not implemented | If HZPM-CAP-01 probes as not implemented, write non-zero to henvcfg.PMM and hstatus.HUPMM | Both fields read-only zero |
+| HZPM-CAP-09 | Read-only zero when Ssnpm not declared | When the platform config does not declare Ssnpm, write non-zero to henvcfg.PMM and hstatus.HUPMM | Both fields read-only zero |
 | HZPM-CAP-10 | VS-mode cannot write henvcfg.PMM | VS-mode executes `csrrw`/`csrrs` to access henvcfg | virtual-instruction exception (cause=22), guest cannot modify its own VS-level PM settings |
 
 > [!NOTE]
@@ -316,13 +316,16 @@ Smmpm definition (`norm:smmpm_definition`): `mseccfg.PMM` only controls PM for M
 |---------|-----------|-------------------|-----------------|
 | HZPM-TRAP-01 | vstval written with transformed address | medeleg+hedeleg delegate load page-fault to VS, henvcfg.PMM=PMLEN7, VS-mode tagged VA triggers fault | vstval == PM-transformed (sign-extended) address |
 | HZPM-TRAP-02 | stval written with transformed GVA | hgatp does not map tagged GPA region, vsatp=Bare, henvcfg.PMM=PMLEN7, VS-mode tagged GPA load triggers guest-page-fault to HS | stval == zero-extend transformed GVA, hstatus.GVA=1 |
-| HZPM-TRAP-03 | Trap delivery not affected by PM | henvcfg.PMM=PMLEN7, vstvec is normal handler address, VS-mode triggers ecall | Trap normally delivered to vstvec original address, handler executes correctly |
-| HZPM-TRAP-04 | Tagged vstvec not transformed | Software writes tagged handler address to vstvec (`norm:pm_no_csr_sw` allows), VS-mode triggers trap | Delivered to original tagged address, instruction fetch not transformed → instruction page-fault (proves PM not applied to trap vector) |
+| HZPM-TRAP-03 | Trap delivery not affected by PM | henvcfg.PMM=PMLEN7, vstvec is normal handler address, delegate ebreak to VS-mode via medeleg[3]+hedeleg[3], execute ebreak in VS-mode | Trap normally delivered to vstvec original address, handler executes correctly (vscause=3) |
+| HZPM-TRAP-04 | Tagged vstvec not transformed | Software writes tagged handler address to vstvec (`norm:pm_no_csr_sw` allows), delegate ebreak to VS-mode via medeleg[3]+hedeleg[3], execute ebreak in VS-mode | Delivered to original tagged address, instruction fetch not transformed → instruction page-fault (proves PM not applied to trap vector) |
 | HZPM-TRAP-05 | VS-mode MXR suppresses PM | henvcfg.PMM=PMLEN7, vsstatus.MXR=1, VS-mode tagged load | PM not applied, tagged address accessed directly → fault |
 | HZPM-TRAP-06 | VS-mode instruction fetch not affected by PM | henvcfg.PMM=PMLEN7, VS-mode jumps to tagged function address | Instruction fetch not transformed → instruction page-fault |
 
 > [!IMPORTANT]
 > HZPM-TRAP-01/02 verify the difference of `norm:pm_csr_hw_apply` on two trap paths in virtualization: exceptions delegated to VS write `vstval` (VA, sign-extend); guest-page-faults entering HS write `stval` (GVA, zero-extend). The expected transformation differs between the two registers; when constructing expected values, use `pm_transform_va()` and `pm_transform_pa()` respectively.
+
+> [!IMPORTANT]
+> Breakpoint-delegation prerequisite: HZPM-TRAP-03/04 use an ebreak (cause=3) delegated to VS-mode as the trap stimulus, requiring medeleg[3] to be writable. When Sdtrig reentrancy option 2 is implemented (tcontrol.mte/mpte present), the Sdtrig specification hard-wires medeleg[3] to 0, so the delegation scenario cannot be constructed; the case must gate on the platform config's breakpoint-delegation capability declaration and `TEST_SKIP` when it is not declared.
 
 ---
 
@@ -348,7 +351,7 @@ The table below indicates which test cases cover each specification point listed
 
 | Norm ID | Covered Test IDs |
 |---------|------------------|
-| `norm:ssnpm_definition` | HZPM-CAP-01, HZPM-CAP-02, HZPM-CAP-09 (Ssnpm probing and presence prerequisite) |
+| `norm:ssnpm_definition` | HZPM-CAP-01, HZPM-CAP-02, HZPM-CAP-09 (Ssnpm presence prerequisite and field writability) |
 | `norm:smnpm_definition` | HZPM-HS-01~06 (H × Smnpm intersection prerequisite) |
 | `norm:smmpm_definition` | HZPM-MPRV-01~05 (H × Smmpm intersection prerequisite) |
 | `norm:sspm_definition` / `norm:supm_definition` | Not covered: pure profile description extensions, no hardware behavior |

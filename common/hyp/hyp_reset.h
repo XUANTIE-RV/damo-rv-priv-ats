@@ -27,10 +27,10 @@ void hyp_reset_state(void);
 /**
  * hyp_misa_h - does this platform implement the H extension?
  *
- * Reads misa, which is M-level, so it raises to M first if needed.  H-aware
- * suites are built for platforms that MAY have H, not that must (norm:misa_h_op
- * allows misa.H to read zero), and every H CSR write in hyp_reset_state()
- * raises an illegal instruction when it does not.
+ * Answers from the config declaration (capabilities.h H_AVAILABLE), not from a
+ * runtime misa read.  H-aware suites are built for platforms that MAY have H,
+ * not that must (norm:misa_h_op allows misa.H to read zero), and every H CSR
+ * write in hyp_reset_state() raises an illegal instruction when it does not.
  */
 bool hyp_misa_h(void);
 

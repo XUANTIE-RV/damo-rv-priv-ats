@@ -65,6 +65,7 @@
 
 #define MENVCFG_PBMTE   (1ULL << 62)    /* Page-Based Memory Types Enable (Svpbmt) */
 #define MENVCFG_ADUE    (1ULL << 61)    /* A/D Update Enable (Svadu) */
+#define MENVCFG_CDE     (1ULL << 60)    /* Counter Delegation Enable (Smcdeleg/Ssccfg) */
 #define MENVCFG_LPE     (1ULL << 2)    /* Landing Pad Enable for S-mode (Zicfilp) */
 #define MENVCFG_SSE     (1ULL << 3)    /* Shadow Stack Enable for S-mode (Zicfiss) */
 #define MENVCFG_PMM_OFF  32             /* PMM field offset in menvcfg */
@@ -258,6 +259,7 @@
 #define MSTATEEN0_FCSR      (1ULL << 1)
 #define MSTATEEN0_JVT       (1ULL << 2)
 #define MSTATEEN0_SRMCFG    (1ULL << 55)
+#define MSTATEEN0_CTR       (1ULL << 54)
 #define MSTATEEN0_P1P13     (1ULL << 56)
 #define MSTATEEN0_CONTEXT   (1ULL << 57)
 #define MSTATEEN0_IMSIC     (1ULL << 58)
@@ -435,6 +437,16 @@
 
 /* ctrsource field */
 #define CTRSOURCE_V_BIT         (1ULL << 0)
+
+/* ctrtarget field */
+#define CTRTARGET_MISP_BIT      (1ULL << 0)
+
+/* PC extraction: per the SPEC smctr.adoc register formats, ctrsource is
+ * {PC[63:1], V} and ctrtarget is {PC[63:1], MISP} -- the PC is stored IN
+ * PLACE with bit0 occupied by V/MISP.  Extract by masking bit0, never by
+ * shifting. */
+#define CTRSOURCE_PC(x)         ((uint64_t)(x) & ~CTRSOURCE_V_BIT)
+#define CTRTARGET_PC(x)         ((uint64_t)(x) & ~CTRTARGET_MISP_BIT)
 
 /* ctrdata fields */
 #define CTRDATA_TYPE_MASK       0xFULL

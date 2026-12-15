@@ -55,6 +55,14 @@ int main(void)
      * rules (not the state-enable gate) are what get exercised. */
     tsbi_csr_set(CSR_MSTATEEN0, STATEEN0_CSRIND);
 
+    /* The LCOFI group drives hvien from HS-mode. AIA places hvien (together
+     * with hviph, hvictl, hviprio1/2, stopi, vstopi and the siph/sieh/vsiph/
+     * vsieh aliases) under mstateen0.AIA (bit 59); with that bit clear an
+     * access from any mode less privileged than M raises illegal-instruction.
+     * Open it here so the hvien/hvip writability rules are what get
+     * exercised rather than the state-enable gate. */
+    tsbi_csr_set(CSR_MSTATEEN0, STATEEN0_AIA);
+
     for (unsigned int i = 0; i < test_count; i++) {
         _test_table[i]();
     }
