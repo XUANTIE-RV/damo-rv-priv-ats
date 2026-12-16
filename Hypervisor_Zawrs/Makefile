@@ -30,10 +30,6 @@ TARGET = hypervisor_zawrs_test.elf
 ENABLE_HYP = 1
 ENABLE_VM = 1
 
-# QEMU virt: explicitly request RV64 + H extension support (the
-# "max" CPU model includes Zawrs).
-QEMU_CPU = max
-
 # Spike: explicitly request RV64 + H extension + Zawrs.
 # Zama16b is appended to match the spike-rv64-max platform declaration for
 # consistency across the Hypervisor_Za* suites; Zawrs has no AMO, so it does

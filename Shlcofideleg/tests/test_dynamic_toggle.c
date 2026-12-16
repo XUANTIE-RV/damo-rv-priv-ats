@@ -13,6 +13,9 @@
  * Spec reference:
  *   norm:vsip_vsie_lcofi (R2)(R3): hideleg[13] changes should be
  *   immediately reflected in vsip/vsie behavior.
+ *
+ * mideleg/mip are M-level CSRs, unreachable from the HS-mode this case
+ * runs in, so every access to them goes through the T-SBI CSR proxy.
  */
 
 /* ------------------------------------------------------------------
@@ -25,12 +28,12 @@ bool test_shlcofideleg_dynamic_toggle(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
     uintptr_t saved_sie = csr_read(CSR_SIE);
 
     /* Prerequisites: mideleg[13]=1, inject LCOFIP, enable LCOFIE. */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
-    CSRS(mip, MIP_LCOFIP);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_set(CSR_MIP, MIP_LCOFIP);
     csr_write(CSR_SIE, saved_sie | LCOFI_BIT);
 
     /* DYN-01: hideleg 1→0, vsip.LCOFIP becomes 0. */
@@ -76,9 +79,9 @@ bool test_shlcofideleg_dynamic_toggle(void) {
                 sip_before == sip_after);
 
     /* Restore. */
-    CSRC(mip, MIP_LCOFIP);
+    tsbi_csr_clear(CSR_MIP, MIP_LCOFIP);
     csr_write(CSR_SIE, saved_sie);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }

@@ -39,9 +39,6 @@ ENABLE_HYP = 1
 ENABLE_TWO_STAGE = 1
 ENABLE_PMP = 1
 
-# QEMU virt: full-featured CPU model (includes C / Zca).
-QEMU_CPU   = max
-
 # Spike: RV64 + H + C (Zca is the integer subset of 'c', already in imach).
 
 EXT_OBJS = \

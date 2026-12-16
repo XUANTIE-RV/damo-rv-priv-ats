@@ -34,9 +34,6 @@ ENABLE_VM = 1
 # H_SUPPORTED in config/<platform>/rvtest_config.h; the suite gates
 # on those macros and performs no runtime probing.
 
-# QEMU virt: the max CPU model implements V (per rvtest_config.h).
-QEMU_CPU = max
-
 # Spike: canonical ISA string with V before H.
 
 EXT_OBJS = \

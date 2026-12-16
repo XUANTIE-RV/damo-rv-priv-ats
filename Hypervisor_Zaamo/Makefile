@@ -21,7 +21,6 @@ ENABLE_HYP = 1
 ENABLE_TWO_STAGE = 1
 ENABLE_PMP = 1
 
-QEMU_CPU   = max
 # Zama16b fixes the misaligned atomicity granule at 16 bytes; HZAMO-22/23
 # derive the intra-granule expectation from it. config/spike-rv64-max declares
 # Zama16b, so launch Spike with it enabled to exercise the declared platform

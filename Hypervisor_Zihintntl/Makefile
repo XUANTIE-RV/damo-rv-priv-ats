@@ -30,9 +30,6 @@ ENABLE_HYP = 1
 ENABLE_TWO_STAGE = 1
 ENABLE_CMO = 1
 
-# QEMU virt: the max CPU model includes H and Zicbom.
-QEMU_CPU = max
-
 # Spike: add Zicbom for the CMO cross case (NTL-HYP-05).
 
 EXT_OBJS = \

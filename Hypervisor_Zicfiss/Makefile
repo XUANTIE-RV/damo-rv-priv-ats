@@ -11,9 +11,6 @@ ENABLE_VM  = 1
 ENABLE_HYP = 1
 ENABLE_TWO_STAGE = 1
 
-# QEMU virt: explicitly request RV64 + H extension + Zicfiss support.
-QEMU_CPU   = max
-
 # Spike: explicitly request RV64 + H extension + Zicfiss + Zimop + Zcmop.
 # Zimop/Zcmop needed for SSE=0 instruction reversion tests.
 # Smstateen included so the envcfg/senvcfg access gating path is

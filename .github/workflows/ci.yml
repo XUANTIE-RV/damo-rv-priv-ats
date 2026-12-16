@@ -55,14 +55,41 @@ jobs:
         with:
           persist-credentials: false
 
-      # ---- Spike (built from source) ----
+      # ---- Restore every simulator cache up front -------------------------
+      # Grouped so the shared build-dependency step below can decide from their
+      # outputs whether apt is needed at all: on a full cache hit this job never
+      # contacts the Ubuntu mirror. The Spike/Whisper keys also fold in
+      # install-build-deps.sh, so changing the dependency set rebuilds both.
       - name: Restore Spike cache
         id: cache-spike
         uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/.spike
-          key: spike-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-spike.sh') }}
+          key: spike-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-spike.sh', '.github/scripts/install-build-deps.sh') }}
 
+      - name: Restore Sail cache
+        id: cache-sail
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ github.workspace }}/.sail
+          key: sail-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-sail.sh') }}
+
+      - name: Restore Whisper cache
+        id: cache-whisper
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ github.workspace }}/.whisper
+          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-whisper.sh', '.github/scripts/install-build-deps.sh') }}
+
+      # ---- Host build dependencies, shared by Spike and Whisper -----------
+      # Lifted out of the per-simulator installers so this job runs apt-get
+      # update once instead of twice. Skipped when both source-built simulators
+      # came from cache. Sail needs nothing (pre-built binary, libc/libm only).
+      - name: Install simulator build dependencies
+        if: steps.cache-spike.outputs.cache-hit != 'true' || steps.cache-whisper.outputs.cache-hit != 'true'
+        run: bash .github/scripts/install-build-deps.sh
+
+      # ---- Spike (built from source) ----
       - name: Build and install Spike
         if: steps.cache-spike.outputs.cache-hit != 'true'
         run: bash .github/scripts/install-spike.sh "${GITHUB_WORKSPACE}/.spike"
@@ -72,16 +99,9 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ github.workspace }}/.spike
-          key: spike-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-spike.sh') }}
+          key: spike-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-spike.sh', '.github/scripts/install-build-deps.sh') }}
 
       # ---- Sail (pre-built binary) ----
-      - name: Restore Sail cache
-        id: cache-sail
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ github.workspace }}/.sail
-          key: sail-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-sail.sh') }}
-
       - name: Install Sail RISC-V model
         if: steps.cache-sail.outputs.cache-hit != 'true'
         run: bash .github/scripts/install-sail.sh "${GITHUB_WORKSPACE}/.sail"
@@ -94,13 +114,6 @@ jobs:
           key: sail-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-sail.sh') }}
 
       # ---- Whisper (built from source) ----
-      - name: Restore Whisper cache
-        id: cache-whisper
-        uses: actions/cache/restore@v5
-        with:
-          path: ${{ github.workspace }}/.whisper
-          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-whisper.sh') }}
-
       - name: Build and install Whisper
         if: steps.cache-whisper.outputs.cache-hit != 'true'
         run: bash .github/scripts/install-whisper.sh "${GITHUB_WORKSPACE}/.whisper"
@@ -110,7 +123,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: ${{ github.workspace }}/.whisper
-          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-whisper.sh') }}
+          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-whisper.sh', '.github/scripts/install-build-deps.sh') }}
 
   # --------------------------------------------------------------------
   # Per-(simulator, toolchain) regression. Toolchain cache keys include
@@ -163,12 +176,16 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/.spike
-          key: spike-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-spike.sh') }}
+          key: spike-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-spike.sh', '.github/scripts/install-build-deps.sh') }}
           fail-on-cache-miss: true
 
-      # Spike's RUNTIME dependencies. install-spike.sh installs them on the
-      # setup-simulators runner, but spike actually executes on this fresh
-      # runner, so they must be present here too:
+      # Spike's RUNTIME dependencies. install-build-deps.sh installs them on the
+      # setup-simulators runner as part of the build set, but spike actually
+      # executes on this fresh runner, so they must be present here too. This is
+      # deliberately NOT a call to install-build-deps.sh: the matrix needs only
+      # these two runtime packages, and dragging the whole build set (Boost
+      # headers, zlib-dev, build-essential) into all six jobs would waste time
+      # and widen the apt-mirror flake surface for no benefit.
       #   - libboost_regex : spike dynamically links it (fails to load, exit 127).
       #     Installed via the -dev metapackage rather than a versioned runtime
       #     name (libboost-regex1.74.0 was jammy's): -dev pulls the library
@@ -198,7 +215,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ${{ github.workspace }}/.whisper
-          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-whisper.sh') }}
+          key: whisper-${{ env.CACHE_VERSION }}-ubuntu-24.04-${{ hashFiles('.github/scripts/install-whisper.sh', '.github/scripts/install-build-deps.sh') }}
           fail-on-cache-miss: true
 
       - name: Add Whisper to PATH

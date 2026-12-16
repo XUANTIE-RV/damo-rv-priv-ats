@@ -25,13 +25,7 @@
  * diagrams; it labels the funct7 field with the instruction NAME but
  * never prints a numeric value, and the upstream spec renders the same
  * way (checked at tag v0.9.0, commit 425006e).
- *
- * The defaults below were measured on XuanTie QEMU 8.2.94 (cskysim
- * V5.5.0-rc2, -cpu xt-c9502fdvkt): sweeping funct7 over the R-type
- * SYSTEM/funct3=0 form showed 0x19 and 0x1b execute without trapping,
- * and QEMU's own disassembler names 0x32000073 `mfence.pa` and
- * 0x36000073 `minval.pa`. The legacy draft names `mfence.spa`/
- * `minval.spa` (funct7 0x43/0x03) trap as illegal there.
+
  *
  * So these encode what ONE DUT implements; they are not spec authority.
  * Re-verify against any other DUT, and override per build rather than

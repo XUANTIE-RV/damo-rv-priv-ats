@@ -2,7 +2,7 @@ CASE,TOTAL,PASS,FAIL,SKIP
 Ss_CSR,75,62,0,13
 Ss_Exceptions,50,29,0,21
 Ss_Interrupts,38,38,0,0
-Ssccfg,0,0,0,0
+Ssccfg,19,19,0,0
 Ssccptr,45,42,0,3
 Sscofpmf,39,20,0,19
 Sscounterenw,20,20,0,0
@@ -30,13 +30,13 @@ Svvptc,15,13,0,2
 Sm_CSR,224,180,0,44
 Sm_Exceptions,99,73,0,26
 Sm_Interrupts,91,73,0,18
-Smcdeleg,26,0,2,24
+Smcdeleg,26,1,1,24
 Smcntrpmf,51,47,0,4
 Smcsrind,31,0,0,31
 Smctr,41,0,0,41
 Smdbltrp,38,5,7,26
 Smrnmi,30,0,0,30
-Smstateen,47,33,0,14
+Smstateen,47,36,0,11
 zpm.Smmpm,21,21,0,0
 zpm.Smnpm,25,25,0,0
 zpm.Ssnpm,24,24,0,0

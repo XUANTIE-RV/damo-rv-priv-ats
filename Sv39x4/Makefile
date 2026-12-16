@@ -13,9 +13,6 @@ ENABLE_HYP = 1
 ENABLE_PMP = 1
 ENABLE_TWO_STAGE = 1
 
-# QEMU virt: explicitly request RV64 + H extension support.
-QEMU_CPU   = max
-
 # Spike: explicitly request RV64 + H extension support.
 
 EXT_OBJS = \

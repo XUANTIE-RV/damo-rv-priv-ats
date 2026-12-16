@@ -14,9 +14,6 @@ TARGET     = hypervisor_sscsrind_test.elf
 ENABLE_VM  = 1
 ENABLE_HYP = 1
 
-# QEMU virt: explicitly request RV64 + H extension support.
-QEMU_CPU   = max
-
 # Spike: explicitly request RV64 + H extension + Smcsrind + Sscsrind + Smstateen.
 # These must be in the launch ISA because rvtest_config.h declares
 # SMCSRIND_SUPPORTED / SSCSRIND_SUPPORTED / SMSTATEEN_SUPPORTED; the tests

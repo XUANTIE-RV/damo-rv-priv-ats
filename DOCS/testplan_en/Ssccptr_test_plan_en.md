@@ -175,7 +175,7 @@ If any platform violates the SPEC, the corresponding case remains FAIL, and impl
 > [!IMPORTANT]
 > Group 4 runs only when the platform declares `SV48_SUPPORTED` (from which `common/capabilities.h` expands `SV48_AVAILABLE == 1`); the whole group TEST_SKIPs when it is not declared.
 > A runtime satp.MODE probe must **not** be used as the skip condition here: MODE is a WARL field, and a core that does not implement Sv48 paging may still accept the encoding and read it back,
-> so the probe would wrongly report "supported" and the first real page walk would then hang, leaving the PMP/paging state unrecoverable (reproduced by SSCCPTR-SV48-01 on ngf_c9502).
+> so the probe would wrongly report "supported" and the first real page walk would then hang, leaving the PMP/paging state unrecoverable
 > The Sv57 group follows the same rule, decided by `SV57_AVAILABLE`.
 
 ---

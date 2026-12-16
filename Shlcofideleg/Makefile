@@ -12,10 +12,6 @@ TARGET     = shlcofideleg_test.elf
 ENABLE_VM  = 1
 ENABLE_HYP = 1
 
-# QEMU virt: explicitly request RV64 + H extension support.
-QEMU_CPU   = max
-QEMU_MCH   = virt,aia=none
-
 # Spike: explicitly request RV64 + H extension support.
 
 EXT_OBJS = \

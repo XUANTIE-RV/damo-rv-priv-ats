@@ -175,7 +175,7 @@ Ssccptr 扩展对此做出了明确约束：
 > [!IMPORTANT]
 > Group 4 仅在平台声明 `SV48_SUPPORTED`（`common/capabilities.h` 据此展开 `SV48_AVAILABLE == 1`）时才执行；未声明时整组 TEST_SKIP。
 > 此处**不得**改用 satp.MODE 运行时探测作为跳过依据：MODE 是 WARL 字段，未实现 Sv48 分页的核可能接受并回读该编码，
-> 探测会误判为“支持”，随后首次真实 page walk 即挂死并使 PMP/分页状态不可恢复（ngf_c9502 上 SSCCPTR-SV48-01 实测复现）。
+> 探测会误判为“支持”，随后首次真实 page walk 即挂死并使 PMP/分页状态不可恢复
 > Sv57 组同理，由 `SV57_AVAILABLE` 决定。
 
 ---

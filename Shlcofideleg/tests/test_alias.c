@@ -15,7 +15,8 @@
  *   alias of sip.LCOFIP, and vsie.LCOFIE is an alias of sie.LCOFIE.
  *
  * Note: LCOFIP is a pending bit set by hardware (counter overflow).
- * In tests we inject it via M-mode CSRS(mip, MIP_LCOFIP). The reverse
+ * In tests we inject it via the T-SBI CSR proxy on mip, because mip and
+ * mideleg are M-level CSRs and these cases run in HS-mode. The reverse
  * alias (vsip→sip write) does not apply to LCOFIP because it is
  * read-only from S-mode. Only LCOFIE (enable bit) supports bidirectional
  * alias testing.
@@ -26,10 +27,6 @@
 
 /* ------------------------------------------------------------------
  * LCFIDLG-ALIAS-01/02: sip.LCOFIP → vsip.LCOFIP forward alias
- *
- * Known QEMU limitation: QEMU does not implement the vsip.LCOFIP
- * alias to sip.LCOFIP even when hideleg[13]=1. The sip.LCOFIP value
- * is correct (verified via csr_read), but vsip.LCOFIP reads as 0.
  * ------------------------------------------------------------------ */
 TEST_REGISTER(test_shlcofideleg_alias_lcofip_sip_to_vsip);
 bool test_shlcofideleg_alias_lcofip_sip_to_vsip(void) {
@@ -38,24 +35,24 @@ bool test_shlcofideleg_alias_lcofip_sip_to_vsip(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
 
     /* Prerequisite: mideleg[13]=1, hideleg[13]=1. */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
     hideleg_write(saved_hideleg | LCOFI_BIT);
 
-    /* ALIAS-01: M-mode sets LCOFIP=1, verify vsip sees it. */
-    CSRS(mip, MIP_LCOFIP);
+    /* ALIAS-01: inject LCOFIP=1, verify vsip sees it. */
+    tsbi_csr_set(CSR_MIP, MIP_LCOFIP);
     TEST_ASSERT("vsip.LCOFIP reflects sip.LCOFIP=1",
                 (csr_read(CSR_VSIP) & LCOFI_BIT) != 0);
 
-    /* ALIAS-02: M-mode clears LCOFIP=0, verify vsip also clears. */
-    CSRC(mip, MIP_LCOFIP);
+    /* ALIAS-02: clear LCOFIP=0, verify vsip also clears. */
+    tsbi_csr_clear(CSR_MIP, MIP_LCOFIP);
     TEST_ASSERT("vsip.LCOFIP reflects sip.LCOFIP=0",
                 (csr_read(CSR_VSIP) & LCOFI_BIT) == 0);
 
     /* Restore. */
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }
@@ -70,12 +67,12 @@ bool test_shlcofideleg_alias_lcofie_bidirectional(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
     uintptr_t saved_sie = csr_read(CSR_SIE);
 
     /* Prerequisite: mideleg[13]=1 (sie.LCOFIE is RO-zero when mideleg[13]=0),
      * hideleg[13]=1 (vsie aliases sie). */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
     hideleg_write(saved_hideleg | LCOFI_BIT);
 
     /* ALIAS-03: sie→vsie forward set. */
@@ -100,16 +97,13 @@ bool test_shlcofideleg_alias_lcofie_bidirectional(void) {
 
     /* Restore. */
     csr_write(CSR_SIE, saved_sie);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }
 
 /* ------------------------------------------------------------------
  * LCFIDLG-ALIAS-07: mip.LCOFIP → vsip propagation
- *
- * Known QEMU limitation: same as ALIAS-01, vsip.LCOFIP does not
- * alias sip.LCOFIP even when hideleg[13]=1.
  * ------------------------------------------------------------------ */
 TEST_REGISTER(test_shlcofideleg_alias_mip_to_vsip);
 bool test_shlcofideleg_alias_mip_to_vsip(void) {
@@ -118,14 +112,14 @@ bool test_shlcofideleg_alias_mip_to_vsip(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
 
     /* Prerequisite: mideleg[13]=1, hideleg[13]=1. */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
     hideleg_write(saved_hideleg | LCOFI_BIT);
 
     /* ALIAS-07: Inject LCOFIP via mip, verify vsip sees it. */
-    CSRS(mip, MIP_LCOFIP);
+    tsbi_csr_set(CSR_MIP, MIP_LCOFIP);
 
     /* Verify sip.LCOFIP is visible first (mideleg[13]=1). */
     TEST_ASSERT("sip.LCOFIP=1 after mip injection",
@@ -136,8 +130,8 @@ bool test_shlcofideleg_alias_mip_to_vsip(void) {
                 (csr_read(CSR_VSIP) & LCOFI_BIT) != 0);
 
     /* Restore. */
-    CSRC(mip, MIP_LCOFIP);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_clear(CSR_MIP, MIP_LCOFIP);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }

@@ -13,6 +13,9 @@
  * Spec references:
  *   norm:vsip_vsie_sz_acc_op: V=1 substitution (sip→vsip, sie→vsie)
  *   norm:vsip_vsie_lcofi (R2)(R3): hideleg[13] controls visibility
+ *
+ * mideleg/mip are M-level CSRs, unreachable from the HS-mode these cases
+ * run in, so every access to them goes through the T-SBI CSR proxy.
  */
 
 /* ------------------------------------------------------------------
@@ -25,12 +28,12 @@ bool test_shlcofideleg_vs_lcofip_visible(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
 
     /* Prerequisite: mideleg[13]=1, hideleg[13]=1, inject LCOFIP. */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
     hideleg_write(saved_hideleg | LCOFI_BIT);
-    CSRS(mip, MIP_LCOFIP);
+    tsbi_csr_set(CSR_MIP, MIP_LCOFIP);
 
     /* VS-mode reads sip (actually vsip in V=1), should see bit 13 = 1. */
     uintptr_t vs_sip = run_in_vs_mode(vs_read_sip, 0);
@@ -38,8 +41,8 @@ bool test_shlcofideleg_vs_lcofip_visible(void) {
                 (vs_sip & LCOFI_BIT) != 0);
 
     /* Restore. */
-    CSRC(mip, MIP_LCOFIP);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_clear(CSR_MIP, MIP_LCOFIP);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }
@@ -54,12 +57,12 @@ bool test_shlcofideleg_vs_lcofip_hidden(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
 
     /* mideleg[13]=1, hideleg[13]=0, inject LCOFIP. */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
     hideleg_write(saved_hideleg & ~LCOFI_BIT);
-    CSRS(mip, MIP_LCOFIP);
+    tsbi_csr_set(CSR_MIP, MIP_LCOFIP);
 
     /* VS-mode reads sip (actually vsip in V=1), should see bit 13 = 0. */
     uintptr_t vs_sip = run_in_vs_mode(vs_read_sip, 0);
@@ -67,8 +70,8 @@ bool test_shlcofideleg_vs_lcofip_hidden(void) {
                 (vs_sip & LCOFI_BIT) == 0);
 
     /* Restore. */
-    CSRC(mip, MIP_LCOFIP);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_clear(CSR_MIP, MIP_LCOFIP);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }
@@ -83,12 +86,12 @@ bool test_shlcofideleg_vs_lcofie_visible(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
     uintptr_t saved_sie = csr_read(CSR_SIE);
 
     /* Prerequisite: mideleg[13]=1 (sie.LCOFIE is RO-zero otherwise),
      * hideleg[13]=1, set sie.LCOFIE=1. */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
     hideleg_write(saved_hideleg | LCOFI_BIT);
     csr_write(CSR_SIE, saved_sie | LCOFI_BIT);
 
@@ -99,7 +102,7 @@ bool test_shlcofideleg_vs_lcofie_visible(void) {
 
     /* Restore. */
     csr_write(CSR_SIE, saved_sie);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }
@@ -114,11 +117,11 @@ bool test_shlcofideleg_vs_lcofie_hidden(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
     uintptr_t saved_sie = csr_read(CSR_SIE);
 
     /* mideleg[13]=1, hideleg[13]=0, set sie.LCOFIE=1. */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
     hideleg_write(saved_hideleg & ~LCOFI_BIT);
     csr_write(CSR_SIE, saved_sie | LCOFI_BIT);
 
@@ -129,7 +132,7 @@ bool test_shlcofideleg_vs_lcofie_hidden(void) {
 
     /* Restore. */
     csr_write(CSR_SIE, saved_sie);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }
@@ -144,11 +147,11 @@ bool test_shlcofideleg_vs_write_sie_delegated(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
     uintptr_t saved_sie = csr_read(CSR_SIE);
 
     /* Prerequisite: mideleg[13]=1, hideleg[13]=1, clear sie.LCOFIE first. */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
     hideleg_write(saved_hideleg | LCOFI_BIT);
     csr_write(CSR_SIE, saved_sie & ~LCOFI_BIT);
 
@@ -161,7 +164,7 @@ bool test_shlcofideleg_vs_write_sie_delegated(void) {
 
     /* Restore. */
     csr_write(CSR_SIE, saved_sie);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }
@@ -176,11 +179,11 @@ bool test_shlcofideleg_vs_write_sie_not_delegated(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
     uintptr_t saved_sie = csr_read(CSR_SIE);
 
     /* mideleg[13]=1, hideleg[13]=0, clear sie.LCOFIE first. */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
     hideleg_write(saved_hideleg & ~LCOFI_BIT);
     csr_write(CSR_SIE, saved_sie & ~LCOFI_BIT);
 
@@ -193,7 +196,7 @@ bool test_shlcofideleg_vs_write_sie_not_delegated(void) {
 
     /* Restore. */
     csr_write(CSR_SIE, saved_sie);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }

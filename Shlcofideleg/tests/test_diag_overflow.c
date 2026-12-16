@@ -8,6 +8,9 @@
  *
  * Tests the full mip→sip→vsip chain and sie↔vsie alias chain
  * with detailed register dumps at each step.
+ *
+ * mideleg/mip are M-level CSRs, unreachable from the HS-mode this case
+ * runs in, so every access to them goes through the T-SBI CSR proxy.
  */
 
 TEST_REGISTER(test_diag_alias_chain);
@@ -17,22 +20,22 @@ bool test_diag_alias_chain(void) {
     if (!SHLCOFIDELEG_AVAILABLE) TEST_SKIP("Shlcofideleg not implemented");
 
     uintptr_t saved_hideleg = hideleg_read();
-    uintptr_t saved_mideleg = csr_read(CSR_MIDELEG);
+    uintptr_t saved_mideleg = tsbi_csr_read(CSR_MIDELEG);
     uintptr_t saved_sie = csr_read(CSR_SIE);
 
     /* ---- Part 1: mip→sip→vsip chain ---- */
     LOG_D("=== Part 1: mip→sip→vsip chain ===\n");
 
     /* Step 1: Set mideleg[13]=1 */
-    csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
-    uintptr_t mideleg_val = csr_read(CSR_MIDELEG);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg | LCOFI_BIT);
+    uintptr_t mideleg_val = tsbi_csr_read(CSR_MIDELEG);
     LOG_D("mideleg after set: 0x%lx (bit13=%d)\n",
           mideleg_val, (mideleg_val & LCOFI_BIT) ? 1 : 0);
 
     /* Step 2: Inject mip.LCOFIP */
-    CSRS(mip, MIP_LCOFIP);
-    uintptr_t mip_val = CSRR(mip);
-    LOG_D("mip after CSRS: 0x%lx (LCOFIP=%d)\n",
+    tsbi_csr_set(CSR_MIP, MIP_LCOFIP);
+    uintptr_t mip_val = tsbi_csr_read(CSR_MIP);
+    LOG_D("mip after set: 0x%lx (LCOFIP=%d)\n",
           mip_val, (mip_val & MIP_LCOFIP) ? 1 : 0);
 
     /* Step 3: Read sip via csr_read */
@@ -103,9 +106,9 @@ bool test_diag_alias_chain(void) {
     TEST_ASSERT("diagnostic complete", true);
 
     /* Restore */
-    CSRC(mip, MIP_LCOFIP);
+    tsbi_csr_clear(CSR_MIP, MIP_LCOFIP);
     csr_write(CSR_SIE, saved_sie);
-    csr_write(CSR_MIDELEG, saved_mideleg);
+    tsbi_csr_write(CSR_MIDELEG, saved_mideleg);
     hideleg_write(saved_hideleg);
     HYP_TEST_END();
 }

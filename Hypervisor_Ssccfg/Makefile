@@ -14,9 +14,6 @@ TARGET     = hypervisor_ssccfg_test.elf
 ENABLE_VM  = 1
 ENABLE_HYP = 1
 
-# QEMU virt: explicitly request RV64 + H extension support.
-QEMU_CPU   = max
-
 # Spike: request RV64 + H extension + indirect CSR access + counter
 # delegation + Sscofpmf (needed by the scountovf virtualization
 # sub-group).

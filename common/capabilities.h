@@ -266,7 +266,7 @@
  * Smsd provides the `mmpt`/`msdcfg` CSRs and MFENCE.PA/MINVAL.PA;
  * Smmpt provides the Memory Protection Table modes (Smmpt34/43/52/64).
  * A suite gating on these must be launched on a simulator/HW whose
- * config declares them; config/qemu-c9502 does, other configs do not
+ * config declares them; other configs do not
  * and their builds report these suites as SKIPPED. */
 
 #ifdef SMSD_SUPPORTED
@@ -795,7 +795,7 @@
 /* --- Sv39 / Sv48 / Sv57 (paged virtual-memory schemes, RV64) ---------- */
 /* A platform declares the Sv* modes it can actually USE. This is a
  * platform-INTEGRATION statement, not a core-WARL statement: e.g.
- * NGF-C9502 maps DRAM at 0x800008000000, whose identity VA (VA=PA) is
+ * DRAM at 0x800008000000, whose identity VA (VA=PA) is
  * non-canonical for Sv39 (norm:Sv39_va_signext: bits 63-39 must equal
  * bit 38) and for Sv48 (norm:Sv48_va_signext: bits 63-48 must equal
  * bit 47), so only Sv57 is usable there even though the core accepts all
@@ -827,7 +827,7 @@
  *
  * MSWI_SUPPORTED marks a machine software-interrupt device: an msip MMIO
  * register provided by a SiFive CLINT or an ACLINT MSWI node. When it is
- * absent (e.g. NGF-C9502 / XIAOHUI-C9501, which expose only a per-hart
+ * absent (e.g. expose only a per-hart
  * ACLINT MTIMER plus AIA IMSIC/APLIC), machine software interrupts
  * (mcause 3) cannot be triggered and mip.MSIP cannot be set via MMIO, so
  * tests that drive them through the msip register must skip. */
