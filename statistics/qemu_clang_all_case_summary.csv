@@ -24,7 +24,7 @@ Sv57x4_Sv48,172,172,0,0
 Sv57x4_Sv57,177,177,0,0
 Hypervisor_Smcntrpmf,7,6,0,1
 Hypervisor_Smcsrind,11,11,0,0
-Hypervisor_Smmpm,5,0,1,4
+Hypervisor_Smmpm,5,0,0,5
 Hypervisor_Smnpm,6,0,0,6
 Hypervisor_Smstateen,14,11,0,3
 Hypervisor_PMP,8,8,0,0
@@ -33,8 +33,8 @@ Hypervisor_Ssccptr,4,3,0,1
 Hypervisor_Sscofpmf,6,5,0,1
 Hypervisor_Sscsrind,33,31,0,2
 Hypervisor_Ssdbltrp,24,11,0,13
-Hypervisor_Ssnpm,48,3,0,45
-Hypervisor_Ssqosid,6,6,0,0
+Hypervisor_Ssnpm,48,9,4,35
+Hypervisor_Ssqosid,6,0,0,6
 Hypervisor_Ssstateen,50,42,0,8
 Hypervisor_Sstc,15,15,0,0
 Hypervisor_Sstvala,8,8,0,0
@@ -46,7 +46,7 @@ Hypervisor_Zicbom,40,38,0,2
 Hypervisor_Zicbop,8,8,0,0
 Hypervisor_Zicboz,15,14,0,1
 Hypervisor_Zicfilp,44,43,0,1
-Hypervisor_Zicfiss,75,73,1,1
+Hypervisor_Zicfiss,75,74,0,1
 Hypervisor_Zkr,18,18,0,0
 Hypervisor_Zihintntl,7,7,0,0
 Hypervisor_Zicntr,9,9,0,0
@@ -74,8 +74,8 @@ Sstc,31,31,0,0
 Sstvala,25,19,0,6
 Sstvecd,16,13,0,3
 Ssu64xl,4,4,0,0
-qos.Ssqosid,20,19,0,1
-qos.cbqri,105,6,0,99
+qos.Ssqosid,20,0,0,20
+qos.cbqri,105,0,0,105
 Sv39,50,50,0,0
 Sv48,50,50,0,0
 Sv57,49,49,0,0
@@ -106,9 +106,9 @@ pmp_sv57,124,124,0,0
 Smepmp,36,36,0,0
 cfi.Zicfilp,13,13,0,0
 cfi.Zicfiss,12,12,0,0
-zpm.Smmpm,21,8,11,2
-zpm.Smnpm,25,0,1,24
-zpm.Ssnpm,24,0,1,23
+zpm.Smmpm,21,6,2,13
+zpm.Smnpm,25,8,2,15
+zpm.Ssnpm,24,7,2,15
 cmo.base,17,17,0,0
 cmo.Zicbom,26,26,0,0
 cmo.Zicbop,8,8,0,0
