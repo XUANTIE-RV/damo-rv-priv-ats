@@ -17,8 +17,8 @@ int main(void) {
 
     test_print_banner("RISC-V Hypervisor x PMP Cross Test");
 
-    printf("  VS-stage:     Sv39\n");
-    printf("  G-stage:      Sv39x4\n");
+    printf("  VS-stage:     %s\n", SUITE_VSATP_MODE_NAME);
+    printf("  G-stage:      %s\n", SUITE_HGATP_MODE_NAME);
     unsigned int test_count = (unsigned int)(
         (uintptr_t)_test_table_end - (uintptr_t)_test_table
     ) / sizeof(test_func_t);

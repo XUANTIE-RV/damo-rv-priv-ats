@@ -251,12 +251,12 @@ sudo apt install llvm lld clang
 
 平台头文件和扩展配置在编译时通过 GCC `-include` 注入，因此测试源代码无需直接包含平台特定的头文件。
 
-### 在 HAPS 硬件上运行
+### 在 FPGA / 硬件平台上运行
 
 ```bash
 cd <test_folder>
 make clean
-make CONFIG=haps_xiaohui CROSS_COMPILER=/path/to/riscv64-unknown-elf-
+make CONFIG=<hw_platform> CROSS_COMPILER=/path/to/riscv64-unknown-elf-
 ../scripts/remote_debug.py <ip_addr> <test_elf>
 ```
 
@@ -266,7 +266,7 @@ make CONFIG=haps_xiaohui CROSS_COMPILER=/path/to/riscv64-unknown-elf-
 
 1. **切换 CONFIG 前必须 `make clean`** — 平台头文件通过 `-include` 烧入所有 `.o` 文件。切换平台时不清理会因旧的目标文件包含错误的平台定义而导致链接错误或行为异常。
 
-2. **不同平台有不同的内存布局** — QEMU 使用 `MEM_BASE=0x80000000`，HAPS 平台使用 `MEM_BASE=0x60000000`。为一个平台编译的二进制不能在另一个平台上运行。
+2. **不同平台有不同的内存布局** — QEMU 使用 `MEM_BASE=0x80000000`；FPGA / 硬件平台使用各自的基址，由其 `config/<platform>/platform.mk` 声明。为一个平台编译的二进制不能在另一个平台上运行。
 
 3. **平台特定的测试排除** — 部分平台定义了 `SKIP_BREAKPOINT_TESTS` 或 `PLATFORM_CLEAR_MAEE` 等标志来改变测试行为。请查阅 `platform_config.h` 了解平台特定约束。
 

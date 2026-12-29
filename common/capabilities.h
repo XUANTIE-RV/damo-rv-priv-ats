@@ -166,6 +166,18 @@
 #define SSCTR_AVAILABLE 0
 #endif
 
+#ifdef SMDBLTRP_SUPPORTED
+#define SMDBLTRP_AVAILABLE 1
+#else
+#define SMDBLTRP_AVAILABLE 0
+#endif
+
+#ifdef SSDBLTRP_SUPPORTED
+#define SSDBLTRP_AVAILABLE 1
+#else
+#define SSDBLTRP_AVAILABLE 0
+#endif
+
 /* Sscofpmf counting precondition (layer-2 gate).
  *
  * SSCOFPMF_AVAILABLE only says the extension is declared; it says nothing
@@ -266,8 +278,8 @@
  * Smsd provides the `mmpt`/`msdcfg` CSRs and MFENCE.PA/MINVAL.PA;
  * Smmpt provides the Memory Protection Table modes (Smmpt34/43/52/64).
  * A suite gating on these must be launched on a simulator/HW whose
- * config declares them; other configs do not
- * and their builds report these suites as SKIPPED. */
+ * config declares them; a config that does not declare them builds
+ * these suites as SKIPPED. */
 
 #ifdef SMSD_SUPPORTED
 #define SMSD_AVAILABLE 1
@@ -305,6 +317,16 @@
 #define IOMPT_AVAILABLE 1
 #else
 #define IOMPT_AVAILABLE 0
+#endif
+
+/* RISC-V IOMMU (AIA chapter8, MSI translation for virtual machines): a
+ * memory-mapped device. A suite gating on it also needs a platform-provided
+ * MMIO base (IOMMU_BASE). No currently-shipped config declares IOMMU, so
+ * IOMMU_AVAILABLE is 0 and the aia_iommu suite reports SKIPPED. */
+#ifdef IOMMU_SUPPORTED
+#define IOMMU_AVAILABLE 1
+#else
+#define IOMMU_AVAILABLE 0
 #endif
 
 /* --- Smmtt (Supervisor Domain Access Protection) extensions -------- */
@@ -792,15 +814,67 @@
 #define SMAIA_AVAILABLE 0
 #endif
 
+/* --- Ssaia (advanced interrupt architecture, S-level view) --- */
+/* Ssaia is the supervisor-level view of Smaia: the S-level AIA CSRs
+ * (siselect/sireg/stopei/stopi, sip/sie widening) plus, with the H
+ * extension, the VS CSR substitution and hstateen0 access control. A
+ * suite gating on these must be launched on a platform whose config
+ * declares Ssaia; do NOT trap-read siselect/stopi at runtime to infer
+ * support. */
+#ifdef SSAIA_SUPPORTED
+#define SSAIA_AVAILABLE 1
+#else
+#define SSAIA_AVAILABLE 0
+#endif
+
+/* --- Sstc (supervisor timer compare) --- */
+/* menvcfg.STCE enables S-mode stimecmp and makes mip.STIP read-only;
+ * AIA mvip[5] aliasing depends on this. Gate STCE-related cases on it. */
+#ifdef SSTC_SUPPORTED
+#define SSTC_AVAILABLE 1
+#else
+#define SSTC_AVAILABLE 0
+#endif
+
+/* --- AIA VS-level virtual-interrupt implementation characteristics ---
+ * These are IMPLEMENTATION-DEFINED choices the AIA SPEC (VSLevel.adoc)
+ * explicitly leaves to the implementation, so they are declared per-platform
+ * in config/<platform>/platform_config.h (NOT runtime-probed). The
+ * aia.Hypervisor suite gates the affected cases on these macros and SKIPs
+ * when the platform does not declare the characteristic. */
+
+/* hvien bit 13 (LCOFI) writability. SPEC lets an implementation freely
+ * choose which hvien bits 13-63 are writable vs read-only zero/one; an
+ * all-read-only-zero hvien is a legal implementation. The virtual-interrupt
+ * injection cases use bit 13 as the carrier and require the platform to
+ * declare it writable (AIA_HVIEN_BIT13_SUPPORTED). Do NOT trap-read hvien
+ * at runtime to infer writability. */
+#ifdef AIA_HVIEN_BIT13_SUPPORTED
+#define AIA_HVIEN_BIT13_AVAILABLE 1
+#else
+#define AIA_HVIEN_BIT13_AVAILABLE 0
+#endif
+
+/* hviprio1/hviprio2 configurability. SPEC permits a minimal implementation
+ * with both CSRs entirely read-only zero. The VS-level priority-
+ * configuration cases require at least one writable priority field, declared
+ * via AIA_HVIPRIO_SUPPORTED; otherwise they SKIP (the read-only-zero layout
+ * legality is still verified by the WARL/layout cases). */
+#ifdef AIA_HVIPRIO_SUPPORTED
+#define AIA_HVIPRIO_AVAILABLE 1
+#else
+#define AIA_HVIPRIO_AVAILABLE 0
+#endif
+
 /* --- Sv39 / Sv48 / Sv57 (paged virtual-memory schemes, RV64) ---------- */
 /* A platform declares the Sv* modes it can actually USE. This is a
- * platform-INTEGRATION statement, not a core-WARL statement: e.g.
- * DRAM at 0x800008000000, whose identity VA (VA=PA) is
- * non-canonical for Sv39 (norm:Sv39_va_signext: bits 63-39 must equal
- * bit 38) and for Sv48 (norm:Sv48_va_signext: bits 63-48 must equal
- * bit 47), so only Sv57 is usable there even though the core accepts all
- * three satp MODE values. Such a platform simply omits SV39_SUPPORTED /
- * SV48_SUPPORTED from its rvtest_config.h. */
+ * platform-INTEGRATION statement, not a core-WARL statement: e.g. a
+ * platform that maps DRAM at 0x800008000000 has an identity VA (VA=PA)
+ * that is non-canonical for Sv39 (norm:Sv39_va_signext: bits 63-39 must
+ * equal bit 38) and for Sv48 (norm:Sv48_va_signext: bits 63-48 must
+ * equal bit 47), so only Sv57 is usable there even though the core
+ * accepts all three satp MODE values. Such a platform simply omits
+ * SV39_SUPPORTED / SV48_SUPPORTED from its rvtest_config.h. */
 
 #ifdef SV39_SUPPORTED
 #define SV39_AVAILABLE 1
@@ -827,14 +901,49 @@
  *
  * MSWI_SUPPORTED marks a machine software-interrupt device: an msip MMIO
  * register provided by a SiFive CLINT or an ACLINT MSWI node. When it is
- * absent (e.g. expose only a per-hart
- * ACLINT MTIMER plus AIA IMSIC/APLIC), machine software interrupts
- * (mcause 3) cannot be triggered and mip.MSIP cannot be set via MMIO, so
- * tests that drive them through the msip register must skip. */
+ * absent (platforms that expose only a per-hart ACLINT MTIMER plus AIA
+ * IMSIC/APLIC), machine software interrupts (mcause 3) cannot be
+ * triggered and mip.MSIP cannot be set via MMIO, so tests that drive
+ * them through the msip register must skip. */
 #ifdef MSWI_SUPPORTED
 #define MSWI_AVAILABLE 1
 #else
 #define MSWI_AVAILABLE 0
+#endif
+
+/* IMSIC device capability: the hart has an Incoming MSI Controller, so
+ * the AIA external-interrupt indirect region (*iselect 0x70-0xFF) selects
+ * real interrupt-file registers (eidelivery/eithreshold/eip/eie) and the
+ * *topei CSRs exist. Declared per-platform in platform_config.h
+ * (IMSIC_SUPPORTED) and normalized here. When absent, *iselect 0x70-0xFF
+ * accesses raise an illegal-instruction exception (M/HS) or a virtual-
+ * instruction exception (VS), and IMSIC-dependent cases must skip. */
+#ifdef IMSIC_SUPPORTED
+#define IMSIC_AVAILABLE 1
+#else
+#define IMSIC_AVAILABLE 0
+#endif
+
+/* Original (legacy) PLIC device capability: the platform provides a
+ * classic RISC-V PLIC for backward compatibility. Declared per-platform
+ * in platform_config.h (PLIC_SUPPORTED) and normalized here. The AIA
+ * iprio reset-to-zero rule (MSLevel.adoc) applies only when an original
+ * PLIC is present, so those cases gate on PLIC_AVAILABLE. A platform
+ * built around APLIC+IMSIC omits PLIC_SUPPORTED (PLIC_AVAILABLE=0). */
+#ifdef PLIC_SUPPORTED
+#define PLIC_AVAILABLE 1
+#else
+#define PLIC_AVAILABLE 0
+#endif
+
+/* APLIC device capability: the platform provides an Advanced PLIC
+ * (wired-interrupt controller, optionally in MSI mode feeding IMSICs).
+ * Declared per-platform in platform_config.h (APLIC_SUPPORTED) and
+ * normalized here. Distinct from the original PLIC (PLIC_AVAILABLE). */
+#ifdef APLIC_SUPPORTED
+#define APLIC_AVAILABLE 1
+#else
+#define APLIC_AVAILABLE 0
 #endif
 
 /* Breakpoint-exception delegation capability: medeleg[3] writable, so
@@ -866,6 +975,35 @@
 #define DEBUG_MODE_AVAILABLE 0
 #endif
 
+/* Platform-declared access-fault address. RVMODEL_ACCESS_FAULT_ADDRESS in
+ * config/<platform>/rvmodel_macros.h names the base physical address of a
+ * region that raises an access fault on any read or write (see
+ * common/act4/abstraction.adoc; the region is at least 128 bytes). Cases
+ * that need a guaranteed-faulting address must take it from there instead
+ * of guessing a constant: an arbitrary "obviously unmapped" value is
+ * unmapped only by luck, and on a platform whose interconnect returns no
+ * response for that hole the access stalls the hart instead of faulting,
+ * so the case reports nothing at all.
+ *
+ * The same reference says a platform omits the macro when the DUT does not
+ * generate the access fault, so its absence is a legitimate configuration
+ * and such cases must skip rather than fall back to a guessed address -- a
+ * private fallback would dress a configuration gap up as a passing test.
+ *
+ * ACCESS_FAULT_ADDRESS is defined unconditionally: to the platform value
+ * when declared, to an inert placeholder otherwise. Consumers therefore
+ * reference one symbol and gate on ACCESS_FAULT_ADDRESS_AVAILABLE inside
+ * the test body, which keeps a single code shape across platforms instead
+ * of compiling different statements per configuration. The placeholder is
+ * never dereferenced, because the gate skips the case first. */
+#ifdef RVMODEL_ACCESS_FAULT_ADDRESS
+#define ACCESS_FAULT_ADDRESS_AVAILABLE 1
+#define ACCESS_FAULT_ADDRESS RVMODEL_ACCESS_FAULT_ADDRESS
+#else
+#define ACCESS_FAULT_ADDRESS_AVAILABLE 0
+#define ACCESS_FAULT_ADDRESS 0
+#endif
+
 /* --- Sdtrig (Trigger Module) -----------------------------------------
  * The trigger CSRs (tselect/tdata1/tdata2/tdata3/tinfo/tcontrol) have no
  * misa bit. Gate on the config declaration; do NOT trap-read tselect at
@@ -876,6 +1014,113 @@
 #define SDTRIG_AVAILABLE 1
 #else
 #define SDTRIG_AVAILABLE 0
+#endif
+
+/* --- Sdtrig sub-capabilities (implementation-defined trigger features).
+ * Per project rule 6 these are gated at compile time from the config
+ * declarations, NOT discovered by runtime WARL probes: a declared
+ * feature must work (FAIL otherwise), an undeclared one SKIPs.
+ * The mcontrol6 feature flags come from the UDB SDTRIG_* parameters in
+ * config/<platform>/rvtest_config.h; mcontrol (type=2) has no UDB
+ * parameter and is declared by hand in config/<platform>/platform_config.h
+ * (SDTRIG_MCONTROL2_SUPPORTED), like BREAKPOINT_DELEG_SUPPORTED. */
+
+#ifdef SDTRIG_MCONTROL2_SUPPORTED
+#define SDTRIG_MCONTROL2_AVAILABLE 1
+#else
+#define SDTRIG_MCONTROL2_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_SELECT_WRITABLE
+#define SDTRIG_MC6_SELECT_AVAILABLE 1
+#else
+#define SDTRIG_MC6_SELECT_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_LOAD_WRITABLE
+#define SDTRIG_MC6_LOAD_AVAILABLE 1
+#else
+#define SDTRIG_MC6_LOAD_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_STORE_WRITABLE
+#define SDTRIG_MC6_STORE_AVAILABLE 1
+#else
+#define SDTRIG_MC6_STORE_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_MATCH_LEGAL_VALUES_1
+#define SDTRIG_MC6_MATCH_NAPOT_AVAILABLE 1
+#else
+#define SDTRIG_MC6_MATCH_NAPOT_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_MATCH_LEGAL_VALUES_2
+#define SDTRIG_MC6_MATCH_GE_AVAILABLE 1
+#else
+#define SDTRIG_MC6_MATCH_GE_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_MATCH_LEGAL_VALUES_3
+#define SDTRIG_MC6_MATCH_LT_AVAILABLE 1
+#else
+#define SDTRIG_MC6_MATCH_LT_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_MATCH_LEGAL_VALUES_4
+#define SDTRIG_MC6_MATCH_MASK_LOW_AVAILABLE 1
+#else
+#define SDTRIG_MC6_MATCH_MASK_LOW_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_MATCH_LEGAL_VALUES_5
+#define SDTRIG_MC6_MATCH_MASK_HIGH_AVAILABLE 1
+#else
+#define SDTRIG_MC6_MATCH_MASK_HIGH_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_MATCH_LEGAL_VALUES_8
+#define SDTRIG_MC6_MATCH_NOT_EQUAL_AVAILABLE 1
+#else
+#define SDTRIG_MC6_MATCH_NOT_EQUAL_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_MATCH_LEGAL_VALUES_9
+#define SDTRIG_MC6_MATCH_NOT_NAPOT_AVAILABLE 1
+#else
+#define SDTRIG_MC6_MATCH_NOT_NAPOT_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_MATCH_LEGAL_VALUES_12
+#define SDTRIG_MC6_MATCH_NOT_MASK_LOW_AVAILABLE 1
+#else
+#define SDTRIG_MC6_MATCH_NOT_MASK_LOW_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_MATCH_LEGAL_VALUES_13
+#define SDTRIG_MC6_MATCH_NOT_MASK_HIGH_AVAILABLE 1
+#else
+#define SDTRIG_MC6_MATCH_NOT_MASK_HIGH_AVAILABLE 0
+#endif
+
+#ifdef UDB_SDTRIG_MCONTROL6_SIZE_LEGAL_VALUES_3
+#define SDTRIG_MC6_SIZE_32_AVAILABLE 1
+#else
+#define SDTRIG_MC6_SIZE_32_AVAILABLE 0
+#endif
+
+/* Chaining needs at least two triggers that can be chained. */
+#if defined(UDB_SDTRIG_MAX_CHAIN_LENGTH) && (UDB_SDTRIG_MAX_CHAIN_LENGTH >= 2)
+#define SDTRIG_MC6_CHAIN_AVAILABLE 1
+#else
+#define SDTRIG_MC6_CHAIN_AVAILABLE 0
+#endif
+
+/* icount.count hard-wired to 1 (single-step-only implementations). */
+#ifdef UDB_SDTRIG_ICOUNT_COUNT_HARDWIRED_1
+#define SDTRIG_ICOUNT_HARDWIRED1_AVAILABLE 1
+#else
+#define SDTRIG_ICOUNT_HARDWIRED1_AVAILABLE 0
 #endif
 
 /* --- Sdsec (Secure Debug / Secure Trace) family ----------------------
@@ -1215,6 +1460,71 @@
 #define PLATFORM_HGATP_MODE     10  /* Sv57x4 */
 #else
 #define PLATFORM_HGATP_MODE     0   /* Bare */
+#endif
+
+/* ===================================================================
+ * SUITE_VSATP_MODE_NAME / SUITE_HGATP_MODE_NAME -- banner strings
+ * ===================================================================
+ * A two-stage suite's actual paging mode comes from SUITE_VSATP_MODE /
+ * SUITE_HGATP_MODE: a mode-agnostic suite sets `?= PLATFORM_*` in its own
+ * Makefile, a mode-intrinsic Sv*x4_Sv* suite pins a fixed value. A banner
+ * that hardcodes a mode name therefore silently lies wherever the derived
+ * mode differs -- e.g. a high-MEM_BASE platform that declares only Sv57
+ * runs Sv57/Sv57x4 while printing "Sv39 / Sv39x4", which sends whoever
+ * reads the log after the wrong subsystem. Derive the string from the same
+ * macros the code uses.
+ *
+ * The *_EFFECTIVE_ aliases below only MIRROR the fallback that
+ * common/hyp/two_stage_helpers.h applies when a suite defines neither
+ * macro; they deliberately do not define SUITE_VSATP_MODE /
+ * SUITE_HGATP_MODE themselves, for exactly the reason given above for
+ * SUITE_SATP_MODE (this file is force-included first, so defining them
+ * here would preempt a mode-intrinsic suite's own value).
+ *
+ * Same preprocessor-only discipline as PLATFORM_SATP_MODE: the numeric
+ * literals are the architectural MODE encodings, because this file is
+ * force-included before ss_defs.h / sh_defs.h. */
+
+#ifdef SUITE_VSATP_MODE
+#define VSATP_MODE_EFFECTIVE_   SUITE_VSATP_MODE
+#else
+#define VSATP_MODE_EFFECTIVE_   PLATFORM_SATP_MODE
+#endif
+
+#ifdef SUITE_HGATP_MODE
+#define HGATP_MODE_EFFECTIVE_   SUITE_HGATP_MODE
+#else
+#define HGATP_MODE_EFFECTIVE_   PLATFORM_HGATP_MODE
+#endif
+
+#ifndef SUITE_VSATP_MODE_NAME
+#if   VSATP_MODE_EFFECTIVE_ == 0
+#define SUITE_VSATP_MODE_NAME   "Bare"
+#elif VSATP_MODE_EFFECTIVE_ == 1
+#define SUITE_VSATP_MODE_NAME   "Sv32"
+#elif VSATP_MODE_EFFECTIVE_ == 8
+#define SUITE_VSATP_MODE_NAME   "Sv39"
+#elif VSATP_MODE_EFFECTIVE_ == 9
+#define SUITE_VSATP_MODE_NAME   "Sv48"
+#elif VSATP_MODE_EFFECTIVE_ == 10
+#define SUITE_VSATP_MODE_NAME   "Sv57"
+#else
+#define SUITE_VSATP_MODE_NAME   "<unknown>"
+#endif
+#endif
+
+#ifndef SUITE_HGATP_MODE_NAME
+#if   HGATP_MODE_EFFECTIVE_ == 0
+#define SUITE_HGATP_MODE_NAME   "Bare"
+#elif HGATP_MODE_EFFECTIVE_ == 8
+#define SUITE_HGATP_MODE_NAME   "Sv39x4"
+#elif HGATP_MODE_EFFECTIVE_ == 9
+#define SUITE_HGATP_MODE_NAME   "Sv48x4"
+#elif HGATP_MODE_EFFECTIVE_ == 10
+#define SUITE_HGATP_MODE_NAME   "Sv57x4"
+#else
+#define SUITE_HGATP_MODE_NAME   "<unknown>"
+#endif
 #endif
 
 #endif /* COMMON_CAPABILITIES_H */

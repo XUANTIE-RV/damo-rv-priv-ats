@@ -416,15 +416,14 @@ void platform_clear_maee(void) {
  * platform_release_ras_reset - Release the RAS block from SoC reset
  *
  * Called from _platform_hw_init in platform_init.S during early boot.
- * On E908A the RAS reset control register is in the SoC control space
- * (E908A_RAS_RESET_ADDR, bit E908A_RAS_RESET_BIT).  The reset value
- * holds the RAS block in reset, so any RERI MMIO access hangs the CPU
- * bus.  Setting this bit releases RAS and makes the RERI MMIO region
- * at RERI_BASE respond normally.
+ * On some platforms the RAS reset control register lives in the SoC
+ * control space: its address and release bit come from the RAS reset
+ * macros in platform_config.h.  The reset value holds the RAS block in
+ * reset, so any RERI MMIO access hangs the CPU bus.  Setting this bit
+ * releases RAS and makes the RERI MMIO region at RERI_BASE respond
+ * normally.
  *
- * E908A_RAS_RESET_ADDR and E908A_RAS_RESET_BIT are defined in
- * platform_config.h.  On platforms without these macros this function
- * is a no-op.
+ * On platforms that do not define those macros this function is a no-op.
  * =================================================================== */
 void platform_release_ras_reset(void) {
 #ifdef E908A_RAS_RESET_ADDR
