@@ -32,7 +32,7 @@
  * with kernel instruction fetches.
  *
  * On QEMU virt (MEM_BASE=0x80000000, VPN[2]=2) we use VPN[2]=1.
- * On haps_xiaohui (MEM_BASE=0x60000000, VPN[2]=1) we use VPN[2]=2.
+ * On a platform whose MEM_BASE lands in VPN[2]=1 we use VPN[2]=2.
  */
 #define KERNEL_VPN2       ((unsigned long)(PLATFORM_MEM_BASE) >> 30)
 #define IMP_TEST_VPN2     (KERNEL_VPN2 == 1 ? 2UL : 1UL)

@@ -15,9 +15,9 @@
  * encodings and NAPOT leaf rules.
  *
  * Source of truth:
- *   SPEC/riscv-smmtt/chapter3.adoc  (Smsd: mmpt/msdcfg CSRs, SDID,
+ *   SPEC/riscv-smmtt/modules/ROOT/pages/smsd.adoc  (Smsd: mmpt/msdcfg CSRs, SDID,
  *                                    MFENCE.PA/MINVAL.PA)
- *   SPEC/riscv-smmtt/chapter4.adoc  (Smmpt: MPT lookup, MPTE formats)
+ *   SPEC/riscv-smmtt/modules/ROOT/pages/smmpt.adoc  (Smmpt: MPT lookup, MPTE formats)
  *
  * The `mmpt`/`msdcfg` CSR *addresses* live in sm_defs.h (M-mode CSR
  * address convention, pulled in via encoding.h). This header holds the

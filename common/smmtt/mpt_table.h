@@ -10,8 +10,8 @@
  * Smmpt Memory Protection Table (MPT) builder
  *
  * Builds the memory-resident radix tree of memory-protection-table
- * entries (MPTEs) described in SPEC/riscv-smmtt/chapter4.adoc and
- * activates it through the Smsd `mmpt` CSR (chapter3.adoc).
+ * entries (MPTEs) described in SPEC/riscv-smmtt/modules/ROOT/pages/smmpt.adoc and
+ * activates it through the Smsd `mmpt` CSR (modules/ROOT/pages/smsd.adoc).
  *
  * The MPT is analogous to a page table but grants XWR access-type
  * permissions on *physical* addresses (SPA) for privilege modes < M.

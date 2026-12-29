@@ -57,6 +57,17 @@ int main(void)
      * test that gate and set it themselves. */
     hyp_enable_envcfg_access();
 
+#if SMCDELEG_AVAILABLE
+    /* Establish the CDE=0 precondition of the VS-mode scountovf cases:
+     * norm:scountovf_vsmode_read_access applies with delegation off, while
+     * the CDE=1 virtual-instruction path (norm:Ssccfg_virtual_scountovf_vs_vu)
+     * belongs to Hypervisor_Ssccfg.  On a batch run without hart reset
+     * between suites, a stale CDE=1 left by an earlier suite would make
+     * every VS scountovf read trap and masquerade as a scountovf access
+     * failure. */
+    cofpmf_cde_clear();
+#endif
+
     for (unsigned int i = 0; i < test_count; i++) {
         _test_table[i]();
     }

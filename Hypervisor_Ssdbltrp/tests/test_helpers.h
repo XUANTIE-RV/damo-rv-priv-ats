@@ -26,7 +26,9 @@
  * =================================================================== */
 
 /* Bit definitions */
+#ifndef MENVCFG_DTE
 #define MENVCFG_DTE          (1ULL << 59)
+#endif
 #define HENVCFG_DTE          (1ULL << 59)
 
 #define VSSTATUS_SDT         (1ULL << 24)

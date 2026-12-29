@@ -17,6 +17,10 @@
  * reached through the tsbi_csr_* proxy. hcounteren is HS-level and stays a
  * direct CSRR/CSRW.
  *
+ * All three cases run with menvcfg.CDE=0 (established in main.c): the
+ * CDE=1 virtual-instruction path is norm:Ssccfg_virtual_scountovf_vs_vu
+ * and is covered by Hypervisor_Ssccfg, not here.
+ *
  * See DOCS/testplan/Hypervisor_Ss_test_plan.md Group 10.
  */
 
@@ -64,8 +68,12 @@ bool test_hcross_sscofpmf_01_vs_both_allow(void) {
     tsbi_csr_write(CSR_MCOUNTEREN, mc_orig);
     CSRW(hcounteren, hc_orig);
 
+    /* On a trap the VS payload never completed, so run_in_vs_mode's return
+     * value is meaningless: only value-check a read that really executed.
+     * The no-trap requirement itself is asserted either way. */
     TEST_ASSERT("VS-mode scountovf read no trap", !trapped);
-    TEST_ASSERT("VS-mode sees real OF value", (sovf & (1UL << n)) != 0);
+    if (!trapped)
+        TEST_ASSERT("VS-mode sees real OF value", (sovf & (1UL << n)) != 0);
 
     TEST_END();
 }
@@ -104,9 +112,12 @@ bool test_hcross_sscofpmf_02_vs_mc0(void) {
     tsbi_csr_write(CSR_MCOUNTEREN, mc_orig);
     CSRW(hcounteren, hc_orig);
 
+    /* Value check only when the read really executed (a trapped
+     * run_in_vs_mode return value is meaningless, see -01). */
     TEST_ASSERT("VS-mode scountovf read no trap", !trapped);
-    TEST_ASSERT("VS-mode bit masked to 0 with mcounteren=0",
-                (sovf & (1UL << n)) == 0);
+    if (!trapped)
+        TEST_ASSERT("VS-mode bit masked to 0 with mcounteren=0",
+                    (sovf & (1UL << n)) == 0);
 
     TEST_END();
 }
@@ -144,9 +155,12 @@ bool test_hcross_sscofpmf_03_vs_hc0(void) {
     tsbi_csr_write(CSR_MCOUNTEREN, mc_orig);
     CSRW(hcounteren, hc_orig);
 
+    /* Value check only when the read really executed (a trapped
+     * run_in_vs_mode return value is meaningless, see -01). */
     TEST_ASSERT("VS-mode scountovf read no trap", !trapped);
-    TEST_ASSERT("VS-mode bit masked to 0 with hcounteren=0",
-                (sovf & (1UL << n)) == 0);
+    if (!trapped)
+        TEST_ASSERT("VS-mode bit masked to 0 with hcounteren=0",
+                    (sovf & (1UL << n)) == 0);
 
     TEST_END();
 }

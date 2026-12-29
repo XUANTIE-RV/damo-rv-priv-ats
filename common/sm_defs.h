@@ -66,6 +66,7 @@
 #define MENVCFG_PBMTE   (1ULL << 62)    /* Page-Based Memory Types Enable (Svpbmt) */
 #define MENVCFG_ADUE    (1ULL << 61)    /* A/D Update Enable (Svadu) */
 #define MENVCFG_CDE     (1ULL << 60)    /* Counter Delegation Enable (Smcdeleg/Ssccfg) */
+#define MENVCFG_DTE     (1ULL << 59)    /* Double-Trap Enable for S-mode (Ssdbltrp) */
 #define MENVCFG_LPE     (1ULL << 2)    /* Landing Pad Enable for S-mode (Zicfilp) */
 #define MENVCFG_SSE     (1ULL << 3)    /* Shadow Stack Enable for S-mode (Zicfiss) */
 #define MENVCFG_PMM_OFF  32             /* PMM field offset in menvcfg */

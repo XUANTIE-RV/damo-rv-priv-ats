@@ -54,11 +54,38 @@ bool test_hzpm_vu_02(void) {
     two_stage_ctx_t ctx;
     ts2_setup_full_u(&ctx, SUITE_VSATP_MODE, HGATP_MODE_BARE);
 
+    /* See test_helpers.h "PMLEN=16 VA-path mapping helper" and HZPM_TAG16:
+     * an all-ones tag is a fixed point of the transformation once bit 47 of
+     * the base is set, and the transformed VA is then a high-half alias that
+     * the identity mapping does not cover when bit 47 is not the paging
+     * sign-extension pivot (vsatp=Sv57). Mirror the whole identity range
+     * into the alias, not just the data page, with U=1 because the payload
+     * runs in VU-mode, and arm the trap window so a DUT which skips the
+     * transformation reports the page fault instead of stalling on an
+     * address nobody answers. */
     *(volatile uint64_t *)HZPM_DATA1 = HZPM_MAGIC2;
-    uintptr_t tagged = pm_tag_address(HZPM_DATA1, pm_max_tag(16), 16);
+    uintptr_t tagged = pm_tag_address(HZPM_DATA1, HZPM_TAG16, 16);
+    uintptr_t xformed = pm_transform_va(tagged, 16);
+    TEST_ASSERT("tag is not a fixed point of the transform",
+                tagged != xformed);
 
+    int rc = hzpm_map_xformed_mirror(&ctx, tagged, VS_FLAGS_RWXU_AD);
+    TEST_ASSERT("transformed alias range mapped", rc == 0);
+
+    trap_expect_begin();
     uintptr_t r = two_stage_run_in_vu(&ctx, hzpm_load64, tagged);
-    TEST_ASSERT_EQ("tagged load returns correct value", r, HZPM_MAGIC2);
+    bool trapped = trap_was_triggered();
+    trap_expect_end();
+
+    TEST_ASSERT("tagged load must not fault (PM transform not applied?)",
+                !trapped);
+    if (trapped) {
+        LOG_E("cause=0x%lx tval=0x%lx tagged=0x%lx xformed=0x%lx\n",
+              (unsigned long)trap_get_cause(), (unsigned long)trap_get_tval(),
+              (unsigned long)tagged, (unsigned long)xformed);
+    } else {
+        TEST_ASSERT_EQ("tagged load returns correct value", r, HZPM_MAGIC2);
+    }
 
     ts2_finish(&ctx);
     HYP_TEST_END();
