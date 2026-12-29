@@ -89,8 +89,8 @@ TEST_REGISTER(test_ts_ppnw_01_sv39_sv48x4_gpa41);
 bool test_ts_ppnw_01_sv39_sv48x4_gpa41(void)
 {
     TEST_BEGIN("TS-PPNW-01: Sv39 VS-stage full-width PPN, GPA=2^41 + Sv48x4");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV48X4);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48x4 not declared by platform config");
     bool ok = g24_run_success(SATP_MODE_SV39, HGATP_MODE_SV48X4,
                               SV39X4_GPA_BITS);
     TEST_ASSERT("R/W via VS-stage PPN bit29 under Sv48x4 "
@@ -105,8 +105,8 @@ TEST_REGISTER(test_ts_ppnw_02_sv39_sv57x4_gpa55);
 bool test_ts_ppnw_02_sv39_sv57x4_gpa55(void)
 {
     TEST_BEGIN("TS-PPNW-02: Sv39 VS-stage top PPN bit, GPA=2^55 + Sv57x4");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV57X4);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57x4 not declared by platform config");
     bool ok = g24_run_success(SATP_MODE_SV39, HGATP_MODE_SV57X4,
                               VS_PPN_TOP_GPA_BIT);
     TEST_ASSERT("R/W via VS-stage PPN bit43 under Sv57x4 "
@@ -121,8 +121,8 @@ TEST_REGISTER(test_ts_ppnw_03_sv48_sv57x4_gpa50);
 bool test_ts_ppnw_03_sv48_sv57x4_gpa50(void)
 {
     TEST_BEGIN("TS-PPNW-03: Sv48 VS-stage full-width PPN, GPA=2^50 + Sv57x4");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV48);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV57X4);
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48 not declared by platform config");
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57x4 not declared by platform config");
     bool ok = g24_run_success(SATP_MODE_SV48, HGATP_MODE_SV57X4,
                               SV48X4_GPA_BITS);
     TEST_ASSERT("R/W via VS-stage PPN bit38 under Sv57x4 "
@@ -137,8 +137,8 @@ TEST_REGISTER(test_ts_ppnw_04_sv57_sv57x4_gpa55);
 bool test_ts_ppnw_04_sv57_sv57x4_gpa55(void)
 {
     TEST_BEGIN("TS-PPNW-04: Sv57 VS-stage top PPN bit, GPA=2^55 + Sv57x4");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV57);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV57X4);
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57 not declared by platform config");
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57x4 not declared by platform config");
     bool ok = g24_run_success(SATP_MODE_SV57, HGATP_MODE_SV57X4,
                               VS_PPN_TOP_GPA_BIT);
     TEST_ASSERT("R/W via VS-stage PPN bit43 under Sv57x4 "

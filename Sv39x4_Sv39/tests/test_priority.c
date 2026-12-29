@@ -53,8 +53,8 @@ static uintptr_t vs_lw_misaligned(uintptr_t arg) {
 TEST_REGISTER(test_ts_prio_01_misalign_vs_v0);
 bool test_ts_prio_01_misalign_vs_v0(void) {
     TEST_BEGIN("TS-PRIO-01: misalign + VS V=0 -> page-fault (13)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_data_area;
@@ -93,8 +93,8 @@ bool test_ts_prio_01_misalign_vs_v0(void) {
 TEST_REGISTER(test_ts_prio_02_gstage_first);
 bool test_ts_prio_02_gstage_first(void) {
     TEST_BEGIN("TS-PRIO-02: G-stage implicit fault preempts VS PTE check");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_data_area;

@@ -17,6 +17,7 @@
 SV_REGISTER(rwx01);
 bool SVFN(rwx01)(void) {
     TEST_BEGIN("RWX-01: R-only page: read succeeds, write faults");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -41,6 +42,7 @@ bool SVFN(rwx01)(void) {
 SV_REGISTER(rwx02);
 bool SVFN(rwx02)(void) {
     TEST_BEGIN("RWX-02: RW page: read/write succeed, exec faults");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -69,6 +71,7 @@ bool SVFN(rwx02)(void) {
 SV_REGISTER(rwx03);
 bool SVFN(rwx03)(void) {
     TEST_BEGIN("RWX-03: X-only page: exec succeeds, read/write fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -97,6 +100,7 @@ bool SVFN(rwx03)(void) {
 SV_REGISTER(rwx04);
 bool SVFN(rwx04)(void) {
     TEST_BEGIN("RWX-04: RX page: read/exec succeed, write faults");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -125,6 +129,7 @@ bool SVFN(rwx04)(void) {
 SV_REGISTER(rwx05);
 bool SVFN(rwx05)(void) {
     TEST_BEGIN("RWX-05: RWX page: all access succeeds");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();

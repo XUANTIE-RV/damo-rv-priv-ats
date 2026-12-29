@@ -71,8 +71,8 @@ static void g19_pmp_restore(const g19_pmp_save_t *save) {
 TEST_REGISTER(test_ts_pmp_01_spa_denied);
 bool test_ts_pmp_01_spa_denied(void) {
     TEST_BEGIN("TS-PMP-01: PMP denies final SPA -> load-access-fault (5)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_data_area;     /* identity == SPA */

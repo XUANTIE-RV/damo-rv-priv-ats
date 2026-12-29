@@ -73,8 +73,8 @@ static void g8_run_capture(two_stage_ctx_t *ctx,
 TEST_REGISTER(test_ts_mxr_01_no_mxr);
 bool test_ts_mxr_01_no_mxr(void) {
     TEST_BEGIN("TS-MXR-01: VS X-only + no MXR -> page-fault (13)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -97,8 +97,8 @@ bool test_ts_mxr_01_no_mxr(void) {
 TEST_REGISTER(test_ts_mxr_02_vs_mxr);
 bool test_ts_mxr_02_vs_mxr(void) {
     TEST_BEGIN("TS-MXR-02: VS X-only + vsstatus.MXR=1 -> success");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -121,8 +121,8 @@ bool test_ts_mxr_02_vs_mxr(void) {
 TEST_REGISTER(test_ts_mxr_03_vs_mxr_no_g);
 bool test_ts_mxr_03_vs_mxr_no_g(void) {
     TEST_BEGIN("TS-MXR-03: vsstatus.MXR cannot override G X-only");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -146,8 +146,8 @@ bool test_ts_mxr_03_vs_mxr_no_g(void) {
 TEST_REGISTER(test_ts_mxr_04_hs_mxr);
 bool test_ts_mxr_04_hs_mxr(void) {
     TEST_BEGIN("TS-MXR-04: sstatus.MXR=1 overrides both stages");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -170,8 +170,8 @@ bool test_ts_mxr_04_hs_mxr(void) {
 TEST_REGISTER(test_ts_mxr_05_both_mxr);
 bool test_ts_mxr_05_both_mxr(void) {
     TEST_BEGIN("TS-MXR-05: sstatus.MXR + vsstatus.MXR both = 1 -> success");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;

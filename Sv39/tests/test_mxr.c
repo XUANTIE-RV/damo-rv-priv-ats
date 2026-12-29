@@ -17,6 +17,7 @@
 SV_REGISTER(mxr01);
 bool SVFN(mxr01)(void) {
     TEST_BEGIN("MXR-01: MXR=0, read X-only page faults");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -39,6 +40,7 @@ bool SVFN(mxr01)(void) {
 SV_REGISTER(mxr02);
 bool SVFN(mxr02)(void) {
     TEST_BEGIN("MXR-02: MXR=1, read X-only page succeeds");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -61,6 +63,7 @@ bool SVFN(mxr02)(void) {
 SV_REGISTER(mxr03);
 bool SVFN(mxr03)(void) {
     TEST_BEGIN("MXR-03: MXR=1, read R page succeeds (no change)");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -83,6 +86,7 @@ bool SVFN(mxr03)(void) {
 SV_REGISTER(mxr04);
 bool SVFN(mxr04)(void) {
     TEST_BEGIN("MXR-04: MXR=1, write X-only page still faults");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -105,6 +109,7 @@ bool SVFN(mxr04)(void) {
 SV_REGISTER(mxr05);
 bool SVFN(mxr05)(void) {
     TEST_BEGIN("MXR-05: MXR=0, read RX page succeeds (R=1 sufficient)");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();

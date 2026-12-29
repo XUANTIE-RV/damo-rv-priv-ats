@@ -58,6 +58,7 @@ static void _setup_with_raw_leaf(two_stage_ctx_t *ctx,
 TEST_REGISTER(test_galign_01_1g_misaligned);
 bool test_galign_01_1g_misaligned(void) {
     TEST_BEGIN("GALIGN-01: 1GB misaligned G-stage superpage -> load gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t target = (uintptr_t)test_fault_page;
@@ -86,6 +87,7 @@ bool test_galign_01_1g_misaligned(void) {
 TEST_REGISTER(test_galign_02_2m_misaligned);
 bool test_galign_02_2m_misaligned(void) {
     TEST_BEGIN("GALIGN-02: 2MB misaligned G-stage superpage -> load gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t target = (uintptr_t)test_fault_page;
@@ -119,6 +121,7 @@ bool test_galign_02_2m_misaligned(void) {
 TEST_REGISTER(test_galign_03_512g_misaligned);
 bool test_galign_03_512g_misaligned(void) {
     TEST_BEGIN("GALIGN-03: 512GB misaligned G-stage superpage -> load gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     gpt_pool_reset();
@@ -171,6 +174,7 @@ bool test_galign_03_512g_misaligned(void) {
 TEST_REGISTER(test_galign_04_256t_misaligned);
 bool test_galign_04_256t_misaligned(void) {
     TEST_BEGIN("GALIGN-04: 256TB misaligned G-stage superpage -> load gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     gpt_pool_reset();
@@ -218,6 +222,7 @@ bool test_galign_04_256t_misaligned(void) {
 TEST_REGISTER(test_galign_05_aligned_ok);
 bool test_galign_05_aligned_ok(void) {
     TEST_BEGIN("GALIGN-05: aligned 2MB G-stage superpage permits r/w");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     gpt_pool_reset();

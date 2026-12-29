@@ -55,7 +55,7 @@ TEST_REGISTER(test_ts_vsatp_01_v1_satp_reads_vsatp);
 bool test_ts_vsatp_01_v1_satp_reads_vsatp(void)
 {
     TEST_BEGIN("TS-VSATP-01: V=1 csrr satp reads vsatp");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
 
     uintptr_t saved = vsatp_read();
 
@@ -95,7 +95,7 @@ TEST_REGISTER(test_ts_vsatp_02_v1_satp_writes_vsatp);
 bool test_ts_vsatp_02_v1_satp_writes_vsatp(void)
 {
     TEST_BEGIN("TS-VSATP-02: V=1 csrw satp writes vsatp");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
 
     uintptr_t saved = vsatp_read();
 
@@ -139,7 +139,7 @@ TEST_REGISTER(test_ts_vsatp_03_v1_unsupported_mode_ignored);
 bool test_ts_vsatp_03_v1_unsupported_mode_ignored(void)
 {
     TEST_BEGIN("TS-VSATP-03: V=1 satp unsupported MODE ignored");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
 
     uintptr_t saved = vsatp_read();
 
@@ -230,7 +230,7 @@ TEST_REGISTER(test_ts_vsatp_05_ppn_writeback);
 bool test_ts_vsatp_05_ppn_writeback(void)
 {
     TEST_BEGIN("TS-VSATP-05: vsatp.PPN writeback");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
 
     uintptr_t saved = vsatp_read();
     /* Use a benign PPN; it will not be walked because we restore
@@ -259,7 +259,7 @@ TEST_REGISTER(test_ts_vsatp_06_asid_warl);
 bool test_ts_vsatp_06_asid_warl(void)
 {
     TEST_BEGIN("TS-VSATP-06: vsatp.ASID WARL contiguous low bits");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
 
     uintptr_t saved = vsatp_read();
     /* Write all-ones into ASID (16 bits per spec). */
@@ -289,7 +289,7 @@ TEST_REGISTER(test_ts_vsatp_07_vtvm_traps_satp);
 bool test_ts_vsatp_07_vtvm_traps_satp(void)
 {
     TEST_BEGIN("TS-VSATP-07: VTVM=1 + VS satp access -> virt-inst (22)");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SATP_MODE_SV39, HGATP_MODE_BARE);

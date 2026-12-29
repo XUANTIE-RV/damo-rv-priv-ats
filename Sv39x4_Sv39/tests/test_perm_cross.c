@@ -51,8 +51,8 @@
 TEST_REGISTER(test_ts_perm_01_dual_rwx);
 bool test_ts_perm_01_dual_rwx(void) {
     TEST_BEGIN("TS-PERM-01: dual RWX permits load+store");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SUITE_VSATP_MODE, SUITE_HGATP_MODE);
@@ -70,8 +70,8 @@ bool test_ts_perm_01_dual_rwx(void) {
 TEST_REGISTER(test_ts_perm_02_vs_ronly_store);
 bool test_ts_perm_02_vs_ronly_store(void) {
     TEST_BEGIN("TS-PERM-02: VS R-only + store -> VS page-fault (15)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -90,8 +90,8 @@ bool test_ts_perm_02_vs_ronly_store(void) {
 TEST_REGISTER(test_ts_perm_03_g_ronly_store);
 bool test_ts_perm_03_g_ronly_store(void) {
     TEST_BEGIN("TS-PERM-03: G R-only + store -> store-guest-page-fault (23)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -110,8 +110,8 @@ bool test_ts_perm_03_g_ronly_store(void) {
 TEST_REGISTER(test_ts_perm_04_vs_xonly_load);
 bool test_ts_perm_04_vs_xonly_load(void) {
     TEST_BEGIN("TS-PERM-04: VS X-only + load -> VS page-fault (13)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -130,8 +130,8 @@ bool test_ts_perm_04_vs_xonly_load(void) {
 TEST_REGISTER(test_ts_perm_05_g_xonly_load);
 bool test_ts_perm_05_g_xonly_load(void) {
     TEST_BEGIN("TS-PERM-05: G X-only + load -> load-guest-page-fault (21)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -161,8 +161,8 @@ static uintptr_t g7_vs_exec_no_fault(uintptr_t arg) {
 TEST_REGISTER(test_ts_perm_06_dual_rx_fetch);
 bool test_ts_perm_06_dual_rx_fetch(void) {
     TEST_BEGIN("TS-PERM-06: dual RX permits fetch");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     /* test_exec_target backs a small ret-only stub written to RAM by
      * the suite startup. We only need to verify that fetching from it
@@ -190,8 +190,8 @@ bool test_ts_perm_06_dual_rx_fetch(void) {
 TEST_REGISTER(test_ts_perm_07_vs_invalid);
 bool test_ts_perm_07_vs_invalid(void) {
     TEST_BEGIN("TS-PERM-07: VS V=0 + load -> VS page-fault (13)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -209,8 +209,8 @@ bool test_ts_perm_07_vs_invalid(void) {
 TEST_REGISTER(test_ts_perm_08_g_invalid);
 bool test_ts_perm_08_g_invalid(void) {
     TEST_BEGIN("TS-PERM-08: G V=0 + load -> guest-page-fault (21)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -229,8 +229,8 @@ bool test_ts_perm_08_g_invalid(void) {
 TEST_REGISTER(test_ts_perm_09_g_no_u);
 bool test_ts_perm_09_g_no_u(void) {
     TEST_BEGIN("TS-PERM-09: G U=0 + load -> guest-page-fault (21)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -250,8 +250,8 @@ bool test_ts_perm_09_g_no_u(void) {
 TEST_REGISTER(test_ts_perm_10_vs_no_u_vu);
 bool test_ts_perm_10_vs_no_u_vu(void) {
     TEST_BEGIN("TS-PERM-10: VS U=0 + VU-mode load -> VS page-fault (13)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -307,8 +307,8 @@ bool test_ts_perm_10_vs_no_u_vu(void) {
 TEST_REGISTER(test_ts_perm_11_vs_u1_sum0);
 bool test_ts_perm_11_vs_u1_sum0(void) {
     TEST_BEGIN("TS-PERM-11: VS U=1 + SUM=0 + VS load -> page-fault (13)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -325,8 +325,8 @@ bool test_ts_perm_11_vs_u1_sum0(void) {
 TEST_REGISTER(test_ts_perm_12_vs_u1_sum1);
 bool test_ts_perm_12_vs_u1_sum1(void) {
     TEST_BEGIN("TS-PERM-12: VS U=1 + SUM=1 + VS load -> success");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;

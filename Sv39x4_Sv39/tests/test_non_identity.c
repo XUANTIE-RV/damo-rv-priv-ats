@@ -99,8 +99,8 @@ static bool g5_write_and_check(two_stage_ctx_t *ctx, uintptr_t va,
 TEST_REGISTER(test_ts_nid_01_vs_only);
 bool test_ts_nid_01_vs_only(void) {
     TEST_BEGIN("TS-NID-01: VS-stage non-identity (VA->GPA), G identity");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     uintptr_t A = (uintptr_t)test_data_area;    /* VA */
     uintptr_t B = (uintptr_t)test_fault_page;   /* GPA == SPA (G identity) */
@@ -127,8 +127,8 @@ bool test_ts_nid_01_vs_only(void) {
 TEST_REGISTER(test_ts_nid_02_g_only);
 bool test_ts_nid_02_g_only(void) {
     TEST_BEGIN("TS-NID-02: G-stage non-identity (GPA->SPA), VS identity");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     uintptr_t A = (uintptr_t)test_data_area;    /* VA == GPA */
     uintptr_t B = (uintptr_t)test_fault_page;   /* SPA */
@@ -155,8 +155,8 @@ bool test_ts_nid_02_g_only(void) {
 TEST_REGISTER(test_ts_nid_03_both);
 bool test_ts_nid_03_both(void) {
     TEST_BEGIN("TS-NID-03: VS-stage and G-stage both non-identity");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     uintptr_t A = (uintptr_t)test_data_area;    /* VA */
     uintptr_t B = (uintptr_t)test_fault_page;   /* GPA */
@@ -197,8 +197,8 @@ static uintptr_t g5_store_m3(uintptr_t a) { *(volatile uint64_t *)a = G5_MAGIC_3
 TEST_REGISTER(test_ts_nid_04_multi_page);
 bool test_ts_nid_04_multi_page(void) {
     TEST_BEGIN("TS-NID-04: 4-page non-identity, per-page data isolation");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     /* VAs: the 4 named test pages. */
     uintptr_t A = (uintptr_t)test_data_area;

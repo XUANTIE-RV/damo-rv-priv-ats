@@ -46,7 +46,7 @@
 TEST_REGISTER(test_ts_bare_01_vs_fault_code);
 bool test_ts_bare_01_vs_fault_code(void) {
     TEST_BEGIN("TS-BARE-01: VS-stage fault stays page-fault under G=Bare");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -214,7 +214,7 @@ bool test_ts_bare_03_mprv_mpv(void) {
 TEST_REGISTER(test_ts_bare_04_bare_to_sv);
 bool test_ts_bare_04_bare_to_sv(void) {
     TEST_BEGIN("TS-BARE-04: Bare -> Sv*x4 switch with HFENCE.GVMA");
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     gpt_pool_reset();
@@ -255,7 +255,7 @@ bool test_ts_bare_04_bare_to_sv(void) {
 TEST_REGISTER(test_ts_bare_05_sv_to_bare);
 bool test_ts_bare_05_sv_to_bare(void) {
     TEST_BEGIN("TS-BARE-05: Sv*x4 -> Bare switch with HFENCE.GVMA");
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     gpt_pool_reset();

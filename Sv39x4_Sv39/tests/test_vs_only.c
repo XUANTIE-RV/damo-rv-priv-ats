@@ -56,7 +56,7 @@ TEST_REGISTER(test_ts_vs_01_sv39_4k);
 bool test_ts_vs_01_sv39_4k(void)
 {
     TEST_BEGIN("TS-VS-01: vsatp=Sv39 4K identity, R/W succeeds");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SATP_MODE_SV39, HGATP_MODE_BARE);
@@ -76,7 +76,7 @@ TEST_REGISTER(test_ts_vs_02_sv39_2m);
 bool test_ts_vs_02_sv39_2m(void)
 {
     TEST_BEGIN("TS-VS-02: vsatp=Sv39 2MB superpage");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
 
     two_stage_ctx_t ctx;
     /* Manual setup: skip the framework's default 4K mapping and use
@@ -111,7 +111,7 @@ TEST_REGISTER(test_ts_vs_03_sv39_1g);
 bool test_ts_vs_03_sv39_1g(void)
 {
     TEST_BEGIN("TS-VS-03: vsatp=Sv39 1GB superpage");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
 
     two_stage_ctx_t ctx;
     gpt_pool_reset();
@@ -139,7 +139,7 @@ TEST_REGISTER(test_ts_vs_04_sv48_4k);
 bool test_ts_vs_04_sv48_4k(void)
 {
     TEST_BEGIN("TS-VS-04: vsatp=Sv48 4K identity");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV48);
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48 not declared by platform config");
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SATP_MODE_SV48, HGATP_MODE_BARE);
@@ -159,7 +159,7 @@ TEST_REGISTER(test_ts_vs_05_sv57_4k);
 bool test_ts_vs_05_sv57_4k(void)
 {
     TEST_BEGIN("TS-VS-05: vsatp=Sv57 4K identity");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV57);
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57 not declared by platform config");
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SATP_MODE_SV57, HGATP_MODE_BARE);
@@ -179,7 +179,7 @@ TEST_REGISTER(test_ts_vs_06_ubit_s_level_ok);
 bool test_ts_vs_06_ubit_s_level_ok(void)
 {
     TEST_BEGIN("TS-VS-06: VS-stage U=0 + S-level access OK");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     /* Default VS_FLAGS_RWX_S_AD has U=0; ts2_setup_full installs it. */
@@ -211,7 +211,7 @@ TEST_REGISTER(test_ts_vs_07_u1_sum0_fault);
 bool test_ts_vs_07_u1_sum0_fault(void)
 {
     TEST_BEGIN("TS-VS-07: VS U=1 + SUM=0 -> load-page-fault");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -235,7 +235,7 @@ TEST_REGISTER(test_ts_vs_08_u1_sum1_ok);
 bool test_ts_vs_08_u1_sum1_ok(void)
 {
     TEST_BEGIN("TS-VS-08: VS U=1 + SUM=1 -> success");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -263,7 +263,7 @@ TEST_REGISTER(test_ts_vs_09_mxr_xonly_ok);
 bool test_ts_vs_09_mxr_xonly_ok(void)
 {
     TEST_BEGIN("TS-VS-09: VS MXR=1 + X-only -> readable");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -299,7 +299,7 @@ TEST_REGISTER(test_ts_vs_10_pte_ronly_store);
 bool test_ts_vs_10_pte_ronly_store(void)
 {
     TEST_BEGIN("TS-VS-10: VS-stage R-only + store -> page-fault");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;

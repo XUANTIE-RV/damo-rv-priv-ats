@@ -26,6 +26,7 @@
 TEST_REGISTER(test_gvalid_01_v0_load);
 bool test_gvalid_01_v0_load(void) {
     TEST_BEGIN("GVALID-01: load via V=0 leaf -> cause 21");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     /* V cleared, U set so failure is purely from V=0. */
     uintptr_t flags = (G_FLAGS_RWXU_AD & ~PTE_V);
@@ -40,6 +41,7 @@ bool test_gvalid_01_v0_load(void) {
 TEST_REGISTER(test_gvalid_02_v0_store);
 bool test_gvalid_02_v0_store(void) {
     TEST_BEGIN("GVALID-02: store via V=0 leaf -> cause 23");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     uintptr_t flags = (G_FLAGS_RWXU_AD & ~PTE_V);
     bool ok = _vsfault_check(test_vs_store_expect_fault,
@@ -53,6 +55,7 @@ bool test_gvalid_02_v0_store(void) {
 TEST_REGISTER(test_gvalid_03_v0_fetch);
 bool test_gvalid_03_v0_fetch(void) {
     TEST_BEGIN("GVALID-03: fetch via V=0 leaf -> cause 20");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     uintptr_t flags = (G_FLAGS_RWXU_AD & ~PTE_V);
     bool ok = _vsfault_check(test_vs_exec_expect_fault,
@@ -66,6 +69,7 @@ bool test_gvalid_03_v0_fetch(void) {
 TEST_REGISTER(test_gvalid_04_rsvd_load);
 bool test_gvalid_04_rsvd_load(void) {
     TEST_BEGIN("GVALID-04: R=0,W=1 reserved load -> cause 21");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     uintptr_t flags = PTE_V | PTE_W | PTE_U | PTE_A | PTE_D;
     bool ok = _vsfault_check(test_vs_load_expect_fault,
@@ -79,6 +83,7 @@ bool test_gvalid_04_rsvd_load(void) {
 TEST_REGISTER(test_gvalid_05_rsvd_store);
 bool test_gvalid_05_rsvd_store(void) {
     TEST_BEGIN("GVALID-05: R=0,W=1 reserved store -> cause 23");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     uintptr_t flags = PTE_V | PTE_W | PTE_U | PTE_A | PTE_D;
     bool ok = _vsfault_check(test_vs_store_expect_fault,

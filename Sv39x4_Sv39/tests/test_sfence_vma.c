@@ -57,8 +57,8 @@ static uintptr_t g12_hs_sfence_vma_all(uintptr_t arg) {
 TEST_REGISTER(test_ts_sf_01_v1_flush_vs);
 bool test_ts_sf_01_v1_flush_vs(void) {
     TEST_BEGIN("TS-SF-01: V=1 sfence.vma -> VS-stage flushed");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -101,8 +101,8 @@ bool test_ts_sf_01_v1_flush_vs(void) {
 TEST_REGISTER(test_ts_sf_02_v1_no_g_flush);
 bool test_ts_sf_02_v1_no_g_flush(void) {
     TEST_BEGIN("TS-SF-02: V=1 sfence.vma does not affect G-stage");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -132,8 +132,8 @@ bool test_ts_sf_02_v1_no_g_flush(void) {
 TEST_REGISTER(test_ts_sf_03_vtvm_virt_inst);
 bool test_ts_sf_03_vtvm_virt_inst(void) {
     TEST_BEGIN("TS-SF-03: hstatus.VTVM=1 -> sfence.vma in VS = virt-inst (22)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SUITE_VSATP_MODE, SUITE_HGATP_MODE);
@@ -171,8 +171,8 @@ bool test_ts_sf_03_vtvm_virt_inst(void) {
 TEST_REGISTER(test_ts_sf_04_v0_not_touch_vs);
 bool test_ts_sf_04_v0_not_touch_vs(void) {
     TEST_BEGIN("TS-SF-04: V=0 sfence.vma does not affect VS-stage");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;

@@ -20,6 +20,7 @@
 SV_REGISTER(align01);
 bool SVFN(align01)(void) {
     TEST_BEGIN("ALIGN-01: Misaligned 2MB megapage triggers page fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -49,6 +50,7 @@ bool SVFN(align01)(void) {
 SV_REGISTER(align02);
 bool SVFN(align02)(void) {
     TEST_BEGIN("ALIGN-02: Misaligned 1GB gigapage triggers page fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -83,6 +85,7 @@ SV_REGISTER(SFX_WALK_FULL);
 bool SVFN(SFX_WALK_FULL)(void) {
     TEST_BEGIN(ID_WALK_FULL ": " SUITE_MODE_NAME " " SUITE_WALK_DEPTH
                " full walk (4KB pages)");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -106,6 +109,7 @@ bool SVFN(SFX_WALK_FULL)(void) {
 SV_REGISTER(walk04);
 bool SVFN(walk04)(void) {
     TEST_BEGIN("WALK-04: Non-leaf PTE at last level triggers page fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -132,6 +136,7 @@ bool SVFN(walk04)(void) {
 SV_REGISTER(walk05);
 bool SVFN(walk05)(void) {
     TEST_BEGIN("WALK-05: Intermediate leaf PTE (2MB megapage) works");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();

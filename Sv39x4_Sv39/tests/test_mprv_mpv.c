@@ -172,8 +172,8 @@ static void g14_setup(two_stage_ctx_t *ctx, uintptr_t *out_va,
 TEST_REGISTER(test_ts_mprv_01_no_xlate);
 bool test_ts_mprv_01_no_xlate(void) {
     TEST_BEGIN("TS-MPRV-01: MPRV=0 -> direct physical access");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va, spa;
@@ -198,8 +198,8 @@ bool test_ts_mprv_01_no_xlate(void) {
 TEST_REGISTER(test_ts_mprv_02_vs_two_stage);
 bool test_ts_mprv_02_vs_two_stage(void) {
     TEST_BEGIN("TS-MPRV-02: MPRV+MPV=1+MPP=S -> VS-level two-stage");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va, spa;
@@ -221,8 +221,8 @@ bool test_ts_mprv_02_vs_two_stage(void) {
 TEST_REGISTER(test_ts_mprv_03_vu_two_stage);
 bool test_ts_mprv_03_vu_two_stage(void) {
     TEST_BEGIN("TS-MPRV-03: MPRV+MPV=1+MPP=U + VS U=1 -> VU two-stage");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va, spa;
@@ -243,8 +243,8 @@ bool test_ts_mprv_03_vu_two_stage(void) {
 TEST_REGISTER(test_ts_mprv_04_mpp_m);
 bool test_ts_mprv_04_mpp_m(void) {
     TEST_BEGIN("TS-MPRV-04: MPRV=1 + MPP=M -> direct physical");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va, spa;
@@ -266,8 +266,8 @@ bool test_ts_mprv_04_mpp_m(void) {
 TEST_REGISTER(test_ts_mprv_05_hlv_unaffected);
 bool test_ts_mprv_05_hlv_unaffected(void) {
     TEST_BEGIN("TS-MPRV-05: HLV.D unaffected by MPRV/MPV/MPP");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va, spa;

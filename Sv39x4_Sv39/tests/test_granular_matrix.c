@@ -43,8 +43,8 @@ static bool gm_run_one(int vs_level, int g_level)
 
 /* 平台探测守门：若硬件/模拟器不支持该 mode 则 SKIP */
 #define MATRIX_GUARD() do { \
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE); \
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE); \
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config"); \
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config"); \
 } while (0)
 
 /* 单条用例宏 */

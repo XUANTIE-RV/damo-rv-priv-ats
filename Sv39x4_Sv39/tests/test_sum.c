@@ -42,8 +42,8 @@
 TEST_REGISTER(test_ts_sum_01_vs_u1_sum0);
 bool test_ts_sum_01_vs_u1_sum0(void) {
     TEST_BEGIN("TS-SUM-01: VS U=1 + SUM=0 -> page-fault (13)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -62,8 +62,8 @@ bool test_ts_sum_01_vs_u1_sum0(void) {
 TEST_REGISTER(test_ts_sum_02_vs_u1_sum1);
 bool test_ts_sum_02_vs_u1_sum1(void) {
     TEST_BEGIN("TS-SUM-02: VS U=1 + SUM=1 -> success");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -87,8 +87,8 @@ bool test_ts_sum_02_vs_u1_sum1(void) {
 TEST_REGISTER(test_ts_sum_03_g_u0_independent);
 bool test_ts_sum_03_g_u0_independent(void) {
     TEST_BEGIN("TS-SUM-03: G U=0 unaffected by SUM -> guest-page-fault (21)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;

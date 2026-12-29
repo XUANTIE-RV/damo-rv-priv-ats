@@ -48,6 +48,7 @@
 TEST_REGISTER(test_gad_01_a0_load);
 bool test_gad_01_a0_load(void) {
     TEST_BEGIN("GAD-01: A=0 G-stage leaf -> load gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = PTE_V | PTE_R | PTE_W | PTE_X | PTE_U | PTE_D;
     bool ok = _vsfault_check(test_vs_load_expect_fault,
                              (uintptr_t)test_fault_page,
@@ -60,6 +61,7 @@ bool test_gad_01_a0_load(void) {
 TEST_REGISTER(test_gad_02_a0_store);
 bool test_gad_02_a0_store(void) {
     TEST_BEGIN("GAD-02: A=0 G-stage leaf -> store gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = PTE_V | PTE_R | PTE_W | PTE_X | PTE_U | PTE_D;
     bool ok = _vsfault_check(test_vs_store_expect_fault,
                              (uintptr_t)test_fault_page,
@@ -72,6 +74,7 @@ bool test_gad_02_a0_store(void) {
 TEST_REGISTER(test_gad_03_d0_store);
 bool test_gad_03_d0_store(void) {
     TEST_BEGIN("GAD-03: D=0 G-stage leaf -> store gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = PTE_V | PTE_R | PTE_W | PTE_X | PTE_U | PTE_A;
     bool ok = _vsfault_check(test_vs_store_expect_fault,
                              (uintptr_t)test_fault_page,
@@ -84,6 +87,7 @@ bool test_gad_03_d0_store(void) {
 TEST_REGISTER(test_gad_04_ad_ok);
 bool test_gad_04_ad_ok(void) {
     TEST_BEGIN("GAD-04: A=1,D=1 G-stage leaf permits load+store");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     _setup_with_victim(&ctx, (uintptr_t)test_fault_page, G_FLAGS_RWXU_AD);
