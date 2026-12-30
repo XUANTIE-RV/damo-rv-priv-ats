@@ -713,7 +713,7 @@ unsigned m_trap_handler(uintptr_t *frame) {
              * above mtime, so no spurious MTIP can fire mid-sequence
              * (same sequence as sm_mtimecmp_write in Sm_Interrupts
              * and the Zawrs helpers). */
-            uintptr_t mtimecmp_addr = PLATFORM_MTIMECMP_ADDR;
+            uintptr_t mtimecmp_addr = RVMODEL_MTIMECMP_ADDRESS;
             asm volatile(
                 "li t0, -1\n\t"
                 "sw t0, 4(%0)\n\t"
@@ -728,7 +728,7 @@ unsigned m_trap_handler(uintptr_t *frame) {
              * to 0 to clear the interrupt source. Use the per-platform
              * MSIP address (config macro, same source as the MTIMECMP
              * address above). */
-            uintptr_t msip_addr = PLATFORM_MSIP_ADDR;
+            uintptr_t msip_addr = RVMODEL_MSIP_ADDRESS;
             asm volatile(
                 "sw zero, 0(%0)\n\t"
                 "fence\n\t"

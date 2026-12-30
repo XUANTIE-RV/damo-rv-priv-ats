@@ -30,21 +30,24 @@
 /* Some Case will crash qemu, mark those test as SKIP */
 #define QEMU_SKIP_TESTS  1
 
-/* ===== CLINT / Machine Timer addresses (for C code) =====
- * These mirror the values in rvmodel_macros.h for C code use.
- * Assembly code uses the originals in rvmodel_macros.h. */
-#define PLATFORM_CLINT_BASE       0x02000000UL
+/* ===== CLINT / Machine Timer =====
+ * Addresses (CLINT_BASE_ADDRESS / RVMODEL_MSIP_ADDRESS /
+ * RVMODEL_MTIMECMP_ADDRESS / RVMODEL_MTIME_ADDRESS) live in
+ * rvmodel_macros.h, the single source for both C and assembly. */
 /* Interrupt-controller / software-interrupt device capabilities (consumed by
  * common/capabilities.h to derive MSWI_AVAILABLE). */
 #define CLINT_SUPPORTED            /* SiFive CLINT: MSIP@+0x0, MTIMECMP@+0x4000, MTIME@+0xBFF8 */
 #define MSWI_SUPPORTED             /* machine software-interrupt device (msip MMIO) present */
-#define PLATFORM_MSIP_ADDR        PLATFORM_CLINT_BASE
-#define PLATFORM_MTIMECMP_ADDR    (PLATFORM_CLINT_BASE + 0x4000UL)
-#define PLATFORM_MTIME_ADDR       (PLATFORM_CLINT_BASE + 0xBFF8UL)
 
 /* Breakpoint exceptions (cause 3) can be delegated to S/HS/VS-mode:
  * medeleg[3] is writable (measured). Consumed by common/capabilities.h
  * to derive BREAKPOINT_DELEG_AVAILABLE. */
 #define BREAKPOINT_DELEG_SUPPORTED
+
+/* Sdtrig mcontrol (type=2, deprecated) triggers are implemented
+ * (measured: Sdtrig MC2-01 detects type=2). No UDB parameter exists for
+ * this type, so it is declared by hand. Consumed by common/capabilities.h
+ * to derive SDTRIG_MCONTROL2_AVAILABLE. */
+#define SDTRIG_MCONTROL2_SUPPORTED
 
 #endif /* PLATFORM_QEMU_RV32_MAX_H */

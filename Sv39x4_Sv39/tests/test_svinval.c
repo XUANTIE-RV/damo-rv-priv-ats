@@ -44,8 +44,8 @@ static uintptr_t vs_sinval_vma(uintptr_t arg) {
 TEST_REGISTER(test_ts_sinv_01_vtvm_sinval);
 bool test_ts_sinv_01_vtvm_sinval(void) {
     TEST_BEGIN("TS-SINV-01: VTVM=1 + VS SINVAL.VMA -> virt-inst (22)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SUITE_VSATP_MODE, SUITE_HGATP_MODE);
@@ -76,7 +76,7 @@ static uintptr_t hs_hinval_gvma(uintptr_t arg) {
 TEST_REGISTER(test_ts_sinv_02_tvm_hinval);
 bool test_ts_sinv_02_tvm_hinval(void) {
     TEST_BEGIN("TS-SINV-02: TVM=1 + HS HINVAL.GVMA -> illegal-inst (2)");
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     /* Set mstatus.TVM to trap HS-mode fence instructions. TVM is a
      * configuration bit (not an xret return-path bit), so the

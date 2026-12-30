@@ -37,22 +37,18 @@
 extern test_func_t _test_table[];
 extern test_func_t _test_table_end[];
 
-#ifndef PLATFORM_MTIMECMP_ADDR
-#define PLATFORM_MTIMECMP_ADDR  (PLATFORM_CLINT_BASE + 0x4000UL)
-#endif
-
 int main(void)
 {
     uart_init();
     reset_state();
 
     test_print_banner("RISC-V Hypervisor x Zacas Cross Test");
-    printf("  VS-stage:     Sv39\n");
-    printf("  G-stage:      Sv39x4\n");
+    printf("  VS-stage:     %s\n", SUITE_VSATP_MODE_NAME);
+    printf("  G-stage:      %s\n", SUITE_HGATP_MODE_NAME);
 
     {
         volatile uint64_t *mtimecmp =
-            (volatile uint64_t *)PLATFORM_MTIMECMP_ADDR;
+            (volatile uint64_t *)RVMODEL_MTIMECMP_ADDRESS;
         *mtimecmp = (uint64_t)-1;
     }
 

@@ -126,6 +126,7 @@ static uintptr_t test_smode_sfence05(uintptr_t arg) {
 SV_REGISTER(sfence01);
 bool SVFN(sfence01)(void) {
     TEST_BEGIN("SFENCE-01: Permission change + sfence.vma takes effect");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -158,6 +159,7 @@ bool SVFN(sfence01)(void) {
 SV_REGISTER(sfence04);
 bool SVFN(sfence04)(void) {
     TEST_BEGIN("SFENCE-04: Mapping change + sfence.vma takes effect");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -190,6 +192,7 @@ bool SVFN(sfence04)(void) {
 SV_REGISTER(sfence05);
 bool SVFN(sfence05)(void) {
     TEST_BEGIN("SFENCE-05: Permission upgrade (R -> RW) + sfence.vma");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -225,6 +228,7 @@ bool SVFN(sfence05)(void) {
 SV_REGISTER(rsvd01);
 bool SVFN(rsvd01)(void) {
     TEST_BEGIN("RSVD-01: PTE bits[60:54] non-zero triggers load page fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -256,6 +260,7 @@ bool SVFN(rsvd01)(void) {
 SV_REGISTER(rsvd02);
 bool SVFN(rsvd02)(void) {
     TEST_BEGIN("RSVD-02: PTE bits[60:54] non-zero triggers store page fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -293,6 +298,7 @@ bool SVFN(rsvd02)(void) {
 SV_REGISTER(nlpte04);
 bool SVFN(nlpte04)(void) {
     TEST_BEGIN("NLPTE-04: Non-leaf PTE with D=A=U=0 works correctly");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();

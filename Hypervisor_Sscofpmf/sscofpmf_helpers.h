@@ -224,6 +224,22 @@ static inline bool cofpmf_hcounteren_clear(unsigned n) {
 }
 
 /* ===================================================================
+ * Counter-delegation enable (menvcfg.CDE) precondition helper
+ *
+ * Group 10.1 verifies norm:scountovf_vsmode_read_access, which applies
+ * while counter delegation is off.  With menvcfg.CDE=1 a VS/VU-mode
+ * scountovf read raises virtual-instruction instead
+ * (norm:Ssccfg_virtual_scountovf_vs_vu, covered by Hypervisor_Ssccfg),
+ * so CDE=0 is a precondition of these cases, not a relaxation of them.
+ * CDE is WARL and reads zero on a platform without Smcdeleg, so this
+ * helper is safe to call unconditionally.  Setup only -- never used to
+ * gate execution on a DUT probe.
+ * =================================================================== */
+static inline void cofpmf_cde_clear(void) {
+    tsbi_csr_write(CSR_MENVCFG, tsbi_csr_read(CSR_MENVCFG) & ~MENVCFG_CDE);
+}
+
+/* ===================================================================
  * LCOFI interrupt enable / disable helpers (mie/mip are M-level)
  * =================================================================== */
 static inline void lcofie_enable(void) {

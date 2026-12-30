@@ -17,6 +17,7 @@
 SV_REGISTER(valid01);
 bool SVFN(valid01)(void) {
     TEST_BEGIN("VALID-01: V=0 PTE triggers load page fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -38,6 +39,7 @@ bool SVFN(valid01)(void) {
 SV_REGISTER(valid02);
 bool SVFN(valid02)(void) {
     TEST_BEGIN("VALID-02: V=0 PTE triggers store page fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -59,6 +61,7 @@ bool SVFN(valid02)(void) {
 SV_REGISTER(valid03);
 bool SVFN(valid03)(void) {
     TEST_BEGIN("VALID-03: V=0 PTE triggers instruction page fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -81,6 +84,7 @@ bool SVFN(valid03)(void) {
 SV_REGISTER(valid04);
 bool SVFN(valid04)(void) {
     TEST_BEGIN("VALID-04: R=0,W=1 reserved encoding triggers load page fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -102,6 +106,7 @@ bool SVFN(valid04)(void) {
 SV_REGISTER(valid05);
 bool SVFN(valid05)(void) {
     TEST_BEGIN("VALID-05: R=0,W=1 reserved encoding triggers store page fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();

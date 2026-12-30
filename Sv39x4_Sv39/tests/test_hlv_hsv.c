@@ -72,8 +72,8 @@ static uintptr_t g13_u_hlv_d_for_hu(uintptr_t arg) {
 TEST_REGISTER(test_ts_hlv_01_hs_load);
 bool test_ts_hlv_01_hs_load(void) {
     TEST_BEGIN("TS-HLV-01: HS-mode HLV.D -> reads guest VA");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -105,8 +105,8 @@ bool test_ts_hlv_01_hs_load(void) {
 TEST_REGISTER(test_ts_hlv_02_hs_store);
 bool test_ts_hlv_02_hs_store(void) {
     TEST_BEGIN("TS-HLV-02: HS-mode HSV.D -> writes guest VA");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -135,8 +135,8 @@ bool test_ts_hlv_02_hs_store(void) {
 TEST_REGISTER(test_ts_hlv_03_spvp0_u0);
 bool test_ts_hlv_03_spvp0_u0(void) {
     TEST_BEGIN("TS-HLV-03: SPVP=0 + VS U=0 -> page fault");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -167,8 +167,8 @@ bool test_ts_hlv_03_spvp0_u0(void) {
 TEST_REGISTER(test_ts_hlv_04_spvp1_u0);
 bool test_ts_hlv_04_spvp1_u0(void) {
     TEST_BEGIN("TS-HLV-04: SPVP=1 + VS U=0 -> success");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -199,8 +199,8 @@ bool test_ts_hlv_04_spvp1_u0(void) {
 TEST_REGISTER(test_ts_hlv_05_sum_via_vsstatus);
 bool test_ts_hlv_05_sum_via_vsstatus(void) {
     TEST_BEGIN("TS-HLV-05: vsstatus.SUM controls SPVP=1 access to U=1");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -237,8 +237,8 @@ bool test_ts_hlv_05_sum_via_vsstatus(void) {
 TEST_REGISTER(test_ts_hlv_06_sstatus_mxr_vs);
 bool test_ts_hlv_06_sstatus_mxr_vs(void) {
     TEST_BEGIN("TS-HLV-06: sstatus.MXR overrides VS-stage X-only");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -272,8 +272,8 @@ bool test_ts_hlv_06_sstatus_mxr_vs(void) {
 TEST_REGISTER(test_ts_hlv_07_sstatus_mxr_g);
 bool test_ts_hlv_07_sstatus_mxr_g(void) {
     TEST_BEGIN("TS-HLV-07: sstatus.MXR overrides G-stage X-only");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -307,8 +307,8 @@ bool test_ts_hlv_07_sstatus_mxr_g(void) {
 TEST_REGISTER(test_ts_hlv_08_vsstatus_mxr_no_g);
 bool test_ts_hlv_08_vsstatus_mxr_no_g(void) {
     TEST_BEGIN("TS-HLV-08: vsstatus.MXR does not override G-stage X-only");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -344,8 +344,8 @@ bool test_ts_hlv_08_vsstatus_mxr_no_g(void) {
 TEST_REGISTER(test_ts_hlv_09_hlvx_wu);
 bool test_ts_hlv_09_hlvx_wu(void) {
     TEST_BEGIN("TS-HLV-09: HLVX.WU uses X permission instead of R");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -385,8 +385,8 @@ static uintptr_t g13_vs_hlv_d(uintptr_t arg) {
 TEST_REGISTER(test_ts_hlv_10_v1_virt_inst);
 bool test_ts_hlv_10_v1_virt_inst(void) {
     TEST_BEGIN("TS-HLV-10: HLV.D in V=1 -> virt-inst (22)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -411,8 +411,8 @@ bool test_ts_hlv_10_v1_virt_inst(void) {
 TEST_REGISTER(test_ts_hlv_11_u_hu0_illegal);
 bool test_ts_hlv_11_u_hu0_illegal(void) {
     TEST_BEGIN("TS-HLV-11: U-mode + HU=0 -> illegal-inst (2)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -439,8 +439,8 @@ bool test_ts_hlv_11_u_hu0_illegal(void) {
 TEST_REGISTER(test_ts_hlv_12_u_hu1_ok);
 bool test_ts_hlv_12_u_hu1_ok(void) {
     TEST_BEGIN("TS-HLV-12: U-mode + HU=1 -> HLV.D succeeds");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -484,8 +484,8 @@ bool test_ts_hlv_12_u_hu1_ok(void) {
 TEST_REGISTER(test_ts_hlv_13_load_widths);
 bool test_ts_hlv_13_load_widths(void) {
     TEST_BEGIN("TS-HLV-13: HLV.B/BU/H/HU/W/WU/D width and extension");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -538,8 +538,8 @@ bool test_ts_hlv_13_load_widths(void) {
 TEST_REGISTER(test_ts_hlv_14_store_widths);
 bool test_ts_hlv_14_store_widths(void) {
     TEST_BEGIN("TS-HLV-14: HSV.B/H/W/D store width isolation");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;

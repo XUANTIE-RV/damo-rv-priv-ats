@@ -61,8 +61,8 @@ static inline void g18_disable_pbmte(void) { ts2_disable_pbmte(); }
 TEST_REGISTER(test_ts_pbmt_01_pbmte0_fault);
 bool test_ts_pbmt_01_pbmte0_fault(void) {
     TEST_BEGIN("TS-PBMT-01: PBMTE=0 + VS PBMT=NC -> page-fault (13)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     if (!SVPBMT_AVAILABLE) TEST_SKIP("Svpbmt not declared by platform config");
 
     two_stage_ctx_t ctx;
@@ -85,8 +85,8 @@ bool test_ts_pbmt_01_pbmte0_fault(void) {
 TEST_REGISTER(test_ts_pbmt_02_pbmte1_ok);
 bool test_ts_pbmt_02_pbmte1_ok(void) {
     TEST_BEGIN("TS-PBMT-02: PBMTE=1 + VS PBMT=NC -> translation OK");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     if (!SVPBMT_AVAILABLE) TEST_SKIP("Svpbmt not declared by platform config");
 
     two_stage_ctx_t ctx;

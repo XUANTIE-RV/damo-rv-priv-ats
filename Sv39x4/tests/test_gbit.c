@@ -23,6 +23,7 @@
 TEST_REGISTER(test_ggbit_01_g1_ok);
 bool test_ggbit_01_g1_ok(void) {
     TEST_BEGIN("GGBIT-01: G=1 G-stage leaf permits VS-mode r/w");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     /* Same as default flags but with G-bit set. */
@@ -46,6 +47,7 @@ bool test_ggbit_01_g1_ok(void) {
 TEST_REGISTER(test_ggbit_02_g0_vs_g1);
 bool test_ggbit_02_g0_vs_g1(void) {
     TEST_BEGIN("GGBIT-02: G=0 and G=1 produce identical G-stage behavior");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     /* Run with G=0 (default flags). */
     two_stage_ctx_t ctx0;

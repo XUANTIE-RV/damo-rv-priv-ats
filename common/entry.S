@@ -151,6 +151,30 @@ _clear_bss:
     j       _clear_bss
 _bss_done:
 
+    /* ---- IMSIC reset-state snapshot (opt-in) ----
+     * RVMODEL_BOOT on AIA platforms enables interrupt delivery in the
+     * M-level and guest interrupt files, overwriting the eidelivery /
+     * eithreshold / eie reset values. A suite that verifies the IMSIC
+     * reset state (aia.imsic IFILE-22/30) builds with -DIMSIC_RESET_SNAPSHOT
+     * and captures the values here, after the BSS clear but before any
+     * software touches the interrupt files. The callee is provided by the
+     * suite and gates itself on IMSIC_AVAILABLE. Gated so every other
+     * suite keeps a byte-identical boot path. */
+#ifdef IMSIC_RESET_SNAPSHOT
+    call    imsic_boot_snapshot
+#endif
+
+    /* ---- APLIC reset-state snapshot (opt-in) ----
+     * Some platforms' RVMODEL_BOOT configures the APLIC (e.g. Whisper
+     * sets sourcecfg / domaincfg / target), overwriting the reset values.
+     * A suite that verifies the APLIC reset state (aia.aplic APLIC-32/53/54)
+     * builds with -DAPLIC_RESET_SNAPSHOT and captures the values here,
+     * after the BSS clear but before RVMODEL_BOOT. The callee is provided
+     * by the suite and gates itself on APLIC_AVAILABLE. */
+#ifdef APLIC_RESET_SNAPSHOT
+    call    aplic_boot_snapshot
+#endif
+
     /* ---- Platform-specific boot (earliest HW init) ---- */
 #ifdef RVMODEL_BOOT
     RVMODEL_BOOT
@@ -295,8 +319,38 @@ _halt_loop:
     j       _halt_loop
 
 _secondary_spin:
+#ifdef ENABLE_SMP
+    /* Opt-in SMP release path (aia.imsic): poll the release flag published
+     * by hart 0, then enter the common SMP secondary loop with a per-hart
+     * stack, trap vector and scratch. Suites without ENABLE_SMP keep the
+     * original wfi spin. */
+    la      t0, smp_release_flag
+.Lsmp_poll_release:
+    LOAD    t1, 0(t0)
+    beqz    t1, .Lsmp_poll_release
+    csrr    t0, mhartid
+    li      t1, REGSIZE
+    mul     t1, t0, t1
+    la      t0, smp_stack_tops
+    add     t0, t0, t1
+    LOAD    sp, 0(t0)
+    la      t0, smp_m_trap_entry
+    csrw    mtvec, t0
+    /* mscratch = &smp_scratch[hartid][0] (eight 8-byte slots per hart) */
+    csrr    t0, mhartid
+    li      t1, 64
+    mul     t0, t0, t1
+    la      t1, smp_scratch
+    add     t0, t0, t1
+    csrw    mscratch, t0
+    call    smp_secondary_entry
+.Lsmp_hang:
+    wfi
+    j       .Lsmp_hang
+#else
     wfi
     j       _secondary_spin
+#endif
 
     /* ---- Platform-specific data section (e.g., semihost exit codes, tohost) ---- */
     RVMODEL_DATA_SECTION

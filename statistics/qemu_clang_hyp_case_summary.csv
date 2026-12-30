@@ -24,7 +24,7 @@ Sv57x4_Sv48,172,172,0,0
 Sv57x4_Sv57,177,177,0,0
 Hypervisor_Smcntrpmf,7,6,0,1
 Hypervisor_Smcsrind,11,11,0,0
-Hypervisor_Smmpm,5,0,1,4
+Hypervisor_Smmpm,5,0,0,5
 Hypervisor_Smnpm,6,0,0,6
 Hypervisor_Smstateen,14,11,0,3
 Hypervisor_PMP,8,8,0,0
@@ -33,8 +33,8 @@ Hypervisor_Ssccptr,4,3,0,1
 Hypervisor_Sscofpmf,6,5,0,1
 Hypervisor_Sscsrind,33,31,0,2
 Hypervisor_Ssdbltrp,24,11,0,13
-Hypervisor_Ssnpm,48,3,0,45
-Hypervisor_Ssqosid,6,6,0,0
+Hypervisor_Ssnpm,48,9,4,35
+Hypervisor_Ssqosid,6,0,0,6
 Hypervisor_Ssstateen,50,42,0,8
 Hypervisor_Sstc,15,15,0,0
 Hypervisor_Sstvala,8,8,0,0
@@ -46,7 +46,7 @@ Hypervisor_Zicbom,40,38,0,2
 Hypervisor_Zicbop,8,8,0,0
 Hypervisor_Zicboz,15,14,0,1
 Hypervisor_Zicfilp,44,43,0,1
-Hypervisor_Zicfiss,75,73,1,1
+Hypervisor_Zicfiss,75,74,0,1
 Hypervisor_Zkr,18,18,0,0
 Hypervisor_Zihintntl,7,7,0,0
 Hypervisor_Zicntr,9,9,0,0

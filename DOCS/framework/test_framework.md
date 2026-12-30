@@ -52,7 +52,7 @@ common/
     ├── qemu-rv64-max/    # QEMU virt 机器（rv64,max CPU）
     ├── sail-rv64-max/    # Sail 模拟器
     ├── spike-rv64-max/   # Spike 模拟器
-    └── haps_*/           # FPGA/HAPS 平台
+    └── <hw_platform>/    # FPGA / 硬件平台
 ```
 #### 执行流程
 

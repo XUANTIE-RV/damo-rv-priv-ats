@@ -19,6 +19,7 @@
 TEST_REGISTER(test_grwx_01_ronly_store);
 bool test_grwx_01_ronly_store(void) {
     TEST_BEGIN("GRWX-01: G-stage R-only leaf -> load ok, store gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = PTE_V | PTE_R | PTE_U | PTE_A | PTE_D;
 
     /* Verify load succeeds on R-only leaf. */
@@ -43,6 +44,7 @@ bool test_grwx_01_ronly_store(void) {
 TEST_REGISTER(test_grwx_02_rw_exec);
 bool test_grwx_02_rw_exec(void) {
     TEST_BEGIN("GRWX-02: G-stage RW leaf -> load/store ok, inst gpf on exec");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = PTE_V | PTE_R | PTE_W | PTE_U | PTE_A | PTE_D;
 
     /* Verify load+store succeed on RW leaf. */
@@ -67,6 +69,7 @@ bool test_grwx_02_rw_exec(void) {
 TEST_REGISTER(test_grwx_03_rx_store);
 bool test_grwx_03_rx_store(void) {
     TEST_BEGIN("GRWX-03: G-stage RX leaf -> load/fetch ok, store gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = PTE_V | PTE_R | PTE_X | PTE_U | PTE_A | PTE_D;
 
     /* Verify load succeeds on RX leaf. */
@@ -91,6 +94,7 @@ bool test_grwx_03_rx_store(void) {
 TEST_REGISTER(test_grwx_04_rwx_ok);
 bool test_grwx_04_rwx_ok(void) {
     TEST_BEGIN("GRWX-04: G-stage RWX leaf permits R+W");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     _setup_with_victim(&ctx, (uintptr_t)test_fault_page,
@@ -116,6 +120,7 @@ bool test_grwx_04_rwx_ok(void) {
 TEST_REGISTER(test_grwx_05_xonly_load);
 bool test_grwx_05_xonly_load(void) {
     TEST_BEGIN("GRWX-05: G-stage X-only leaf -> load gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = PTE_V | PTE_X | PTE_U | PTE_A | PTE_D;
     bool ok = _vsfault_check(test_vs_load_expect_fault,
                              (uintptr_t)test_fault_page,
@@ -128,6 +133,7 @@ bool test_grwx_05_xonly_load(void) {
 TEST_REGISTER(test_grwx_06_reserved_alias);
 bool test_grwx_06_reserved_alias(void) {
     TEST_BEGIN("GRWX-06: W=1,R=0 reserved (alias)");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = PTE_V | PTE_W | PTE_U | PTE_A | PTE_D;
     bool ok = _vsfault_check(test_vs_store_expect_fault,
                              (uintptr_t)test_fault_page,
@@ -140,6 +146,7 @@ bool test_grwx_06_reserved_alias(void) {
 TEST_REGISTER(test_grwx_07_intermediate_followed);
 bool test_grwx_07_intermediate_followed(void) {
     TEST_BEGIN("GRWX-07: intermediate PTE followed across levels");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     _setup_with_victim(&ctx, (uintptr_t)test_fault_page,

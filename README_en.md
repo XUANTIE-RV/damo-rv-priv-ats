@@ -252,12 +252,12 @@ Each config lives in `config/<CONFIG>/` and contains:
 
 Platform headers and extension configuration are injected at compile time via GCC `-include`, so test source code never directly includes platform-specific headers.
 
-### Running on HAPS Hardware
+### Running on FPGA / Hardware Platforms
 
 ```bash
 cd <test_folder>
 make clean
-make CONFIG=haps_xiaohui CROSS_COMPILER=/path/to/riscv64-unknown-elf-
+make CONFIG=<hw_platform> CROSS_COMPILER=/path/to/riscv64-unknown-elf-
 ../scripts/remote_debug.py <ip_addr> <test_elf>
 ```
 
@@ -267,7 +267,7 @@ make CONFIG=haps_xiaohui CROSS_COMPILER=/path/to/riscv64-unknown-elf-
 
 1. **Always `make clean` before switching CONFIG** — Platform headers are baked into all `.o` files via `-include`. Switching platforms without cleaning will cause link errors or incorrect behavior due to stale object files with the wrong platform definitions.
 
-2. **Different platforms have different memory layouts** — QEMU uses `MEM_BASE=0x80000000`, while HAPS platforms use `MEM_BASE=0x60000000`. Binaries compiled for one platform will not work on another.
+2. **Different platforms have different memory layouts** — QEMU uses `MEM_BASE=0x80000000`; FPGA/hardware platforms use their own base, declared in their `config/<platform>/platform.mk`. Binaries compiled for one platform will not work on another.
 
 3. **Platform-specific test exclusions** — Some platforms define flags like `SKIP_BREAKPOINT_TESTS` or `PLATFORM_CLEAR_MAEE` that alter test behavior. Check `platform_config.h` for platform-specific constraints.
 

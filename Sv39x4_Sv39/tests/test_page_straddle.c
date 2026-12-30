@@ -71,8 +71,8 @@ static uintptr_t vs_sw_straddle(uintptr_t arg) {
 TEST_REGISTER(test_ts_strd_01_load_g_invalid);
 bool test_ts_strd_01_load_g_invalid(void) {
     TEST_BEGIN("TS-STRD-01: load straddle, page2 G-invalid -> 21");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t page1 = (uintptr_t)test_fault_page;
@@ -130,8 +130,8 @@ bool test_ts_strd_01_load_g_invalid(void) {
 TEST_REGISTER(test_ts_strd_02_fetch_g_no_x);
 bool test_ts_strd_02_fetch_g_no_x(void) {
     TEST_BEGIN("TS-STRD-02: fetch straddle, page2 G no-X -> 20");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t page1 = (uintptr_t)test_exec_page;
@@ -194,8 +194,8 @@ bool test_ts_strd_02_fetch_g_no_x(void) {
 TEST_REGISTER(test_ts_strd_03_store_vs_no_w);
 bool test_ts_strd_03_store_vs_no_w(void) {
     TEST_BEGIN("TS-STRD-03: store straddle, page2 VS no-W -> 15");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t page1 = (uintptr_t)test_fault_page;

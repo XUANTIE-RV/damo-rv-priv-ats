@@ -27,7 +27,7 @@
 TEST_REGISTER(test_ts_hgatp_01_ppn_low_bits);
 bool test_ts_hgatp_01_ppn_low_bits(void) {
     TEST_BEGIN("TS-HGATP-01: hgatp.PPN[1:0] reads back as 0");
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     uintptr_t saved = hgatp_read();
 
@@ -58,7 +58,7 @@ bool test_ts_hgatp_01_ppn_low_bits(void) {
 TEST_REGISTER(test_ts_hgatp_02_mode_warl);
 bool test_ts_hgatp_02_mode_warl(void) {
     TEST_BEGIN("TS-HGATP-02: unsupported MODE -> WARL, no exception");
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     uintptr_t saved = hgatp_read();
 

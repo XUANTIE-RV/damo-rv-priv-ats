@@ -15,6 +15,13 @@
  *   norm:hgatp_mode_bare   - MODE=Bare requires other fields to be zero
  *   norm:hgatp_tvm_illegal - HS-mode access to hgatp with mstatus.TVM=1
  *                            triggers illegal-instruction exception
+ *
+ * GHCSR-02 and GHCSR-06 assert the behaviour of the suite mode itself, so
+ * they gate inline on SUITE_GSV_AVAILABLE: on a platform that does not
+ * declare the mode the MODE write is dropped by WARL and hgatp reads back
+ * all-zero, which would make their readback checks pass vacuously. The
+ * remaining cases are mode-independent (Bare, WARL fallback, VMID, TVM)
+ * and always run.
  * =================================================================== */
 
 /* GHCSR-01: MODE=Bare write/read */
@@ -39,6 +46,7 @@ bool test_ghcsr_02_mode_baseline(void) {
 #elif SUITE_HGATP_MODE == HGATP_MODE_SV57X4
     TEST_BEGIN("GHCSR-02: hgatp MODE=Sv57x4 write/read");
 #endif
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     /* PPN low 2 bits get forced to zero by HW; pre-mask to keep
      * the comparison clean. */
@@ -157,6 +165,7 @@ bool test_ghcsr_06_ppn_low2_zero(void) {
 #elif SUITE_HGATP_MODE == HGATP_MODE_SV57X4
     TEST_BEGIN("GHCSR-06: hgatp PPN[1:0] reads as zero in Sv57x4");
 #endif
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     uintptr_t test_ppn = ((PLATFORM_MEM_BASE >> PAGE_SHIFT) | 0x3UL)
                          & HGATP_PPN_MASK;

@@ -72,6 +72,103 @@ static bool hzpm_try_set_hupmm(unsigned pmm) {
 }
 
 /* ===================================================================
+ * PMLEN=16 VA-path mapping helper
+ *
+ * norm:pm_ignore_va replaces the upper PMLEN bits of a VA with copies
+ * of bit (XLEN-PMLEN-1), which is bit 47 for PMLEN=16 on RV64. The
+ * resulting VA equals the identity-mapped one only when bit 47 is also
+ * the paging sign-extension pivot, i.e. vsatp=Sv48. With vsatp=Sv57 the
+ * pivot is bit 56, so a base address carrying bit 47 (a MEM_BASE at or
+ * above 2^47) transforms into a high-half alias: a distinct, canonical
+ * VA that the identity mapping built by ts2_setup_full() does not cover.
+ *
+ * Two rules follow for every PMLEN=16 VA-path case:
+ *
+ * 1. Do not use an all-ones tag. When bit 47 of the base is set, the
+ *    transformation replicates ones into bits[63:48], so an all-ones tag
+ *    is a fixed point: tagged == transformed, and the case can no longer
+ *    tell "PM applied" from "PM not applied". pm_alt_tag(16) is not a
+ *    fixed point on any base.
+ * 2. Map the transformed VA explicitly with the helper below. Where it
+ *    coincides with the identity VA (Sv39/Sv48 bases with bit 47 clear,
+ *    or Sv48 bases with it set) pt_map_page() re-installs the same leaf
+ *    PTE, so calling it unconditionally is safe on every paging mode.
+ * =================================================================== */
+
+/* Tag value for every PMLEN=16 VA-path case. It has to satisfy two
+ * constraints at once, which rules out both pm_max_tag(16) and
+ * pm_alt_tag(16):
+ *
+ * - Not a fixed point of the transformation. With bit 47 of the base set
+ *   the transform fills bits[63:48] with ones, so an all-ones tag leaves
+ *   the address unchanged and the case cannot tell "PM applied" from "PM
+ *   not applied".
+ * - Still a canonical Sv57 VA, so that a DUT which skips the
+ *   transformation is handed an address whose handling IS architecturally
+ *   defined. bits[63:57] must all equal bit 56; a non-canonical address
+ *   leaves the DUT free to do anything, and on a platform that returns no
+ *   response for an access it cannot resolve the hart simply stalls, so
+ *   the case reports nothing at all instead of failing.
+ *
+ * 0xFF00 has bit 56 = 1 with bits[63:57] all ones (canonical), and its
+ * Sv57 root index bits[56:48] = 0x100 differs from the transformed
+ * address's 0x1FF, so it stays unmapped and faults cleanly. Under
+ * Sv39/Sv48 no non-zero PMLEN=16 tag can be canonical (Sv39 needs
+ * bits[63:39] == bit 38, forcing the tag to zero), so there only the
+ * non-fixed-point property is achievable; those platforms do report the
+ * resulting page fault, which HZPM-VS-06 already relies on. */
+#define HZPM_TAG16   0xFF00ULL
+
+/* Mirror the VS-stage identity mapping into the address range the PMLEN=16
+ * transformation produces, at the same granularities ts2_setup_full()/_u()
+ * use: 2MiB for low memory (payload code, stack, page-table pool) and 4KiB
+ * for the test region.
+ *
+ * Mirroring only the single data page is NOT enough, and that is what made
+ * this case stall the board while its single-stage counterparts passed.
+ * If the DUT applies the masking to an implicit access as well --
+ * instruction fetch or the page-table walk, which
+ * norm:pm_not_apply_implicit forbids -- then the transformed PC or
+ * page-table address lands in the alias range too. A one-page alias leaves
+ * those unresolvable, and the VS-level handler cannot fetch either, so the
+ * hart stalls without reporting anything. Covering the whole range keeps
+ * the case reportable; whether implicit accesses are wrongly masked is a
+ * separate question, covered by HZPM-TRAP-06.
+ *
+ * The mirror is skipped when the transformation leaves the range alone
+ * (base bit 47 clear, so the alias coincides with the identity VA), which
+ * keeps the existing mapping and its U-bit layout untouched on those
+ * platforms. @vs_flags must match what the setup call used:
+ * VS_FLAGS_RWX_S_AD for VS-mode, VS_FLAGS_RWXU_AD for VU-mode.
+ * Returns the number of leaf mappings that failed (0 on success), so a
+ * page-table pool exhaustion stays reportable instead of silent. */
+static int hzpm_map_xformed_mirror(two_stage_ctx_t *ctx, uintptr_t tagged,
+                                   uintptr_t vs_flags) {
+    uintptr_t xformed = pm_transform_va(tagged, 16);
+    uintptr_t delta = xformed - HZPM_DATA1;
+
+    if (delta == 0)
+        return 0;
+
+    uintptr_t lo_base = PLATFORM_MEM_BASE & ~(uintptr_t)(PAGE_SIZE_2M - 1);
+    uintptr_t lo_end = TEST_REGION_BASE & ~(uintptr_t)(PAGE_SIZE_2M - 1);
+    int fails = 0;
+
+    for (uintptr_t a = lo_base; a < lo_end; a += PAGE_SIZE_2M)
+        if (pt_map_page(&ctx->vs_ctx, a + delta, a, vs_flags,
+                        PT_LEVEL_2M) != 0)
+            fails++;
+
+    for (uintptr_t a = TEST_REGION_BASE; a < TEST_REGION_END;
+         a += PAGE_SIZE_4K)
+        if (pt_map_page(&ctx->vs_ctx, a + delta, a, vs_flags,
+                        PT_LEVEL_4K) != 0)
+            fails++;
+
+    return fails;
+}
+
+/* ===================================================================
  * Shared VS/VU-mode payload functions
  *
  * Executed via two_stage_run_in_vs() / two_stage_run_in_vu() /

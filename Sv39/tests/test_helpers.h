@@ -56,6 +56,7 @@
  * =================================================================== */
 #if SUITE_SATP_MODE == SATP_MODE_SV39
 #define SUITE_MODE_NAME        "Sv39"
+#define SUITE_SV_AVAILABLE     SV39_AVAILABLE
 #define SV_FN_BASE             test_sv39_
 #define ID_MAP_1G              "MAP-01"
 #define ID_MAP_2M              "MAP-02"
@@ -77,8 +78,10 @@
 #define SUITE_ROOT_VPN(va)     VA_VPN2(va)
 #define SUITE_NEXT_MODE        SATP_MODE_SV48
 #define SUITE_NEXT_MODE_NAME   "Sv48"
+#define SUITE_NEXT_SV_AVAILABLE SV48_AVAILABLE
 #elif SUITE_SATP_MODE == SATP_MODE_SV48
 #define SUITE_MODE_NAME        "Sv48"
+#define SUITE_SV_AVAILABLE     SV48_AVAILABLE
 #define SV_FN_BASE             test_sv48_
 #define ID_MAP_1G              "MAP-05"
 #define ID_MAP_2M              "MAP-06"
@@ -100,8 +103,10 @@
 #define SUITE_ROOT_VPN(va)     VA_VPN3(va)
 #define SUITE_NEXT_MODE        SATP_MODE_SV57
 #define SUITE_NEXT_MODE_NAME   "Sv57"
+#define SUITE_NEXT_SV_AVAILABLE SV57_AVAILABLE
 #elif SUITE_SATP_MODE == SATP_MODE_SV57
 #define SUITE_MODE_NAME        "Sv57"
+#define SUITE_SV_AVAILABLE     SV57_AVAILABLE
 #define SV_FN_BASE             test_sv57_
 #define ID_MAP_1G              "MAP-08"
 #define ID_MAP_2M              "MAP-09"
@@ -146,24 +151,22 @@
     static test_func_t SVFN(name##_ptr)                         \
         __attribute__((section(".test_table"), used)) = SVFN(name)
 
-/* Compile-time platform-capability gate, mirroring REQUIRE_SATP_MODE in
- * common/hyp/hyp_test.h. The single-stage Sv39/48/57 suites do not pull
- * in the hypervisor headers, so the gate is defined locally; it depends
- * only on SV39/48/57_AVAILABLE (force-included from capabilities.h) and
- * TEST_SKIP (test_framework.h). A test whose required paging mode is not
- * declared by the platform config is SKIPPED -- never runtime-probed. */
-#ifndef REQUIRE_SATP_MODE
-#define SV_PAGING_MODE_UNAVAILABLE_(mode) (                     \
-    ((mode) == SATP_MODE_BARE)                          ||      \
-    ((mode) == SATP_MODE_SV39 && !SV39_AVAILABLE)       ||      \
-    ((mode) == SATP_MODE_SV48 && !SV48_AVAILABLE)       ||      \
-    ((mode) == SATP_MODE_SV57 && !SV57_AVAILABLE))
-#define REQUIRE_SATP_MODE(mode) do {                            \
-    if (SV_PAGING_MODE_UNAVAILABLE_(mode)) {                    \
-        TEST_SKIP("satp mode not declared by platform config"); \
-    }                                                           \
-} while (0)
-#endif
+/* Paging-mode availability gate.
+ *
+ * SUITE_SV_AVAILABLE (per-mode, defined above) normalizes the SV39/48/57
+ * _AVAILABLE flags that capabilities.h derives from the platform config
+ * declaration; SUITE_NEXT_SV_AVAILABLE does the same for the mode-switch
+ * target. Every case that activates the suite's mode gates inline with
+ *
+ *     if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared...");
+ *
+ * so a platform that does not declare the mode reports SKIP per case
+ * instead of faulting on an identity mapping whose VA is non-canonical
+ * for that mode. Cases whose subject is mode-independent stay ungated:
+ * SATP-01 (MODE=Bare) never enables translation, and SATP-09 asserts the
+ * unsupported-MODE WARL readback, which IS the assertion under test --
+ * gating it would hide a DUT defect. Mode support is never runtime-probed
+ * (capabilities.h design note 5). */
 
 /* ===================================================================
  * Test data and executable regions

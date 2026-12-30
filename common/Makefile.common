@@ -36,10 +36,10 @@ XLEN     ?= 64
 
 # QEMU run-time defaults. A suite Makefile is parsed BEFORE this include, so a
 # suite-level `QEMU_CPU = max` wins over config/<CONFIG>/platform.mk and
-# silently runs on a generic hart. Suites must
-# therefore leave these alone and declare one only when they genuinely cannot
-# run on the platform default -- a vendor core required for private
-# instructions, or a CPU feature switch such as max,zacas=true.
+# silently runs the build on a generic hart instead of the platform's own core
+# model. Suites must therefore leave these alone and declare one only when
+# they genuinely cannot run on the platform default -- a vendor core required
+# for private instructions, or a CPU feature switch such as max,zacas=true.
 QEMU_CPU ?= max
 QEMU_MCH ?= virt,aia=aplic-imsic,aia-guests=7
 QEMU_MEM ?= 4G
@@ -156,6 +156,13 @@ ifdef ENABLE_PM
 PM_DIR = $(COMMON_DIR)/pm
 PM_OBJS = $(PM_DIR)/pm_cfg.o
 COMMON_OBJS += $(PM_OBJS)
+endif
+
+# SMP support (conditional, set ENABLE_SMP=1 in extension Makefile).
+# Links the secondary-hart release / remote-call module; entry.S switches
+# _secondary_spin to the release path only when -DENABLE_SMP reaches it.
+ifdef ENABLE_SMP
+COMMON_OBJS += $(COMMON_DIR)/smp.o
 endif
 
 # IOPMP support (conditional, set ENABLE_IOPMP=1 in extension Makefile)
@@ -307,6 +314,11 @@ ifdef ENABLE_PM
 CFLAGS += -DENABLE_PM -I$(PM_DIR)/..
 endif
 
+# Conditional CFLAGS for SMP support
+ifdef ENABLE_SMP
+CFLAGS += -DENABLE_SMP
+endif
+
 # Conditional CFLAGS for IOPMP support
 ifdef ENABLE_IOPMP
 CFLAGS += -DENABLE_IOPMP -I$(IOPMP_DIR)
@@ -365,6 +377,11 @@ endif
 # Conditional ASFLAGS for PM support
 ifdef ENABLE_PM
 ASFLAGS += -DENABLE_PM -I$(PM_DIR)/..
+endif
+
+# Conditional ASFLAGS for SMP support (entry.S release path)
+ifdef ENABLE_SMP
+ASFLAGS += -DENABLE_SMP
 endif
 
 # Conditional ASFLAGS for IOPMP support
@@ -700,6 +717,15 @@ endif
 # --- QEMU ---
 .PHONY: qemu
 
+# The multi-target recipe below builds its own command line, so a suite-level
+# "QEMU_OPTS += ..." (Zicntr/Zicsr/Zkt add -icount) has to be lifted out of
+# the single-target string platform.mk assembles, minus its fixed words.
+# Recursive "=": suites append to QEMU_OPTS after including this file.
+QEMU_FIXED_OPTS = -machine $(QEMU_MCH) -cpu $(QEMU_CPU) -bios none \
+                  -kernel $(TARGET) -m $(QEMU_MEM) -smp $(QEMU_SMP) \
+                  -semihosting -nographic
+QEMU_SUITE_OPTS = $(filter-out $(QEMU_FIXED_OPTS),$(QEMU_OPTS))
+
 ifdef TARGETS
 qemu:
 	$(MAKE) CONFIG=qemu-rv64-max
@@ -707,7 +733,7 @@ qemu:
 		echo "========== QEMU: $$elf =========="; \
 		$(QEMU) -machine $(QEMU_MCH) -cpu $(QEMU_CPU) -bios none \
 			-kernel $$elf -m $(QEMU_MEM) -smp $(QEMU_SMP) \
-			-semihosting -nographic || exit 1; \
+			-semihosting -nographic $(QEMU_SUITE_OPTS) || exit 1; \
 	done
 else
 qemu:
@@ -717,6 +743,13 @@ endif
 
 # --- Sail ---
 SAIL ?= sail_riscv_sim
+
+# Model configuration passed to every Sail run, mirroring WHISPER_CONFIG.
+# The directory is hardcoded (not $(CONFIG_DIR)) because the run happens in
+# the outer make whose CONFIG defaults to qemu-rv64-max. Without --config
+# the simulator uses its built-in defaults (e.g. 16 PMP entries), which
+# diverge from the capabilities declared in config/sail-rv64-max.
+SAIL_CONFIG = $(COMMON_DIR)/../config/sail-rv64-max/sail.json
 
 # Per-suite extra Sail command-line options. Empty by default, so suites
 # that do not set it are unaffected. A suite assigns it before including
@@ -732,12 +765,12 @@ sail:
 	$(MAKE) CONFIG=sail-rv64-max
 	@for elf in $(TARGETS); do \
 		echo "========== Sail: $$elf =========="; \
-		$(SAIL) $(SAIL_EXTRA_OPTS) $$elf || exit 1; \
+		$(SAIL) --config $(SAIL_CONFIG) $(SAIL_EXTRA_OPTS) $$elf || exit 1; \
 	done
 else
 sail:
 	$(MAKE) CONFIG=sail-rv64-max
-	$(SAIL) $(SAIL_EXTRA_OPTS) $(TARGET)
+	$(SAIL) --config $(SAIL_CONFIG) $(SAIL_EXTRA_OPTS) $(TARGET)
 endif
 
 # --- Trace ---
@@ -749,18 +782,23 @@ trace:
 	@for elf in $(TARGETS); do \
 		base=$$(basename $$elf .elf); \
 		echo "========== Trace: $$elf =========="; \
-		$(SAIL) --trace --trace-output $$base.trace $$elf || exit 1; \
+		$(SAIL) --config $(SAIL_CONFIG) --trace --trace-output $$base.trace $$elf || exit 1; \
 		$(SCRIPTS_DIR)/sail_to_rvvi.py $$base.trace; \
 	done
 else
 trace:
 	$(MAKE) CONFIG=sail-rv64-max
-	$(SAIL) $(SAIL_EXTRA_OPTS) --trace --trace-output $(basename $(TARGET)).trace $(TARGET)
+	$(SAIL) --config $(SAIL_CONFIG) $(SAIL_EXTRA_OPTS) --trace --trace-output $(basename $(TARGET)).trace $(TARGET)
 	$(SCRIPTS_DIR)/sail_to_rvvi.py $(basename $(TARGET)).trace
 endif
 
 # --- Spike ---
 SPIKE ?= spike
+
+# Extra Spike launch options (e.g. aia.imsic sets SPIKE_OPTS = -p2 for the
+# cross-hart IPI cases). Empty by default: every other suite keeps the
+# historical single-hart launch.
+SPIKE_OPTS ?=
 
 # Unified Spike ISA string.
 #
@@ -784,7 +822,13 @@ SPIKE ?= spike
 #     longer occurs. The string must match the config SMRNMI_SUPPORTED
 #     declaration; the Smrnmi suite keeps a minimal override only to
 #     exercise RNMI in isolation.
-SPIKE_ISA ?= rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_ziccid_zifencei_zihintntl_zihintpause_zihpm_zimop_zcmop_zabha_zacas_zawrs_zalasr_zama16b_zfa_zfbfmin_zfh_zfhmin_zcb_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_svvptc_smstateen_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_smrnmi_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_smepmp
+#   - Smaia/Ssaia are required by the shared boot path: the config's
+#     RVMODEL_BOOT (upstream ACT AIA version) enables IMSIC interrupt
+#     delivery through miselect/mireg and walks hstatus.VGEIN to enable
+#     every guest interrupt file. Without the tokens the boot csrw to
+#     mireg traps illegal (miselect selects an AIA register that Spike
+#     does not implement) and every suite dies before its first test line.
+SPIKE_ISA ?= rv64imafdcbvh_zicbom_zicboz_zicbop_zicfilp_zicfiss_zicond_zicsr_zicntr_zicclsm_ziccif_ziccid_zifencei_zihintntl_zihintpause_zihpm_zimop_zcmop_zabha_zacas_zawrs_zalasr_zama16b_zfa_zfbfmin_zfh_zfhmin_zcb_zbc_zkn_zks_zkr_zkt_zvfbfmin_zvfbfwma_zvfh_zvbb_zvbc_zvkg_zvkned_zvknha_zvknhb_zvksed_zvksh_zvkt_sscofpmf_smcntrpmf_sstc_svinval_svade_svadu_svnapot_svpbmt_svvptc_smstateen_ssnpm_smmpm_smnpm_smdbltrp_ssdbltrp_smrnmi_smcsrind_sscsrind_smcdeleg_ssccfg_ssqosid_smepmp_smaia_ssaia
 
 .PHONY: spike
 
@@ -793,12 +837,12 @@ spike:
 	$(MAKE) CONFIG=spike-rv64-max
 	@for elf in $(TARGETS); do \
 		echo "========== Spike: $$elf =========="; \
-		$(SPIKE) --isa=$(SPIKE_ISA) $$elf || exit 1; \
+		$(SPIKE) --isa=$(SPIKE_ISA) $(SPIKE_OPTS) $$elf || exit 1; \
 	done
 else
 spike:
 	$(MAKE) CONFIG=spike-rv64-max
-	$(SPIKE) --isa=$(SPIKE_ISA) $(TARGET)
+	$(SPIKE) --isa=$(SPIKE_ISA) $(SPIKE_OPTS) $(TARGET)
 endif
 
 # --- Whisper ---

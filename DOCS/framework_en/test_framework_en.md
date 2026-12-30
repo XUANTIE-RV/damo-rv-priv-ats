@@ -52,7 +52,7 @@ common/
     ├── qemu-rv64-max/    # QEMU virt machine (rv64,max CPU)
     ├── sail-rv64-max/    # Sail simulator
     ├── spike-rv64-max/   # Spike simulator
-    └── haps_*/           # FPGA/HAPS platforms
+    └── <hw_platform>/    # FPGA / hardware platforms
 ```
 
 #### Execution Flow

@@ -22,6 +22,7 @@
 SV_REGISTER(SFX_MAP_1G);
 bool SVFN(SFX_MAP_1G)(void) {
     TEST_BEGIN(ID_MAP_1G ": " SUITE_MODE_NAME " 1GB gigapage identity mapping");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -44,6 +45,7 @@ bool SVFN(SFX_MAP_1G)(void) {
 SV_REGISTER(SFX_MAP_2M);
 bool SVFN(SFX_MAP_2M)(void) {
     TEST_BEGIN(ID_MAP_2M ": " SUITE_MODE_NAME " 2MB megapage identity mapping");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -67,6 +69,7 @@ bool SVFN(SFX_MAP_2M)(void) {
 SV_REGISTER(SFX_MAP_4K);
 bool SVFN(SFX_MAP_4K)(void) {
     TEST_BEGIN(ID_MAP_4K ": " SUITE_MODE_NAME " 4KB page identity mapping");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -98,6 +101,7 @@ SV_REGISTER(SFX_SIGN_NONCANON);
 bool SVFN(SFX_SIGN_NONCANON)(void) {
     TEST_BEGIN(ID_SIGN_NONCANON ": " SUITE_MODE_NAME
                " non-canonical VA triggers page fault");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();

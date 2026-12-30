@@ -53,8 +53,8 @@
 TEST_REGISTER(test_ts_ad_01_adue0_vs_a0);
 bool test_ts_ad_01_adue0_vs_a0(void) {
     TEST_BEGIN("TS-AD-01: ADUE=0 + VS A=0 -> page-fault (13)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -75,8 +75,8 @@ bool test_ts_ad_01_adue0_vs_a0(void) {
 TEST_REGISTER(test_ts_ad_02_adue1_vs_a0_ok);
 bool test_ts_ad_02_adue1_vs_a0_ok(void) {
     TEST_BEGIN("TS-AD-02: ADUE=1 + VS A=0 -> HW updates A");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -119,8 +119,8 @@ bool test_ts_ad_02_adue1_vs_a0_ok(void) {
 TEST_REGISTER(test_ts_ad_03_adue1_g_ro_a);
 bool test_ts_ad_03_adue1_g_ro_a(void) {
     TEST_BEGIN("TS-AD-03: ADUE=1 + VS A=0 + G RO(vs-pt) -> fault (both impl OK)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -169,8 +169,8 @@ bool test_ts_ad_03_adue1_g_ro_a(void) {
 TEST_REGISTER(test_ts_ad_04_adue1_g_ro_d);
 bool test_ts_ad_04_adue1_g_ro_d(void) {
     TEST_BEGIN("TS-AD-04: ADUE=1 + VS D=0 + G RO + store -> 23");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -192,8 +192,8 @@ bool test_ts_ad_04_adue1_g_ro_d(void) {
 TEST_REGISTER(test_ts_ad_05_g_a0);
 bool test_ts_ad_05_g_a0(void) {
     TEST_BEGIN("TS-AD-05: G-stage A=0 -> load-guest-fault (21)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -212,8 +212,8 @@ bool test_ts_ad_05_g_a0(void) {
 TEST_REGISTER(test_ts_ad_06_g_d0_store);
 bool test_ts_ad_06_g_d0_store(void) {
     TEST_BEGIN("TS-AD-06: G-stage D=0 + store -> store-guest-fault (23)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;

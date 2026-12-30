@@ -25,6 +25,7 @@
 SV_REGISTER(ad01);
 bool SVFN(ad01)(void) {
     TEST_BEGIN("AD-01: A=0 load triggers page fault (Svade)");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
     if (!SVADE_AVAILABLE) TEST_SKIP("Svade not declared by platform config");
 
     pt_context_t ctx;
@@ -47,6 +48,7 @@ bool SVFN(ad01)(void) {
 SV_REGISTER(ad02);
 bool SVFN(ad02)(void) {
     TEST_BEGIN("AD-02: A=0 store triggers page fault (Svade)");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
     if (!SVADE_AVAILABLE) TEST_SKIP("Svade not declared by platform config");
 
     pt_context_t ctx;
@@ -69,6 +71,7 @@ bool SVFN(ad02)(void) {
 SV_REGISTER(ad03);
 bool SVFN(ad03)(void) {
     TEST_BEGIN("AD-03: A=1,D=0 store triggers page fault (Svade)");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
     if (!SVADE_AVAILABLE) TEST_SKIP("Svade not declared by platform config");
 
     pt_context_t ctx;
@@ -91,6 +94,7 @@ bool SVFN(ad03)(void) {
 SV_REGISTER(ad04);
 bool SVFN(ad04)(void) {
     TEST_BEGIN("AD-04: A=1,D=0 load succeeds (D not checked for loads)");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -112,6 +116,7 @@ bool SVFN(ad04)(void) {
 SV_REGISTER(ad05);
 bool SVFN(ad05)(void) {
     TEST_BEGIN("AD-05: A=1,D=1 normal read/write succeeds");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();

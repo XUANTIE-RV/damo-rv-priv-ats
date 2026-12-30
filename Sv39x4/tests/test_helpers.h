@@ -22,6 +22,47 @@
 #include "hyp/two_stage.h"
 #include "hyp/test_vs_helpers.h"
 
+/* ===================================================================
+ * Suite G-stage mode identity and its availability gate
+ *
+ * SUITE_HGATP_MODE is pinned per directory by the suite Makefile
+ * (-DSUITE_HGATP_MODE=HGATP_MODE_SV39X4/48X4/57X4). SUITE_GSV_AVAILABLE
+ * normalizes the matching SV39/48/57_AVAILABLE flag that capabilities.h
+ * derives from the platform config declaration, and SUITE_GMODE_NAME is
+ * the reported mode name.
+ *
+ * Every case that walks a G-stage built in the suite mode gates inline
+ * with
+ *
+ *     if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not ...");
+ *
+ * so a platform that does not declare the mode reports SKIP per case
+ * instead of taking a guest-page-fault on an identity mapping whose GPA
+ * is non-canonical for that mode. Cases whose assertions hold regardless
+ * of which mode is enabled stay ungated on purpose: the Bare, WARL and
+ * fallback members of the hgatp CSR group (GHCSR-01, 03..05, 07..09) and
+ * the dual-Bare pass-through group (GBARE-01..05) keep covering the DUT
+ * on any H-extension platform. Cases that assert the suite mode itself is
+ * enabled -- GHCSR-02 (MODE=SUITE_HGATP_MODE sticks), GHCSR-06 and
+ * GROOT-01 (PPN[1:0] masked to zero in Sv*x4) -- gate like the
+ * table-walking cases: with the mode write dropped by WARL, hgatp reads
+ * back all-zero and their readback checks would pass vacuously.
+ * Mode support is never runtime-probed
+ * (capabilities.h design note 5).
+ * =================================================================== */
+#if SUITE_HGATP_MODE == HGATP_MODE_SV39X4
+#define SUITE_GMODE_NAME      "Sv39x4"
+#define SUITE_GSV_AVAILABLE   SV39_AVAILABLE
+#elif SUITE_HGATP_MODE == HGATP_MODE_SV48X4
+#define SUITE_GMODE_NAME      "Sv48x4"
+#define SUITE_GSV_AVAILABLE   SV48_AVAILABLE
+#elif SUITE_HGATP_MODE == HGATP_MODE_SV57X4
+#define SUITE_GMODE_NAME      "Sv57x4"
+#define SUITE_GSV_AVAILABLE   SV57_AVAILABLE
+#else
+#error "SUITE_HGATP_MODE must be HGATP_MODE_SV39X4, SV48X4 or SV57X4"
+#endif
+
 /* Linker-provided test-region symbols (see kernel.ld). */
 extern uint8_t test_data_area[];
 extern uint8_t test_fault_page[];

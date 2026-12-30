@@ -13,6 +13,8 @@
  * GROOT-01 verifies the architectural enforcement at the CSR level.
  * GROOT-02 verifies that a *correctly* 16KB-aligned root works for
  * an actual translation walk (smoke test of gstage_pt + two_stage).
+ * Both assert behaviour that only exists while a Sv*x4 mode is enabled,
+ * so both gate inline on SUITE_GSV_AVAILABLE.
  * =================================================================== */
 
 /* GROOT-01: HW masks PPN[1:0] to 0 (any 16KB-misaligned PPN reads
@@ -26,6 +28,7 @@ bool test_groot_01_ppn_low2_masked(void) {
 #elif SUITE_HGATP_MODE == HGATP_MODE_SV57X4
     TEST_BEGIN("GROOT-01: hgatp.PPN low 2 bits masked to zero (Sv57x4)");
 #endif
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     uintptr_t bases[] = {
         (PLATFORM_MEM_BASE >> PAGE_SHIFT) | 0x1UL,
@@ -55,6 +58,7 @@ bool test_groot_02_aligned_root_works(void) {
 #elif SUITE_HGATP_MODE == HGATP_MODE_SV57X4
     TEST_BEGIN("GROOT-02: 16KB-aligned Sv57x4 root activates correctly");
 #endif
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     gpt_pool_reset();
     two_stage_ctx_t ctx;

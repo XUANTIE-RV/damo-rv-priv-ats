@@ -35,6 +35,7 @@
 TEST_REGISTER(test_gfault_01_load_cause);
 bool test_gfault_01_load_cause(void) {
     TEST_BEGIN("GFAULT-01: load guest-page-fault cause = 21");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = (G_FLAGS_RWXU_AD & ~PTE_R);  /* R=0 */
     bool ok = _vsfault_check(test_vs_load_expect_fault,
                              (uintptr_t)test_fault_page,
@@ -47,6 +48,7 @@ bool test_gfault_01_load_cause(void) {
 TEST_REGISTER(test_gfault_02_store_cause);
 bool test_gfault_02_store_cause(void) {
     TEST_BEGIN("GFAULT-02: store guest-page-fault cause = 23");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = (G_FLAGS_RWXU_AD & ~PTE_W);  /* W=0 */
     bool ok = _vsfault_check(test_vs_store_expect_fault,
                              (uintptr_t)test_fault_page,
@@ -59,6 +61,7 @@ bool test_gfault_02_store_cause(void) {
 TEST_REGISTER(test_gfault_03_inst_cause);
 bool test_gfault_03_inst_cause(void) {
     TEST_BEGIN("GFAULT-03: inst guest-page-fault cause = 20");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = (G_FLAGS_RWXU_AD & ~PTE_X);  /* X=0 */
     bool ok = _vsfault_check(test_vs_exec_expect_fault,
                              (uintptr_t)test_fault_page,
@@ -95,6 +98,7 @@ static bool _fire_load_fault(uintptr_t victim_gpa, uintptr_t flags) {
 TEST_REGISTER(test_gfault_04_htval);
 bool test_gfault_04_htval(void) {
     TEST_BEGIN("GFAULT-04: mtval2 == 0 or faulting GPA >> 2");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t target = (uintptr_t)test_fault_page;
     uintptr_t flags  = (G_FLAGS_RWXU_AD & ~PTE_R);
 
@@ -121,6 +125,7 @@ bool test_gfault_04_htval(void) {
 TEST_REGISTER(test_gfault_05_stval_gva);
 bool test_gfault_05_stval_gva(void) {
     TEST_BEGIN("GFAULT-05: trap tval == faulting GVA");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t target = (uintptr_t)test_fault_page;
     uintptr_t flags  = (G_FLAGS_RWXU_AD & ~PTE_R);
 
@@ -137,6 +142,7 @@ bool test_gfault_05_stval_gva(void) {
 TEST_REGISTER(test_gfault_06_gva_flag);
 bool test_gfault_06_gva_flag(void) {
     TEST_BEGIN("GFAULT-06: hstatus.GVA / mstatus.GVA == 1 on G-stage fault");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t target = (uintptr_t)test_fault_page;
     uintptr_t flags  = (G_FLAGS_RWXU_AD & ~PTE_R);
 
@@ -153,6 +159,7 @@ bool test_gfault_06_gva_flag(void) {
 TEST_REGISTER(test_gfault_07_htinst_load);
 bool test_gfault_07_htinst_load(void) {
     TEST_BEGIN("GFAULT-07: htinst != 0 on load guest-page-fault");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t target = (uintptr_t)test_fault_page;
     uintptr_t flags  = (G_FLAGS_RWXU_AD & ~PTE_R);
 
@@ -188,6 +195,7 @@ bool test_gfault_07_htinst_load(void) {
 TEST_REGISTER(test_gfault_08_htinst_inst);
 bool test_gfault_08_htinst_inst(void) {
     TEST_BEGIN("GFAULT-08: htinst == 0 on inst guest-page-fault");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t flags = (G_FLAGS_RWXU_AD & ~PTE_X);  /* X=0 */

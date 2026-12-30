@@ -22,10 +22,6 @@
  * applies (hyp_capture_m / hyp_capture_s in common/trap.c).
  * =================================================================== */
 
-#ifndef PLATFORM_MSIP_ADDR
-#define PLATFORM_MSIP_ADDR  PLATFORM_CLINT_BASE
-#endif
-
 /* ------------------------------------------------------------------
  * HZCA-21: guest compressed LOAD fault not delegated -> traps into
  *          M-mode; mtinst = 0 or the compressed transformed value.
@@ -181,7 +177,7 @@ bool test_hzca_24_mtinst_interrupt_zero(void)
     asm volatile ("csrc mstatus, %0" :: "r"(MSTATUS_MIE_BIT));
 
     /* Enable mie.MSIE and pend MSIP for hart 0. */
-    volatile uint32_t *msip = (volatile uint32_t *)PLATFORM_MSIP_ADDR;
+    volatile uint32_t *msip = (volatile uint32_t *)RVMODEL_MSIP_ADDRESS;
     asm volatile ("csrs mie, %0" :: "r"(1UL << IRQ_M_SOFTWARE));
     *msip = 1;
     asm volatile ("fence" ::: "memory");

@@ -25,6 +25,7 @@
 TEST_REGISTER(test_gubit_01_u0_load);
 bool test_gubit_01_u0_load(void) {
     TEST_BEGIN("GUBIT-01: U=0 G-stage leaf -> VS-mode load gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     /* RWX present, A/D set, but U=0 */
     uintptr_t flags = PTE_V | PTE_R | PTE_W | PTE_X | PTE_A | PTE_D;
     bool ok = _vsfault_check(test_vs_load_expect_fault,
@@ -38,6 +39,7 @@ bool test_gubit_01_u0_load(void) {
 TEST_REGISTER(test_gubit_02_u0_store);
 bool test_gubit_02_u0_store(void) {
     TEST_BEGIN("GUBIT-02: U=0 G-stage leaf -> VS-mode store gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = PTE_V | PTE_R | PTE_W | PTE_X | PTE_A | PTE_D;
     bool ok = _vsfault_check(test_vs_store_expect_fault,
                              (uintptr_t)test_fault_page,
@@ -50,6 +52,7 @@ bool test_gubit_02_u0_store(void) {
 TEST_REGISTER(test_gubit_03_u0_fetch);
 bool test_gubit_03_u0_fetch(void) {
     TEST_BEGIN("GUBIT-03: U=0 G-stage leaf -> VS-mode fetch gpf");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     uintptr_t flags = PTE_V | PTE_R | PTE_W | PTE_X | PTE_A | PTE_D;
     bool ok = _vsfault_check(test_vs_exec_expect_fault,
                              (uintptr_t)test_fault_page,
@@ -67,6 +70,7 @@ bool test_gubit_03_u0_fetch(void) {
 TEST_REGISTER(test_gubit_04_u1_vu_ok);
 bool test_gubit_04_u1_vu_ok(void) {
     TEST_BEGIN("GUBIT-04: U=1 G-stage leaf permits VU-mode access");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     _setup_with_victim(&ctx, (uintptr_t)test_fault_page, G_FLAGS_RWXU_AD);
@@ -90,6 +94,7 @@ bool test_gubit_04_u1_vu_ok(void) {
 TEST_REGISTER(test_gubit_05_u1_vs_ok);
 bool test_gubit_05_u1_vs_ok(void) {
     TEST_BEGIN("GUBIT-05: U=1 G-stage leaf permits VS-mode access");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     _setup_with_victim(&ctx, (uintptr_t)test_fault_page, G_FLAGS_RWXU_AD);

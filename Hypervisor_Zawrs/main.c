@@ -28,10 +28,6 @@
 extern test_func_t _test_table[];
 extern test_func_t _test_table_end[];
 
-#ifndef PLATFORM_MTIMECMP_ADDR
-#define PLATFORM_MTIMECMP_ADDR  (PLATFORM_CLINT_BASE + 0x4000UL)
-#endif
-
 int main(void)
 {
     uart_init();
@@ -48,10 +44,11 @@ int main(void)
     /* Disarm the M-timer up front: mtimecmp boots at 0, so MTIP is
      * pending from reset. Any later restoration of a saved mie with
      * MTIE set would take a spurious M-timer interrupt mid-test.
-     * Uses the CLINT layout that common/trap.c relies on. */
+     * Uses RVMODEL_MTIMECMP_ADDRESS from rvmodel_macros.h (the same
+     * source common/trap.c relies on). */
     {
         volatile uint64_t *mtimecmp =
-            (volatile uint64_t *)PLATFORM_MTIMECMP_ADDR;
+            (volatile uint64_t *)RVMODEL_MTIMECMP_ADDRESS;
         *mtimecmp = (uint64_t)-1;
     }
 

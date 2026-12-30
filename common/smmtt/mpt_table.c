@@ -244,12 +244,22 @@ int mpt_write_raw(mpt_ctx_t *ctx, uintptr_t pa, int level, uintptr_t raw) {
 
 void mpt_activate(mpt_ctx_t *ctx) {
     mmpt_write(MMPT_MAKE(ctx->info.mode, 0, ctx->root_pa >> MPT_PAGESHIFT));
+#if SMSD_INSN_ENCODING_DECLARED
+    /* smsd.adoc:230-232 (v0.9 Frozen): after an mmpt.MODE change an
+     * MFENCE.PA with rs1=x0 and rs2=x0 or the SDID "must be executed",
+     * even when the old or new MODE is Bare. Issued only when the
+     * platform declares a funct7: the spec fixes no value, and a
+     * rejected guess here is an unarmed illegal instruction on the
+     * per-test baseline path. Suites must SKIP when it is undeclared. */
     MFENCE_PA_GG();
+#endif
 }
 
 void mpt_deactivate(void) {
     mmpt_write(MMPT_MAKE(MMPT_MODE_BARE, 0, 0));
-    MFENCE_PA_GG();
+#if SMSD_INSN_ENCODING_DECLARED
+    MFENCE_PA_GG();      /* mandatory even for a Bare MODE change */
+#endif
 }
 
 bool mpt_probe_mode(int mode) {

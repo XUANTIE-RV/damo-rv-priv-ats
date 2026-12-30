@@ -15,8 +15,8 @@
  * so it has no mode-switch test (compiled out with #if below).
  *
  * Whether a mode-specific case runs is decided by the compile-time
- * REQUIRE_SATP_MODE gate (platform config declaration), NOT by a
- * runtime probe of satp.MODE.
+ * SUITE_SV_AVAILABLE / SUITE_NEXT_SV_AVAILABLE gates (platform config
+ * declaration, see test_helpers.h), NOT by a runtime probe of satp.MODE.
  */
 
 SV_REGISTER(satp01);
@@ -44,7 +44,7 @@ bool SVFN(satp01)(void) {
 SV_REGISTER(SFX_SATP_ENABLE);
 bool SVFN(SFX_SATP_ENABLE)(void) {
     TEST_BEGIN(ID_SATP_ENABLE ": MODE=" SUITE_MODE_NAME " enables VM");
-    REQUIRE_SATP_MODE(SUITE_SATP_MODE);
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -74,8 +74,8 @@ SV_REGISTER(SFX_SATP_SWITCH);
 bool SVFN(SFX_SATP_SWITCH)(void) {
     TEST_BEGIN(ID_SATP_SWITCH ": Mode switch " SUITE_MODE_NAME
                " -> " SUITE_NEXT_MODE_NAME);
-    REQUIRE_SATP_MODE(SUITE_SATP_MODE);
-    REQUIRE_SATP_MODE(SUITE_NEXT_MODE);
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
+    if (!SUITE_NEXT_SV_AVAILABLE) TEST_SKIP(SUITE_NEXT_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();
@@ -107,6 +107,7 @@ bool SVFN(SFX_SATP_SWITCH)(void) {
 SV_REGISTER(satp07);
 bool SVFN(satp07)(void) {
     TEST_BEGIN("SATP-07: ASID basic functionality");
+    if (!SUITE_SV_AVAILABLE) TEST_SKIP(SUITE_MODE_NAME " not declared by platform config");
 
     pt_context_t ctx;
     pt_pool_reset();

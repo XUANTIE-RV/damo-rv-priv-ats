@@ -160,6 +160,28 @@ void reset_state(void) {
      * idempotent (norm:mnstatus_nmie_set_clear). */
     enable_nmie();
 
+#if SSDBLTRP_AVAILABLE
+    /* Clear Ssdbltrp double-trap state so every suite starts with the
+     * S-mode double-trap mechanism disabled, the symmetric counterpart of
+     * the clear_mdt() above (Smdbltrp MDT).  On a batch run without a hart
+     * reset between suites, a stale menvcfg.DTE=1 left by an earlier suite
+     * (e.g. a Hypervisor Ssdbltrp cross test or the Ssdbltrp suite) keeps
+     * sstatus.SDT writable; combined with a stale SDT=1 this turns every
+     * later S-mode stimulus trap into a double trap delivered to M-mode
+     * (mcause=16) instead of the expected delegated cause.  reset_state()
+     * never cleared DTE/SDT before, so the leak persisted across suites.
+     *
+     * norm:menvcfg_dte_op: with DTE=0 Ssdbltrp behaves as if not implemented
+     * and SDT is read-only 0.  Clear DTE first (which forces SDT to 0), then
+     * clear SDT explicitly for good measure.  DTE lives in menvcfg (an
+     * M-mode CSR), so the clear stays trap-armed via _safe_csr_clear_field
+     * for S-mode-normal callers; SDT is an sstatus bit writable from S.
+     * Gated on the PLATFORM capability declaration, not this suite's build
+     * flags, for the same reason as the CFI/PMM block below. */
+    _safe_csr_clear_field(CSR_MENVCFG, MENVCFG_DTE);
+    clear_sdt();
+#endif /* SSDBLTRP_AVAILABLE */
+
     /* Clear Zicfilp/Zicfiss enforcement AND Pointer-Masking (PMM) so every
      * suite starts from a clean baseline regardless of which extensions it
      * is built with. A previous suite can leave these enable bits set, and

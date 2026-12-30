@@ -54,8 +54,8 @@ TEST_REGISTER(test_ts_map_01_sv39_1g_1g);
 bool test_ts_map_01_sv39_1g_1g(void)
 {
     TEST_BEGIN("TS-MAP-01: Sv39+Sv39x4 VS=1G G=1G identity R/W");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV39X4);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39x4 not declared by platform config");
     bool ok = g3_run_one(SATP_MODE_SV39, HGATP_MODE_SV39X4,
                          PT_LEVEL_1G, PT_LEVEL_1G);
     TEST_ASSERT("R/W under Sv39+Sv39x4 1G/1G", ok);
@@ -66,8 +66,8 @@ TEST_REGISTER(test_ts_map_02_sv39_2m_2m);
 bool test_ts_map_02_sv39_2m_2m(void)
 {
     TEST_BEGIN("TS-MAP-02: Sv39+Sv39x4 VS=2M G=2M");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV39X4);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39x4 not declared by platform config");
     bool ok = g3_run_one(SATP_MODE_SV39, HGATP_MODE_SV39X4,
                          PT_LEVEL_2M, PT_LEVEL_2M);
     TEST_ASSERT("R/W under Sv39+Sv39x4 2M/2M", ok);
@@ -78,8 +78,8 @@ TEST_REGISTER(test_ts_map_03_sv39_4k_4k);
 bool test_ts_map_03_sv39_4k_4k(void)
 {
     TEST_BEGIN("TS-MAP-03: Sv39+Sv39x4 VS=4K G=4K");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV39X4);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39x4 not declared by platform config");
     bool ok = g3_run_one(SATP_MODE_SV39, HGATP_MODE_SV39X4,
                          PT_LEVEL_4K, PT_LEVEL_4K);
     TEST_ASSERT("R/W under Sv39+Sv39x4 4K/4K", ok);
@@ -90,8 +90,8 @@ TEST_REGISTER(test_ts_map_04_sv39_1g_4k);
 bool test_ts_map_04_sv39_1g_4k(void)
 {
     TEST_BEGIN("TS-MAP-04: Sv39+Sv39x4 VS=1G G=4K (superpage mix)");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV39);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV39X4);
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39 not declared by platform config");
+    if (!SV39_AVAILABLE) TEST_SKIP("Sv39x4 not declared by platform config");
     bool ok = g3_run_one(SATP_MODE_SV39, HGATP_MODE_SV39X4,
                          PT_LEVEL_1G, PT_LEVEL_4K);
     TEST_ASSERT("R/W under Sv39+Sv39x4 1G/4K (superpage mix)", ok);
@@ -105,8 +105,8 @@ TEST_REGISTER(test_ts_map_05_sv48_1g_1g);
 bool test_ts_map_05_sv48_1g_1g(void)
 {
     TEST_BEGIN("TS-MAP-05: Sv48+Sv48x4 VS=1G G=1G");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV48);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV48X4);
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48 not declared by platform config");
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48x4 not declared by platform config");
     bool ok = g3_run_one(SATP_MODE_SV48, HGATP_MODE_SV48X4,
                          PT_LEVEL_1G, PT_LEVEL_1G);
     TEST_ASSERT("R/W under Sv48+Sv48x4 1G/1G", ok);
@@ -117,8 +117,8 @@ TEST_REGISTER(test_ts_map_06_sv48_2m_2m);
 bool test_ts_map_06_sv48_2m_2m(void)
 {
     TEST_BEGIN("TS-MAP-06: Sv48+Sv48x4 VS=2M G=2M");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV48);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV48X4);
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48 not declared by platform config");
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48x4 not declared by platform config");
     bool ok = g3_run_one(SATP_MODE_SV48, HGATP_MODE_SV48X4,
                          PT_LEVEL_2M, PT_LEVEL_2M);
     TEST_ASSERT("R/W under Sv48+Sv48x4 2M/2M", ok);
@@ -129,8 +129,8 @@ TEST_REGISTER(test_ts_map_07_sv48_4k_4k);
 bool test_ts_map_07_sv48_4k_4k(void)
 {
     TEST_BEGIN("TS-MAP-07: Sv48+Sv48x4 VS=4K G=4K");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV48);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV48X4);
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48 not declared by platform config");
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48x4 not declared by platform config");
     bool ok = g3_run_one(SATP_MODE_SV48, HGATP_MODE_SV48X4,
                          PT_LEVEL_4K, PT_LEVEL_4K);
     TEST_ASSERT("R/W under Sv48+Sv48x4 4K/4K", ok);
@@ -141,8 +141,8 @@ TEST_REGISTER(test_ts_map_08_sv48_512g_512g);
 bool test_ts_map_08_sv48_512g_512g(void)
 {
     TEST_BEGIN("TS-MAP-08: Sv48+Sv48x4 VS=512G G=512G (terapage)");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV48);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV48X4);
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48 not declared by platform config");
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48x4 not declared by platform config");
     bool ok = g3_run_one(SATP_MODE_SV48, HGATP_MODE_SV48X4,
                          PT_LEVEL_512G, PT_LEVEL_512G);
     TEST_ASSERT("R/W under Sv48+Sv48x4 512G/512G", ok);
@@ -156,8 +156,8 @@ TEST_REGISTER(test_ts_map_09_sv57_1g_1g);
 bool test_ts_map_09_sv57_1g_1g(void)
 {
     TEST_BEGIN("TS-MAP-09: Sv57+Sv57x4 VS=1G G=1G");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV57);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV57X4);
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57 not declared by platform config");
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57x4 not declared by platform config");
     bool ok = g3_run_one(SATP_MODE_SV57, HGATP_MODE_SV57X4,
                          PT_LEVEL_1G, PT_LEVEL_1G);
     TEST_ASSERT("R/W under Sv57+Sv57x4 1G/1G", ok);
@@ -168,8 +168,8 @@ TEST_REGISTER(test_ts_map_10_sv57_2m_2m);
 bool test_ts_map_10_sv57_2m_2m(void)
 {
     TEST_BEGIN("TS-MAP-10: Sv57+Sv57x4 VS=2M G=2M");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV57);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV57X4);
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57 not declared by platform config");
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57x4 not declared by platform config");
     bool ok = g3_run_one(SATP_MODE_SV57, HGATP_MODE_SV57X4,
                          PT_LEVEL_2M, PT_LEVEL_2M);
     TEST_ASSERT("R/W under Sv57+Sv57x4 2M/2M", ok);
@@ -180,8 +180,8 @@ TEST_REGISTER(test_ts_map_11_sv57_4k_4k);
 bool test_ts_map_11_sv57_4k_4k(void)
 {
     TEST_BEGIN("TS-MAP-11: Sv57+Sv57x4 VS=4K G=4K");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV57);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV57X4);
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57 not declared by platform config");
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57x4 not declared by platform config");
     bool ok = g3_run_one(SATP_MODE_SV57, HGATP_MODE_SV57X4,
                          PT_LEVEL_4K, PT_LEVEL_4K);
     TEST_ASSERT("R/W under Sv57+Sv57x4 4K/4K", ok);
@@ -200,8 +200,8 @@ TEST_REGISTER(test_ts_map_12_vu_mode);
 bool test_ts_map_12_vu_mode(void)
 {
     TEST_BEGIN("TS-MAP-12: VU-mode two-stage access");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     /* Setup with U=1 in both VS-stage and G-stage for VU-mode. */

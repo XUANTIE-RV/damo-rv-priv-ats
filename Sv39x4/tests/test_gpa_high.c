@@ -34,6 +34,7 @@
 TEST_REGISTER(test_ghigh_01_load_high_bit);
 bool test_ghigh_01_load_high_bit(void) {
     TEST_BEGIN("GHIGH-01: GPA bit 41 set -> load guest-page-fault");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     _setup_with_victim(&ctx, (uintptr_t)test_data_area, G_FLAGS_RWXU_AD);
@@ -60,6 +61,7 @@ bool test_ghigh_01_load_high_bit(void) {
 TEST_REGISTER(test_ghigh_02_store_high_bit);
 bool test_ghigh_02_store_high_bit(void) {
     TEST_BEGIN("GHIGH-02: GPA bit 42 set -> store guest-page-fault");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     _setup_with_victim(&ctx, (uintptr_t)test_data_area, G_FLAGS_RWXU_AD);
@@ -88,6 +90,7 @@ bool test_ghigh_02_store_high_bit(void) {
 TEST_REGISTER(test_ghigh_03_load_bit50);
 bool test_ghigh_03_load_bit50(void) {
     TEST_BEGIN("GHIGH-03: Sv48x4 GPA bit 50 set -> load guest-page-fault");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     _setup_with_victim(&ctx, (uintptr_t)test_data_area, G_FLAGS_RWXU_AD);
@@ -114,6 +117,7 @@ bool test_ghigh_03_load_bit50(void) {
 TEST_REGISTER(test_ghigh_04_store_bit63);
 bool test_ghigh_04_store_bit63(void) {
     TEST_BEGIN("GHIGH-04: Sv48x4 GPA bit 63 set -> store guest-page-fault");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     _setup_with_victim(&ctx, (uintptr_t)test_data_area, G_FLAGS_RWXU_AD);
@@ -142,6 +146,7 @@ bool test_ghigh_04_store_bit63(void) {
 TEST_REGISTER(test_ghigh_05_load_bit59);
 bool test_ghigh_05_load_bit59(void) {
     TEST_BEGIN("GHIGH-05: Sv57x4 GPA bit 59 set -> load guest-page-fault");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     _setup_with_victim(&ctx, (uintptr_t)test_data_area, G_FLAGS_RWXU_AD);
@@ -168,6 +173,7 @@ bool test_ghigh_05_load_bit59(void) {
 TEST_REGISTER(test_ghigh_06_store_bit63);
 bool test_ghigh_06_store_bit63(void) {
     TEST_BEGIN("GHIGH-06: Sv57x4 GPA bit 63 set -> store guest-page-fault");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     _setup_with_victim(&ctx, (uintptr_t)test_data_area, G_FLAGS_RWXU_AD);

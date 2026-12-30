@@ -80,8 +80,8 @@ static void g10_hfence_all_adapter(uintptr_t va, uintptr_t asid) {
 TEST_REGISTER(test_ts_hv_01_global);
 bool test_ts_hv_01_global(void) {
     TEST_BEGIN("TS-HV-01: hfence.vvma x0,x0 -> new PTE visible");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -104,8 +104,8 @@ bool test_ts_hv_01_global(void) {
 TEST_REGISTER(test_ts_hv_02_by_va);
 bool test_ts_hv_02_by_va(void) {
     TEST_BEGIN("TS-HV-02: hfence.vvma vaddr,x0 -> new PTE visible");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -128,8 +128,8 @@ bool test_ts_hv_02_by_va(void) {
 TEST_REGISTER(test_ts_hv_03_by_asid);
 bool test_ts_hv_03_by_asid(void) {
     TEST_BEGIN("TS-HV-03: hfence.vvma x0,asid -> new PTE visible");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     uintptr_t va = (uintptr_t)test_fault_page;
@@ -153,8 +153,8 @@ bool test_ts_hv_03_by_asid(void) {
 TEST_REGISTER(test_ts_hv_04_tvm_no_trap);
 bool test_ts_hv_04_tvm_no_trap(void) {
     TEST_BEGIN("TS-HV-04: mstatus.TVM=1 does not trap HFENCE.VVMA in HS");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     /* Set mstatus.TVM=1 (bit 20). TVM is a configuration bit (not an
      * xret return-path bit), so the adaptive accessor proxies it
@@ -179,8 +179,8 @@ bool test_ts_hv_04_tvm_no_trap(void) {
 TEST_REGISTER(test_ts_hv_05_vtvm_no_trap);
 bool test_ts_hv_05_vtvm_no_trap(void) {
     TEST_BEGIN("TS-HV-05: hstatus.VTVM=1 does not trap HFENCE.VVMA in HS");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     /* Set hstatus.VTVM=1 (bit 20). */
     CSRS(CSR_HSTATUS, (uintptr_t)HSTATUS_VTVM);
@@ -202,8 +202,8 @@ bool test_ts_hv_05_vtvm_no_trap(void) {
 TEST_REGISTER(test_ts_hv_06_v1_virt_inst);
 bool test_ts_hv_06_v1_virt_inst(void) {
     TEST_BEGIN("TS-HV-06: HFENCE.VVMA in VS-mode -> virt-inst (22)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SUITE_VSATP_MODE, SUITE_HGATP_MODE);

@@ -70,6 +70,7 @@ static bool _gmap_run_one(const char *what, int leaf_level, uintptr_t pgsz) {
 TEST_REGISTER(test_gmap_4k);
 bool test_gmap_4k(void) {
     TEST_BEGIN("GMAP-4K: Sv*x4 4KB leaf mapping");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     bool ok = _gmap_run_one("4KB", PT_LEVEL_4K, PAGE_SIZE_4K);
     TEST_ASSERT("VS-mode r/w via 4KB G-stage leaf succeeds", ok);
     HYP_TEST_END();
@@ -79,6 +80,7 @@ bool test_gmap_4k(void) {
 TEST_REGISTER(test_gmap_2m);
 bool test_gmap_2m(void) {
     TEST_BEGIN("GMAP-2M: Sv*x4 2MB leaf mapping (superpage)");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     bool ok = _gmap_run_one("2MB", PT_LEVEL_2M, PAGE_SIZE_2M);
     TEST_ASSERT("VS-mode r/w via 2MB G-stage leaf succeeds", ok);
     HYP_TEST_END();
@@ -88,6 +90,7 @@ bool test_gmap_2m(void) {
 TEST_REGISTER(test_gmap_1g);
 bool test_gmap_1g(void) {
     TEST_BEGIN("GMAP-1G: Sv*x4 1GB leaf mapping (superpage)");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     bool ok = _gmap_run_one("1GB", PT_LEVEL_1G, PAGE_SIZE_1G);
     TEST_ASSERT("VS-mode r/w via 1GB G-stage leaf succeeds", ok);
     HYP_TEST_END();
@@ -102,6 +105,7 @@ bool test_gmap_1g(void) {
 TEST_REGISTER(test_g48_map_01_512g);
 bool test_g48_map_01_512g(void) {
     TEST_BEGIN("G48-MAP-01: Sv48x4 512GB terapage leaf mapping");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     gpt_pool_reset();
     two_stage_ctx_t ctx;

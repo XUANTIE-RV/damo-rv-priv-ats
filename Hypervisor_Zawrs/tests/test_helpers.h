@@ -122,20 +122,21 @@ static volatile uintptr_t hz_wrs_slot;
  * sm_mtimecmp_write in Sm_Interrupts), then set the low half and the
  * real high half so every intermediate value stays above mtime.
  *
- * The machine timer addresses come from the platform config
- * (PLATFORM_MTIMECMP_ADDR / PLATFORM_MTIME_ADDR). Every config/
- * entry defines them, so no local fallback is provided: a platform
+ * The machine timer addresses come from rvmodel_macros.h
+ * (RVMODEL_MTIMECMP_ADDRESS / RVMODEL_MTIME_ADDRESS), force-included
+ * into every build. Every config/ entry defines them, so no local
+ * fallback is provided: a platform
  * missing the macros fails the build instead of silently using the
  * legacy centralized CLINT layout (per-hart MTIMER platforms do not
  * follow that layout). */
 static inline void hz_write_mtimecmp(uint64_t v)
 {
 #if __riscv_xlen == 64
-    *(volatile uint64_t *)PLATFORM_MTIMECMP_ADDR = v;
+    *(volatile uint64_t *)RVMODEL_MTIMECMP_ADDRESS = v;
 #else
-    *(volatile uint32_t *)(PLATFORM_MTIMECMP_ADDR + 4) = 0xFFFFFFFFu;
-    *(volatile uint32_t *)PLATFORM_MTIMECMP_ADDR = (uint32_t)v;
-    *(volatile uint32_t *)(PLATFORM_MTIMECMP_ADDR + 4) = (uint32_t)(v >> 32);
+    *(volatile uint32_t *)(RVMODEL_MTIMECMP_ADDRESS + 4) = 0xFFFFFFFFu;
+    *(volatile uint32_t *)RVMODEL_MTIMECMP_ADDRESS = (uint32_t)v;
+    *(volatile uint32_t *)(RVMODEL_MTIMECMP_ADDRESS + 4) = (uint32_t)(v >> 32);
     asm volatile("fence" ::: "memory");
 #endif
 }
@@ -296,7 +297,7 @@ static inline uintptr_t hz_arm_watchdog(void)
     tsbi_csr_write(CSR_MIE, 0);
     tsbi_csr_clear(CSR_MIP, (1UL << 1));   /* SSIP */
     hvip_write(0);
-    hz_write_mtimecmp(*(volatile uint64_t *)PLATFORM_MTIME_ADDR +
+    hz_write_mtimecmp(*(volatile uint64_t *)RVMODEL_MTIME_ADDRESS +
                       HZ_WATCHDOG_TICKS);
     tsbi_csr_set(CSR_MIE, (1UL << IRQ_M_TIMER));
     /* No mstatus.MIE set: the watchdog M-timer interrupt fires while the

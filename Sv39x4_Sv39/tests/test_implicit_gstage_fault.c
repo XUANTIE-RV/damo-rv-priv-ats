@@ -79,8 +79,8 @@ static int g6_vs_root_level(two_stage_ctx_t *ctx) {
 TEST_REGISTER(test_ts_impl_01_root_unmapped_load);
 bool test_ts_impl_01_root_unmapped_load(void) {
     TEST_BEGIN("TS-IMPL-01: VS-leaf PT unmapped in G; load -> cause=21");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SUITE_VSATP_MODE, SUITE_HGATP_MODE);
@@ -128,8 +128,8 @@ bool test_ts_impl_01_root_unmapped_load(void) {
 TEST_REGISTER(test_ts_impl_03_pt_readonly_store);
 bool test_ts_impl_03_pt_readonly_store(void) {
     TEST_BEGIN("TS-IMPL-03: VS-PT G-readonly + D=0 store (write pseudoinst)");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     gpt_pool_reset();
@@ -211,8 +211,8 @@ bool test_ts_impl_03_pt_readonly_store(void) {
 TEST_REGISTER(test_ts_impl_04_pt_no_u);
 bool test_ts_impl_04_pt_no_u(void) {
     TEST_BEGIN("TS-IMPL-04: VS-PT G-stage U=0 -> implicit fault");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SUITE_VSATP_MODE, SUITE_HGATP_MODE);
@@ -243,8 +243,8 @@ bool test_ts_impl_04_pt_no_u(void) {
 TEST_REGISTER(test_ts_impl_06_fetch);
 bool test_ts_impl_06_fetch(void) {
     TEST_BEGIN("TS-IMPL-06: VS-fetch with VS-PT G-unmapped -> cause=20");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
 
     two_stage_ctx_t ctx;
     ts2_setup_full(&ctx, SUITE_VSATP_MODE, SUITE_HGATP_MODE);

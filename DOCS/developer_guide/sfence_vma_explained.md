@@ -725,7 +725,7 @@ graph TB
 1. 该文件顶部注释自陈 `read_hartid()` 恒返回 0，理由是 `/* Single-hart test environment */`——即**这些用例验证的是 SBI 接口契约（FID 有效性、参数校验、错误码），而非 hart 间翻译缓存一致性的实际效果**；
 2. **覆盖缺口**：[sbi/sbi_defs.h](../../sbi/sbi_defs.h) L90-92 只定义了 `SBI_RFENCE_REMOTE_FENCE_I`(0)、`SBI_RFENCE_REMOTE_SFENCE_VMA`(1)、`SBI_RFENCE_REMOTE_SFENCE_VMA_ASID`(2)；**FID 3–6（`HFENCE.GVMA`/`HFENCE.VVMA` 的四个 remote 变体）既未定义也未实现**，[sbi/sbi.h](../../sbi/sbi.h) 中亦无对应封装。Hypervisor 场景的 remote fence 目前无覆盖。
 
-各平台的 hart 数差异很大：仅**硬件平台**的 `config/*/platform_config.h` 定义 `PLATFORM_HART_COUNT`（模拟器平台不定义），具体取值以各平台配置为准。模拟器侧由 `platform.mk` 的 `QEMU_SMP` 控制：`qemu-e908a` 默认 **2**，`qemu-rv64-max`/`qemu-rv32-max` 默认 1（均通过 `-smp $(QEMU_SMP)` 传入）。**即便 SMP > 1，测试主体仍只在 hart 0 运行**——因此 hart 数只影响 RFENCE / IPI 类用例的 `hart_mask` 构造与「无效 hartid」负向用例，不构成真正的多 hart 并发验证。
+各平台的 hart 数差异很大：仅**硬件平台**的 `config/*/platform_config.h` 定义 `PLATFORM_HART_COUNT`（模拟器平台不定义），具体取值以各平台配置为准。模拟器侧由 `platform.mk` 的 `QEMU_SMP` 控制：默认 **1**，个别平台声明为多 hart（均通过 `-smp $(QEMU_SMP)` 传入）。**即便 SMP > 1，测试主体仍只在 hart 0 运行**——因此 hart 数只影响 RFENCE / IPI 类用例的 `hart_mask` 构造与「无效 hartid」负向用例，不构成真正的多 hart 并发验证。
 
 ### 7.8 三条典型误解澄清
 
@@ -857,7 +857,7 @@ asm volatile(".insn r 0x73, 0, 0x0C, x0, x0, x1" ::: "memory");
 | [sbi/tests/test_rfence.c](../../sbi/tests/test_rfence.c) | `RFNC-01`~`RFNC-08`：验证 RFENCE 的 FID 有效性、地址范围约定（含 `size=2^XLEN-1`）、ASID 与地址参数校验；`read_hartid()` 恒返回 0（单 hart 环境） |
 | [sbi/tests/test_ipi.c](../../sbi/tests/test_ipi.c) | `HMASK-01`（`hart_mask_base=-1` 广播全部 hart）、`IPI-04`（无效 `hart_mask` 返回错误）——shootdown 第 2 步的 IPI 投递接口 |
 | `config/*/platform_config.h` 的 `PLATFORM_HART_COUNT` | 仅硬件平台定义，各平台取值不同；模拟器平台不定义 |
-| `config/*/platform.mk` 的 `QEMU_SMP` | `qemu-e908a` 默认 **2**；`qemu-rv64-max`/`qemu-rv32-max` 默认 1；经 `-smp $(QEMU_SMP)` 传入 |
+| `config/*/platform.mk` 的 `QEMU_SMP` | 默认 **1**，个别平台声明为多 hart；经 `-smp $(QEMU_SMP)` 传入 |
 
 ---
 

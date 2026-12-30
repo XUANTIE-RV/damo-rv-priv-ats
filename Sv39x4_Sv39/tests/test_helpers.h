@@ -37,6 +37,63 @@
 #include "hyp/test_vs_helpers.h"
 #include "hyp/hyp_test_helpers.h"
 
+/* ===================================================================
+ * Suite paging-mode identity and availability gates
+ *
+ * SUITE_VSATP_MODE / SUITE_HGATP_MODE are pinned per directory by each
+ * suite's Makefile (-DSUITE_VSATP_MODE=SATP_MODE_SV* and
+ * -DSUITE_HGATP_MODE=HGATP_MODE_SV*x4); two_stage_helpers.h supplies the
+ * platform-derived fallback when a Makefile omits one. The macros below
+ * normalize the selected modes into the reported mode name plus the
+ * matching SV39/48/57_AVAILABLE flag that capabilities.h derives from the
+ * platform config declaration, so every case gates inline with
+ *
+ *     if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not ...");
+ *     if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not ...");
+ *
+ * A platform that does not declare a mode then reports SKIP per case
+ * instead of taking a (guest-)page-fault on an identity mapping whose
+ * VA/GPA is non-canonical for that mode. Cross-width cases that exercise
+ * a mode other than the suite's own gate that mode directly by name,
+ * e.g. `if (!SV48_AVAILABLE) TEST_SKIP("Sv48 not ...");`.
+ *
+ * Cases whose subject is mode-independent stay ungated on purpose:
+ * TS-VSATP-04 asserts the reserved-MODE WARL readback (the readback IS
+ * the assertion under test, so gating it would hide a DUT defect) and
+ * TS-BARE-02/03/06 run with both stages Bare. Mode support is never
+ * runtime-probed (capabilities.h design note 5).
+ *
+ * An unrecognized mode (e.g. an RV32 Sv32 fallback) degrades to
+ * "never available" so the cases SKIP instead of failing the build.
+ * =================================================================== */
+#if SUITE_VSATP_MODE == SATP_MODE_SV39
+#define SUITE_VS_MODE_NAME    "Sv39"
+#define SUITE_VS_AVAILABLE    SV39_AVAILABLE
+#elif SUITE_VSATP_MODE == SATP_MODE_SV48
+#define SUITE_VS_MODE_NAME    "Sv48"
+#define SUITE_VS_AVAILABLE    SV48_AVAILABLE
+#elif SUITE_VSATP_MODE == SATP_MODE_SV57
+#define SUITE_VS_MODE_NAME    "Sv57"
+#define SUITE_VS_AVAILABLE    SV57_AVAILABLE
+#else
+#define SUITE_VS_MODE_NAME    "unsupported VS-stage mode"
+#define SUITE_VS_AVAILABLE    0
+#endif
+
+#if SUITE_HGATP_MODE == HGATP_MODE_SV39X4
+#define SUITE_GMODE_NAME      "Sv39x4"
+#define SUITE_GSV_AVAILABLE   SV39_AVAILABLE
+#elif SUITE_HGATP_MODE == HGATP_MODE_SV48X4
+#define SUITE_GMODE_NAME      "Sv48x4"
+#define SUITE_GSV_AVAILABLE   SV48_AVAILABLE
+#elif SUITE_HGATP_MODE == HGATP_MODE_SV57X4
+#define SUITE_GMODE_NAME      "Sv57x4"
+#define SUITE_GSV_AVAILABLE   SV57_AVAILABLE
+#else
+#define SUITE_GMODE_NAME      "unsupported G-stage mode"
+#define SUITE_GSV_AVAILABLE   0
+#endif
+
 /* Linker-provided test-region symbols (see kernel.ld). */
 extern uint8_t test_data_area[];
 extern uint8_t test_fault_page[];

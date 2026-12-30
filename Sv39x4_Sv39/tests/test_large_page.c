@@ -111,8 +111,8 @@ TEST_REGISTER(test_ts_lp_01_vs1g_g4k);
 bool test_ts_lp_01_vs1g_g4k(void)
 {
     TEST_BEGIN("TS-LP-01: VS=1G G=4K");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     bool ok = g23_run_one(SUITE_VSATP_MODE, SUITE_HGATP_MODE,
                           PT_LEVEL_1G, PT_LEVEL_4K);
     TEST_ASSERT("R/W under VS=1G + G=4K", ok);
@@ -123,8 +123,8 @@ TEST_REGISTER(test_ts_lp_02_vs1g_g2m);
 bool test_ts_lp_02_vs1g_g2m(void)
 {
     TEST_BEGIN("TS-LP-02: VS=1G G=2M");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     bool ok = g23_run_one(SUITE_VSATP_MODE, SUITE_HGATP_MODE,
                           PT_LEVEL_1G, PT_LEVEL_2M);
     TEST_ASSERT("R/W under VS=1G + G=2M", ok);
@@ -135,8 +135,8 @@ TEST_REGISTER(test_ts_lp_03_vs1g_g1g);
 bool test_ts_lp_03_vs1g_g1g(void)
 {
     TEST_BEGIN("TS-LP-03: VS=1G G=1G");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     bool ok = g23_run_one(SUITE_VSATP_MODE, SUITE_HGATP_MODE,
                           PT_LEVEL_1G, PT_LEVEL_1G);
     TEST_ASSERT("R/W under VS=1G + G=1G", ok);
@@ -151,8 +151,8 @@ TEST_REGISTER(test_ts_lp_04_vs4k_g512g);
 bool test_ts_lp_04_vs4k_g512g(void)
 {
     TEST_BEGIN("TS-LP-04: VS=4K G=512G");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV48X4);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48x4 not declared by platform config");
     bool ok = g23_run_one(SUITE_VSATP_MODE, HGATP_MODE_SV48X4,
                           PT_LEVEL_4K, PT_LEVEL_512G);
     TEST_ASSERT("R/W under VS=4K + G=512G", ok);
@@ -163,8 +163,8 @@ TEST_REGISTER(test_ts_lp_05_vs2m_g512g);
 bool test_ts_lp_05_vs2m_g512g(void)
 {
     TEST_BEGIN("TS-LP-05: VS=2M G=512G");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV48X4);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48x4 not declared by platform config");
     bool ok = g23_run_one(SUITE_VSATP_MODE, HGATP_MODE_SV48X4,
                           PT_LEVEL_2M, PT_LEVEL_512G);
     TEST_ASSERT("R/W under VS=2M + G=512G", ok);
@@ -175,8 +175,8 @@ TEST_REGISTER(test_ts_lp_06_vs1g_g512g);
 bool test_ts_lp_06_vs1g_g512g(void)
 {
     TEST_BEGIN("TS-LP-06: VS=1G G=512G");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV48X4);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48x4 not declared by platform config");
     bool ok = g23_run_one(SUITE_VSATP_MODE, HGATP_MODE_SV48X4,
                           PT_LEVEL_1G, PT_LEVEL_512G);
     TEST_ASSERT("R/W under VS=1G + G=512G", ok);
@@ -191,8 +191,8 @@ TEST_REGISTER(test_ts_lp_07_vs4k_g256t);
 bool test_ts_lp_07_vs4k_g256t(void)
 {
     TEST_BEGIN("TS-LP-07: VS=4K G=256T");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV57X4);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57x4 not declared by platform config");
     bool ok = g23_run_one(SUITE_VSATP_MODE, HGATP_MODE_SV57X4,
                           PT_LEVEL_4K, PT_LEVEL_256T);
     TEST_ASSERT("R/W under VS=4K + G=256T", ok);
@@ -203,8 +203,8 @@ TEST_REGISTER(test_ts_lp_08_vs2m_g256t);
 bool test_ts_lp_08_vs2m_g256t(void)
 {
     TEST_BEGIN("TS-LP-08: VS=2M G=256T");
-    REQUIRE_VSATP_MODE(SUITE_VSATP_MODE);
-    REQUIRE_HGATP_MODE(HGATP_MODE_SV57X4);
+    if (!SUITE_VS_AVAILABLE) TEST_SKIP(SUITE_VS_MODE_NAME " not declared by platform config");
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57x4 not declared by platform config");
     bool ok = g23_run_one(SUITE_VSATP_MODE, HGATP_MODE_SV57X4,
                           PT_LEVEL_2M, PT_LEVEL_256T);
     TEST_ASSERT("R/W under VS=2M + G=256T", ok);
@@ -219,8 +219,8 @@ TEST_REGISTER(test_ts_lp_09_vs512g_g4k);
 bool test_ts_lp_09_vs512g_g4k(void)
 {
     TEST_BEGIN("TS-LP-09: VS=512G G=4K");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV48);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SV48_AVAILABLE) TEST_SKIP("Sv48 not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     bool ok = g23_run_one(SATP_MODE_SV48, SUITE_HGATP_MODE,
                           PT_LEVEL_512G, PT_LEVEL_4K);
     TEST_ASSERT("R/W under VS=512G + G=4K", ok);
@@ -235,8 +235,8 @@ TEST_REGISTER(test_ts_lp_10_vs256t_g4k);
 bool test_ts_lp_10_vs256t_g4k(void)
 {
     TEST_BEGIN("TS-LP-10: VS=256T G=4K");
-    REQUIRE_VSATP_MODE(SATP_MODE_SV57);
-    REQUIRE_HGATP_MODE(SUITE_HGATP_MODE);
+    if (!SV57_AVAILABLE) TEST_SKIP("Sv57 not declared by platform config");
+    if (!SUITE_GSV_AVAILABLE) TEST_SKIP(SUITE_GMODE_NAME " not declared by platform config");
     bool ok = g23_run_one(SATP_MODE_SV57, SUITE_HGATP_MODE,
                           PT_LEVEL_256T, PT_LEVEL_4K);
     TEST_ASSERT("R/W under VS=256T + G=4K", ok);
